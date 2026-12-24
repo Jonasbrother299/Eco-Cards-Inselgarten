@@ -160,6 +160,8 @@ public partial class GameManager : Node
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Spiel starten");
 		_turnManager.StartGame(plan, resume);
+		if (_turnManager.HabitatFound)
+			WelcomeVisitor();
 		LoadProfiler.EndPhase("Spiel starten", phaseStartedUsec);
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Startbaum platzieren");
@@ -483,6 +485,7 @@ public partial class GameManager : Node
 
 		_turnManager.RoundFullyResolved -= OnRoundFullyResolved;
 		_turnManager.RoundFullyResolved += OnRoundFullyResolved;
+		_turnManager.HabitatCompleted += WelcomeVisitor;
 		_turnManager.GameEnded -= OnGameEnded;
 		_turnManager.GameEnded += OnGameEnded;
 	}
@@ -614,6 +617,7 @@ public partial class GameManager : Node
 		if (_turnManager != null)
 		{
 			_turnManager.RoundFullyResolved -= OnRoundFullyResolved;
+			_turnManager.HabitatCompleted -= WelcomeVisitor;
 			_turnManager.GameEnded -= OnGameEnded;
 		}
 

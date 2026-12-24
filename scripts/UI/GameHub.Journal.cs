@@ -5,6 +5,7 @@ public partial class GameHub
 {
 	private ForestJournal _journal;
 	private Button _notes;
+	private Button _visit;
 	private Label _goalTitle;
 	private Label _goal;
 	private Label _placement;
@@ -59,6 +60,11 @@ public partial class GameHub
 		_goalTitle = Text(_notes, "", 19, 9, 350, 36, 24, Gold, true);
 		_goal = Text(_notes, "", 19, 45, 349, 58, 20, Paper, wrap: true);
 		Text(_notes, "Tagebuch öffnen   ·   Tab", 19, 104, 347, 34, 18, Mint, true);
+		_visit = Action(this, "Visit", "", 0, 0, 298, 57, 22, _gameManager.Visit);
+		_visit.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize);
+		_visit.Position = new(26, Size.Y - 243);
+		_visit.TooltipText = "Deinen Waldbewohner aus der Nähe ansehen.";
+		_visit.Hide();
 		_journal = new ForestJournal { Name = "Journal" };
 		AddChild(_journal);
 
@@ -103,6 +109,12 @@ public partial class GameHub
 				? $"Sammle {_turnManager.Config.WinWaterLimit} Wasser, damit die Eiche weiterlebt."
 				: habitat.Goal;
 		DisplayWeather();
+		_visit.Visible = habitat != null && _turnManager.HabitatFound;
+		if (_visit.Visible)
+		{
+			_visit.Text = $"{habitat.Animal} besuchen  ·  V";
+			_visit.Disabled = _presenting;
+		}
 		((Button)_endTurnButton).Text = state.Water + balance.NetChange <= _turnManager.Config.LoseWaterLimit
 			? "Eiche in Gefahr!" : "Nächster Tag";
 	}

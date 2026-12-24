@@ -430,6 +430,8 @@ public partial class GameHub : Control
 		_presenting = isLocked && _turnManager.State?.IsGameOver == false;
 		if (_skip != null)
 			_skip.Visible = _presenting;
+		if (_visit != null)
+			_visit.Disabled = isLocked;
 		if (_endTurnButton != null)
 		{
 			_endTurnButton.Disabled = isLocked || !_gameManager.CanFinishDay;

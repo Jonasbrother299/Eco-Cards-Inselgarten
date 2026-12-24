@@ -2,6 +2,33 @@ using Godot;
 
 public partial class GameManager
 {
+	private ForestVisitor _visitor;
+
+	private void WelcomeVisitor()
+	{
+		if (_visitor != null || _turnManager.Plan.Habitat == null)
+			return;
+		_visitor = new ForestVisitor { Name = "Visitor" };
+		AddChild(_visitor);
+		_visitor.Populate(_turnManager.Plan.Habitat, _boardManager, GetNode<CanvasLayer>("../UI/CanvasLayer"));
+	}
+
+	public void Visit()
+	{
+		if (_visitor == null || IsGameplayInputLocked || _gameHub.IsPresenting || _turnManager.State.IsGameOver)
+			return;
+		CancelTools();
+		_visitor.Visit();
+	}
+
+	public bool EndVisit()
+	{
+		if (_visitor?.Visiting != true)
+			return false;
+		_visitor.ReturnToBoard();
+		return true;
+	}
+
 	private PlacementGuide _guide;
 	private PlantType _guideType;
 	private Vector2 _lastPointer;
@@ -56,6 +83,11 @@ public partial class GameManager
 		if (key.Keycode == Key.Tab)
 		{
 			_gameHub.OpenJournal();
+			return true;
+		}
+		if (key.Keycode == Key.V && _visitor != null)
+		{
+			Visit();
 			return true;
 		}
 		if (key.Keycode == Key.Home)

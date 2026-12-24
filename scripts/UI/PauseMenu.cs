@@ -142,6 +142,11 @@ public partial class PauseMenu : Control
 		if (!inputEvent.IsActionPressed("ui_cancel"))
 			return;
 
+		if (GetTree().CurrentScene?.GetNodeOrNull<GameManager>("GameManager")?.EndVisit() == true)
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (_gameHub?.JournalOpen == true)
 			_gameHub.CloseJournal();
 		else if (!Visible && GetTree().CurrentScene?.GetNodeOrNull<GameManager>("GameManager")?.CancelTools() == true)
