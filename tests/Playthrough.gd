@@ -57,6 +57,13 @@ func run():
 	var hud = current_scene.get_node("UI/CanvasLayer/GameHub")
 	var journal = hud.get_node("Journal")
 	check(save().Plan.Chapter == 1 and save().Hand.size() == 3, "Moosgrund starten")
+	await key(KEY_P)
+	var photo = current_scene.get_node("PostcardCamera")
+	check(paused and photo.visible and not hud.is_visible_in_tree(), "Insel ohne HUD")
+	await key(KEY_TAB)
+	check(not photo.get_node("Frame").visible, "Postkartenrahmen ausblenden")
+	await key(KEY_ESCAPE)
+	check(not paused and hud.is_visible_in_tree(), "Fotomodus schließen")
 	await key(KEY_R)
 	check(paused and journal.find_child("PreviousDay", true, false).disabled and
 			journal.find_child("NextDay", true, false).disabled, "Startmarke im Wasserverlauf")
@@ -89,6 +96,10 @@ func run():
 	await key(KEY_R)
 	await key(KEY_V)
 	check(paused and not root.disable_3d and not hud.is_visible_in_tree(), "Tier aus der Nähe ansehen")
+	await key(KEY_P)
+	check(paused and current_scene.has_node("PostcardCamera"), "Tierfoto")
+	await key(KEY_ESCAPE)
+	check(paused and not hud.is_visible_in_tree(), "Nach Tierfoto in Nahansicht bleiben")
 	await key(KEY_ESCAPE)
 	check(not paused and hud.is_visible_in_tree(), "Insel wiederherstellen")
 	await key(KEY_T)
@@ -107,6 +118,13 @@ func run():
 	var pause_menu = current_scene.get_node("UI/PauseMenuLayer/PauseMenu")
 	check(paused and pause_menu.visible and root.disable_3d, "Pausieren")
 	var panel = pause_menu.find_child("PausePanel", true, false)
+	panel.get_node("PhotoButton").pressed.emit()
+	await process_frame
+	check(paused and not pause_menu.visible and not root.disable_3d and
+			current_scene.has_node("PostcardCamera"), "Fotomodus aus Pause")
+	await key(KEY_P)
+	check(not paused and not pause_menu.visible and not root.disable_3d, "Nach Foto weiterspielen")
+	await key(KEY_ESCAPE)
 	for item in ["Encyclopedia", "Settings", "Restart", "Tutorial", "Quit", "MainMenu"]:
 		panel.get_node(item + "Button").pressed.emit()
 		await process_frame
@@ -187,6 +205,10 @@ func run():
 	result.find_child("ViewBoardButton", true, false).pressed.emit()
 	await process_frame
 	check(not root.disable_3d and result.find_child("RestoreResultButton", true, false).is_visible_in_tree(), "Abschlussbild")
+	await key(KEY_P)
+	check(paused and current_scene.has_node("PostcardCamera"), "Sieg als Postkarte")
+	await key(KEY_P)
+	check(paused and result.find_child("RestoreResultButton", true, false).is_visible_in_tree(), "Nach Foto zur Waldansicht")
 	await key(KEY_ESCAPE)
 	var resume = result.find_child("ContinueButton", true, false)
 	check(resume.is_visible_in_tree(), "Sieg und Auswertung")

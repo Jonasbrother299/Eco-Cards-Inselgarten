@@ -143,6 +143,9 @@ public partial class ForestVisitor : Node3D
 		var back = ForestUI.Action(_bar, "BackToIsland", "Zur Insel   ·   V", 0, 0, 238, 70, 24, ReturnToBoard, true);
 		back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
 		back.Position = new(_bar.Size.X - 269, 26);
+		var photo = ForestUI.Action(_bar, "Photo", "Foto   ·   P", 0, 0, 167, 70, 24, OpenPostcard);
+		photo.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
+		photo.Position = new(_bar.Size.X - 456, 26);
 		var tip = ForestUI.Panel(_bar, 0, 0, 468, 59, new Color("102d2be8"), 15, 1);
 		tip.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom, Control.LayoutPresetMode.KeepSize);
 		tip.Position = new(_bar.Size.X / 2 - 234, _bar.Size.Y - 86);
@@ -173,12 +176,21 @@ public partial class ForestVisitor : Node3D
 		_portrait.LookAt(ToGlobal(target));
 	}
 
+	private void OpenPostcard()
+	{
+		_drag = false;
+		PostcardCamera.Open(this, _bar, portrait: true);
+	}
+
 	public override void _Input(InputEvent e)
 	{
 		if (!Visiting)
 			return;
 		switch (e)
 		{
+			case InputEventKey { Pressed: true, Echo: false, Keycode: Key.P }:
+				OpenPostcard();
+				break;
 			case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.V }:
 				ReturnToBoard();
 				break;

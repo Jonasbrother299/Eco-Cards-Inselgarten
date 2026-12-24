@@ -1,0 +1,172 @@
+using Godot;
+using System;
+using static ForestUI;
+
+// Compose a picture in the live viewport. Only the optional border and the
+// title are part of the picture. The game never stores photos automatically.
+public partial class PostcardCamera : CanvasLayer
+{
+	private static string Folder => ProjectSettings.GlobalizePath("user://Postkarten");
+	private Control _picture;
+	private Control _toolbar;
+	private Panel _stamp;
+	private Panel _status;
+	private Label _message;
+	private Button _border;
+	private CameraRigController _rig;
+	private ProcessModeEnum _previousMode;
+	private bool _wasPaused;
+	private bool _taking;
+	private bool _portrait;
+	private Control _hiddenPanel;
+	private CanvasLayer _hud;
+
+	public static void Open(Node source, Control panel = null, bool portrait = false)
+	{
+		var scene = source.GetTree().CurrentScene;
+		if (scene == null || scene.HasNode("PostcardCamera"))
+			return;
+		var camera = new PostcardCamera
+		{
+			Name = "PostcardCamera", Layer = 120, ProcessMode = ProcessModeEnum.Always,
+			_hiddenPanel = panel, _portrait = portrait
+		};
+		scene.AddChild(camera);
+	}
+
+	public override void _Ready()
+	{
+		var scene = GetParent();
+		var turn = scene.GetNode<TurnManager>("TurnManager");
+		_wasPaused = GetTree().Paused;
+		if (_hiddenPanel != null)
+			_hiddenPanel.Hide();
+		else
+		{
+			_hud = scene.GetNode<CanvasLayer>("UI/CanvasLayer");
+			_hud.Visible = false;
+		}
+		if (!_portrait)
+		{
+			_rig = scene.GetNode<CameraRigController>("CameraRig");
+			_previousMode = _rig.ProcessMode;
+			_rig.ProcessMode = ProcessModeEnum.Always;
+		}
+		GetTree().Paused = true;
+
+		_picture = new Control { Name = "Frame", MouseFilter = Control.MouseFilterEnum.Ignore };
+		_toolbar = new Control { Name = "CameraButtons", MouseFilter = Control.MouseFilterEnum.Ignore };
+		AddChild(_picture);
+		AddChild(_toolbar);
+		var edge = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore };
+		_picture.AddChild(edge);
+		edge.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		edge.AddThemeStyleboxOverride("panel", Box(Colors.Transparent, Paper, 0, 15));
+		var line = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore };
+		_picture.AddChild(line);
+		line.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, Control.LayoutPresetMode.Minsize, 14);
+		line.AddThemeStyleboxOverride("panel", Box(Colors.Transparent, Edge, 0, 3));
+		_stamp = Panel(_picture, 46, 0, 393, 108, new Color("102d2bf6"), 15, 2);
+		Add(_stamp, new TextureRect
+		{
+			Texture = Icon(PlantType.None), TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore
+		}, 12, 12, 84, 84);
+		string title = _portrait ? turn.Plan.Habitat.Animal : turn.Plan.Habitat?.Title ?? "Die alte Eiche";
+		Text(_stamp, title, 110, 9, 267, 48, 32, Gold, true);
+		Text(_stamp, $"Eco Cards   ·   Tag {turn.State.CurrentRound}", 111, 58, 268, 38, 22, Paper);
+		var strip = Add(_toolbar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },
+			0, 39, 1070, 64);
+		Action(strip, "Take", "Aufnehmen   ·   Enter", 0, 0, 304, 64, 23, Capture, true);
+		_border = Action(strip, "ToggleFrame", "Rahmen aus   ·   Tab", 320, 0, 275, 64, 22, ToggleFrame);
+		Action(strip, "OpenFolder", "Ordner öffnen", 611, 0, 222, 64, 22, ShowFolder);
+		Action(strip, "ClosePhoto", "Zurück   ·   Esc", 849, 0, 221, 64, 22, Leave);
+		_status = Panel(_toolbar, 0, 0, 618, 62, new Color("102d2bf1"), 16);
+		_message = Text(_status, _portrait ? "Ziehen zum Drehen   ·   Mausrad zum Zoomen" :
+			"Ziehen zum Verschieben   ·   Rechts ziehen zum Drehen", 11, 1, 596, 60, 20, Paper, center: true);
+		GetViewport().SizeChanged += Arrange;
+		Arrange();
+	}
+
+	private void Arrange()
+	{
+		var bounds = GetViewport().GetVisibleRect().Size;
+		float scale = GameScale(bounds);
+		_picture.Scale = _toolbar.Scale = Vector2.One * scale;
+		_picture.Size = _toolbar.Size = bounds / scale;
+		_stamp.Position = new(46, _picture.Size.Y - 154);
+		_toolbar.GetChild<Control>(0).Position = new((_toolbar.Size.X - 1070) / 2, 39);
+		_status.Position = _toolbar.Size - new Vector2(664, 108);
+	}
+
+	private void ToggleFrame()
+	{
+		_picture.Visible = !_picture.Visible;
+		_border.Text = _picture.Visible ? "Rahmen aus   ·   Tab" : "Rahmen an   ·   Tab";
+	}
+
+	private void ShowFolder()
+	{
+		if (DirAccess.MakeDirRecursiveAbsolute(Folder) != Error.Ok || OS.ShellOpen(Folder) != Error.Ok)
+			_message.Text = "Der Postkartenordner konnte nicht geöffnet werden.";
+	}
+
+	private async void Capture()
+	{
+		if (_taking || DisplayServer.GetName() == "headless")
+			return;
+		_taking = true;
+		_toolbar.Hide();
+		await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+		if (!IsInsideTree())
+			return;
+		var now = DateTime.Now;
+		string file = $"EcoCards-{now:yyyy-MM-dd-HHmmss-fff}.png";
+		bool success = false;
+		if (DirAccess.MakeDirRecursiveAbsolute(Folder) == Error.Ok)
+		{
+			using var image = GetViewport().GetTexture().GetImage();
+			success = image != null && !image.IsEmpty() && image.SavePng(Folder.PathJoin(file)) == Error.Ok;
+		}
+		_message.Text = success ? $"Gespeichert   ·   {file}" : "Das Bild konnte nicht gespeichert werden.";
+		_message.AddThemeColorOverride("font_color", success ? Mint : Danger);
+		_toolbar.Show();
+		_taking = false;
+	}
+
+	private void Leave()
+	{
+		if (_taking)
+			return;
+		if (_hiddenPanel != null)
+			_hiddenPanel.Show();
+		else
+			_hud.Visible = true;
+		if (_rig != null)
+			_rig.ProcessMode = _previousMode;
+		GetTree().Paused = _wasPaused;
+		QueueFree();
+	}
+
+	public override void _Input(InputEvent e)
+	{
+		if (e is not InputEventKey { Pressed: true } key)
+			return;
+		// In particular, keep Esc from reaching the pause menu or the portrait.
+		GetViewport().SetInputAsHandled();
+		if (key.Echo || _taking)
+			return;
+		switch (key.Keycode)
+		{
+			case Key.P or Key.Escape: Leave(); break;
+			case Key.Enter or Key.KpEnter: Capture(); break;
+			case Key.Tab: ToggleFrame(); break;
+			case Key.Home: _rig?.ShowBoardOverview(); break;
+		}
+	}
+
+	public override void _ExitTree()
+	{
+		GetViewport().SizeChanged -= Arrange;
+	}
+}

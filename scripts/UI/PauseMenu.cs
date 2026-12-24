@@ -18,6 +18,7 @@ public partial class PauseMenu : Control
 	private Panel _pausePanel;
 	private Control _confirmOverlay;
 	private Button _resumeButton;
+	private Button _photoButton;
 	private Button _settingsButton;
 	private Button _encyclopediaButton;
 	private Button _cancelButton;
@@ -46,8 +47,9 @@ public partial class PauseMenu : Control
 		var sheet = Sheet(this, new(1300, 800));
 		_pausePanel = Panel(sheet, 111, 44, 1078, 712, Ink, 26, 2);
 		_pausePanel.Name = "PausePanel";
-		Text(_pausePanel, "Spielpause", 494, 34, 526, 85, 63, Paper)
+		Text(_pausePanel, "Spielpause", 494, 34, 353, 85, 55, Paper)
 			.AddThemeFontOverride("font", Display);
+		_photoButton = Action(_pausePanel, "PhotoButton", "Foto   ·   P", 865, 45, 155, 61, 23, OpenPhoto);
 		_state = Text(_pausePanel, "", 494, 124, 548, 40, 23, Mint, true);
 		_resumeButton = Action(_pausePanel, "ResumeButton", "Fortsetzen", 494, 195, 526, 73, 28, ClosePauseMenu, true);
 		_encyclopediaButton = Action(_pausePanel, "EncyclopediaButton", "Lexikon", 494, 289, 253, 62, 24, OpenEncyclopedia);
@@ -91,6 +93,7 @@ public partial class PauseMenu : Control
 			Text(caption, _game.IsPractice ? "Tutorial" : plan.Title, 20, 10, 332, 45, 26, Gold, true);
 			_saved = Text(caption, "", 20, 57, 332, 36, 21, Mint);
 		}
+		_photoButton.Visible = !_game.TutorialVisible && !_gameHub.IsPresenting;
 		_state.Text = $"Tag {state.CurrentRound}   ·   {state.Water} / {_turn.Config.WinWaterLimit} Wasser   {plan.DateLabel}";
 		_saved.Text = _game.IsPractice ? "Übung ohne Speichern" :
 			_game.SaveFailed ? "Speichern fehlgeschlagen" : "Automatisch gespeichert";
@@ -127,6 +130,13 @@ public partial class PauseMenu : Control
 
 	public override void _Input(InputEvent inputEvent)
 	{
+		if (Visible && _pausePanel.Visible && _photoButton.Visible &&
+			inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.P })
+		{
+			OpenPhoto();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (!inputEvent.IsActionPressed("ui_cancel"))
 			return;
 
@@ -188,6 +198,12 @@ public partial class PauseMenu : Control
 		_confirmOverlay.Hide();
 		Hide();
 		GetTree().Paused = false;
+	}
+
+	private void OpenPhoto()
+	{
+		ClosePauseMenu();
+		_game.OpenPostcard();
 	}
 
 	private void OpenSettings()

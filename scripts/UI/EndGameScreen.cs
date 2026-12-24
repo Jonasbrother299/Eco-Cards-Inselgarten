@@ -14,6 +14,7 @@ public partial class EndGameScreen : Control
 	private Control _result;
 	private Button _primary;
 	private Button _return;
+	private Button _photo;
 	private ColorRect _shade;
 	private Tween _entrance;
 	private bool _inspecting;
@@ -65,7 +66,8 @@ public partial class EndGameScreen : Control
 		_sheet = new Control { Name = "EndSheet", MouseFilter = MouseFilterEnum.Ignore };
 		AddChild(_sheet);
 		Arrange();
-		_return = Action(_sheet, "RestoreResultButton", "Zur Auswertung", 496, 29, 308, 66, 26, ShowPage, true);
+		_photo = Action(_sheet, "Postcard", "Foto   ·   P", 397, 29, 177, 66, 24, OpenPhoto);
+		_return = Action(_sheet, "RestoreResultButton", "Zur Auswertung", 594, 29, 309, 66, 26, ShowPage, true);
 		_result = Panel(_sheet, 30, 43, 1240, 714, Ink, 26, 2);
 		_result.Name = "ResultPanel";
 
@@ -163,6 +165,7 @@ public partial class EndGameScreen : Control
 		_shade.Hide();
 		_result.Hide();
 		_return.Show();
+		_photo.Show();
 		_camera.SetInteractionEnabled(true);
 		_return.GrabFocus();
 	}
@@ -191,14 +194,23 @@ public partial class EndGameScreen : Control
 		_shade.Show();
 		_result.Show();
 		_return.Hide();
+		_photo.Hide();
 		_camera.SetInteractionEnabled(false);
 		_primary.GrabFocus();
 	}
+
+	private void OpenPhoto() => PostcardCamera.Open(this, _sheet);
 
 	public override void _Input(InputEvent inputEvent)
 	{
 		if (!Visible || _changingScene)
 			return;
+		if (_inspecting && inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.P })
+		{
+			OpenPhoto();
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (!_inspecting && inputEvent is InputEventKey { Pressed: true, Echo: false } key)
 		{
 			if (key.Keycode == Key.R)

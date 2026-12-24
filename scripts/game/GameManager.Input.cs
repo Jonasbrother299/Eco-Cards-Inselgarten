@@ -21,6 +21,15 @@ public partial class GameManager
 		_visitor.Visit();
 	}
 
+	public void OpenPostcard()
+	{
+		if (GetTree().Paused || TutorialVisible || IsGameplayInputLocked || _gameHub.IsPresenting ||
+			_turnManager.State.IsGameOver)
+			return;
+		CancelTools();
+		PostcardCamera.Open(this);
+	}
+
 	public bool EndVisit()
 	{
 		if (_visitor?.Visiting != true)
@@ -117,6 +126,11 @@ public partial class GameManager
 		if (key.Keycode == Key.V && _visitor != null)
 		{
 			Visit();
+			return true;
+		}
+		if (key.Keycode == Key.P)
+		{
+			OpenPostcard();
 			return true;
 		}
 		if (key.Keycode == Key.Home)
