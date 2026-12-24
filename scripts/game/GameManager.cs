@@ -26,6 +26,10 @@ public partial class GameManager : Node
 		SkipTutorialOnNextStart();
 	}
 
+	public bool IsPractice => _tutorialRun;
+	public bool SaveFailed => _saveFailed;
+	public bool CanFinishDay => !TutorialVisible || _tutorialManager.CanEndTurn();
+
 	public void PrepareRestart()
 	{
 		if (_tutorialRun)
@@ -118,6 +122,8 @@ public partial class GameManager : Node
 			"Rundenmanager und UI verbinden");
 		_turnManager.Setup(_boardManager);
 		ConnectGameHub();
+		// Set up the HUD before the first turn and the first tutorial prompt.
+		_gameHub.SetupEventDisplay();
 		ConnectRoundResolution();
 		ConnectCardHand();
 		_guide = new PlacementGuide { Name = "PlacementGuide" };
@@ -557,6 +563,13 @@ public partial class GameManager : Node
 			hoveredControl.MouseFilter != Control.MouseFilterEnum.Stop;
 	}
 
+	private void OnLessonChanged()
+	{
+		UpdateDiscardHandButtonState();
+		UpdateShovelButtonState();
+		_gameHub.UpdatePracticeMode();
+	}
+
 	private void StartTutorial()
 	{
 		Node currentScene = GetTree().CurrentScene;
@@ -576,9 +589,8 @@ public partial class GameManager : Node
 		_tutorialManager = new TutorialManager();
 		_tutorialManager.Name = "TutorialManager";
 		currentScene.AddChild(_tutorialManager);
-		_tutorialManager.Start(overlay, _boardManager, _cardHand, _turnManager);
-		UpdateDiscardHandButtonState();
-		UpdateShovelButtonState();
+		_tutorialManager.LessonChanged += OnLessonChanged;
+		_tutorialManager.Start(overlay, _boardManager, _cardHand, _turnManager, _guide);
 
 		try
 		{
@@ -801,7 +813,7 @@ public partial class GameManager : Node
 		if (_turnManager.State.IsGameOver || GetTree().Paused || _gameHub.IsPresenting)
 			return;
 
-		if (TutorialVisible && !_tutorialManager.CanEndTurn())
+		if (!CanFinishDay)
 		{
 			GD.Print("Tutorial: Runde beenden ist gerade noch nicht erlaubt.");
 			return;

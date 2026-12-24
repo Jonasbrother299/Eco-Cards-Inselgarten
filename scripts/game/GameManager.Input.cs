@@ -40,7 +40,14 @@ public partial class GameManager
 			return true;
 		}
 		if (TutorialVisible)
+		{
+			if (key.Keycode == Key.Space && CanFinishDay)
+			{
+				OnEndTurnButtonPressed();
+				return true;
+			}
 			return false;
+		}
 		if (key.Keycode == Key.Z && (key.CtrlPressed || key.MetaPressed))
 		{
 			UndoLastPlacement();
@@ -109,8 +116,8 @@ public partial class GameManager
 	private string PlacementHint(PlantType type)
 	{
 		var plant = PlantDatabase.Get(type);
-		string light = type is PlantType.Moss or PlantType.Mushroom ? "Halbschatten" : "Sonne oder Halbschatten";
-		return $"{plant.DisplayName}   ·   {light}   ·   {plant.GrowthRounds} Tage bis zur Reife   ·   Esc abbrechen";
+		string light = type is PlantType.Moss or PlantType.Mushroom ? "Halbschatten oder Schatten" : "Sonne oder Halbschatten";
+		return $"{plant.DisplayName}   ·   {light}   ·   {plant.GrowthRounds} Tage   ·   −{plant.WaterConsumption} Wasser pro Tag";
 	}
 
 	private static string PlacementError(PlantType type, HexTileData tile)
@@ -123,7 +130,8 @@ public partial class GameManager
 		if (tile.IsOccupied)
 			return $"Hier wächst bereits {tile.Plant.Definition.DisplayName}.";
 		if (!tile.CanPlacePlant(PlantDatabase.Get(type)))
-			return "Zu sonnig. Wähle ein Feld im Halbschatten.";
+			return tile.LightLevel == LightLevel.Sun ? "Zu sonnig. Wähle ein Feld im Schatten." :
+				"Zu dunkel. Wähle Sonne oder Halbschatten.";
 		return "Wähle das markierte Feld im Tutorial.";
 	}
 }

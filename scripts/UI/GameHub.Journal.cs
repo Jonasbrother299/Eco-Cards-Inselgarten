@@ -7,7 +7,6 @@ public partial class GameHub
 	private Button _notes;
 	private Label _goalTitle;
 	private Label _goal;
-	private Label _weather;
 	private Label _placement;
 	private Button _skip;
 	private Button _undo;
@@ -52,10 +51,6 @@ public partial class GameHub
 		pause.Position = new Vector2(Size.X - 92, 26);
 		pause.TooltipText = "Pause  ·  Esc";
 		pause.FocusMode = FocusModeEnum.None;
-		_weather = Text(this, "", 28, 124, 360, 42, 21, Paper, true);
-		_weather.AddThemeConstantOverride("outline_size", 6);
-		_weather.AddThemeColorOverride("font_outline_color", Ink);
-
 		_notes = Action(this, "JournalButton", "", 0, 0, 385, 147, 23, OpenJournal);
 		_notes.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize);
 		_notes.Position = new(26, Size.Y - 174);
@@ -66,13 +61,6 @@ public partial class GameHub
 		Text(_notes, "Tagebuch öffnen   ·   Tab", 19, 104, 347, 34, 18, Mint, true);
 		_journal = new ForestJournal { Name = "Journal" };
 		AddChild(_journal);
-
-		if (_eventDisplay != null)
-		{
-			_eventDisplay.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft, LayoutPresetMode.KeepSize);
-			_eventDisplay.Position = new(22, 172);
-			_eventDisplay.Scale = Vector2.One * 0.56f;
-		}
 
 		_notice = Panel(this, 0, 0, 608, 72, new Color("102d2bf7"), 24, 2);
 		_notice.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop, LayoutPresetMode.KeepSize);
@@ -107,22 +95,31 @@ public partial class GameHub
 		var plan = _turnManager.Plan;
 		var habitat = plan.Habitat;
 		var state = _turnManager.State;
-		_goalTitle.Text = habitat == null ? "Die alte Eiche" :
+		_goalTitle.Text = _gameManager.IsPractice ? "Übung  ·  ohne Speichern" : habitat == null ? "Die alte Eiche" :
 			_turnManager.HabitatFound ? $"{habitat.Title}   ·   Erfüllt" :
 			$"{habitat.Title}   ·   {_turnManager.HabitatCount} / {habitat.Required}";
 		_goal.Text = state.IsContinuingAfterVictory ? "Dein Wald lebt weiter. Halte den Vorrat über null." :
 			habitat == null || _turnManager.HabitatFound
 				? $"Sammle {_turnManager.Config.WinWaterLimit} Wasser, damit die Eiche weiterlebt."
 				: habitat.Goal;
-		_weather.Text = state.ActiveEvents.Count == 0 ? "" : WeatherName(state.ActiveEvents[0]);
+		DisplayWeather();
 		((Button)_endTurnButton).Text = state.Water + balance.NetChange <= _turnManager.Config.LoseWaterLimit
 			? "Eiche in Gefahr!" : "Nächster Tag";
 	}
 
-	private static string WeatherName(ActiveGameEvent active)
+	private void DisplayWeather()
 	{
-		string count = active.RemainingRounds == 1 ? "1 Tag" : $"{active.RemainingRounds} Tage";
-		return $"{active.Definition.DisplayName}  ·  {count}";
+		var events = _turnManager.State.ActiveEvents;
+		_eventDisplay?.Display(_gameManager.TutorialVisible || events.Count == 0 ? null : events[0]);
+	}
+
+	public void UpdatePracticeMode()
+	{
+		DisplayWeather();
+		_notes.Visible = !_gameManager.TutorialVisible;
+		_endTurnButton.Disabled = _presenting || !_gameManager.CanFinishDay;
+		if (_gameManager.IsPractice)
+			_goalTitle.Text = "Übung  ·  ohne Speichern";
 	}
 
 	public void SetUndoEnabled(bool enabled)

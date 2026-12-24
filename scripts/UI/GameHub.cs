@@ -92,8 +92,6 @@ public partial class GameHub : Control
 
 		if (ExitButton != null)
 			ExitButton.Pressed += OnExitButtonPressed;
-
-		CallDeferred(nameof(SetupEventDisplay));
 	}
 
 	public override void _ExitTree()
@@ -141,7 +139,7 @@ public partial class GameHub : Control
 		EmitSignal(SignalName.MenuRequested);
 	}
 
-	private void SetupEventDisplay()
+	public void SetupEventDisplay()
 	{
 		Node currentScene = GetTree().CurrentScene;
 		if (currentScene == null)
@@ -300,7 +298,6 @@ public partial class GameHub : Control
 
 	private void OnEventActivated(GameEventType eventType)
 	{
-		_eventDisplay?.ShowActivated(EventDatabase.Get(eventType));
 		_dayCycleDisplay?.SetEvent(eventType);
 		UpdateWaterPreview();
 
@@ -323,7 +320,6 @@ public partial class GameHub : Control
 		ActiveGameEvent activeEvent = _turnManager.State.ActiveEvents.Count > 0
 			? _turnManager.State.ActiveEvents[0]
 			: null;
-		_eventDisplay?.ShowActivated(activeEvent?.Definition);
 		_dayCycleDisplay?.SetEvent(
 			activeEvent?.Definition?.Type ?? GameEventType.None);
 
@@ -373,7 +369,6 @@ public partial class GameHub : Control
 			WaterFeedbackDelay + WaterLabelDuration);
 		SetEndTurnLocked(true);
 
-		_eventDisplay?.ShowWaterResult(result);
 		_waterDisplay?.ShowWaterResult(
 			result,
 			_turnManager.Config.WinWaterLimit);
@@ -806,7 +801,7 @@ public partial class GameHub : Control
 			_skip.Visible = _presenting;
 		if (_endTurnButton != null)
 		{
-			_endTurnButton.Disabled = isLocked;
+			_endTurnButton.Disabled = isLocked || !_gameManager.CanFinishDay;
 			_endTurnButton.Visible = !_presenting;
 		}
 	}
@@ -842,7 +837,6 @@ public partial class GameHub : Control
 
 	private void OnEventPhaseResolved(EventPhaseResult result)
 	{
-		_eventDisplay?.ShowPhaseResult(result);
 		_dayCycleDisplay?.SetEvent(
 			result.ActiveEvents.Count > 0
 				? result.ActiveEvents[0]

@@ -223,6 +223,15 @@ public partial class PauseMenu : Control
 		_encyclopediaButton.GrabFocus();
 	}
 
+	private string SaveMessage()
+	{
+		var game = GetTree().CurrentScene.GetNode<GameManager>("GameManager");
+		if (game.IsPractice)
+			return "Deine Übung wird nicht gespeichert. Eine frühere Partie bleibt erhalten.";
+		return game.SaveFailed ? "Speichern fehlgeschlagen. Der letzte Zug kann verloren gehen." :
+			"Deine Partie ist gespeichert. Im Hauptmenü kannst du sie fortsetzen.";
+	}
+
 	private void RequestRestart()
 	{
 		ShowConfirmation(
@@ -237,7 +246,7 @@ public partial class PauseMenu : Control
 		ShowConfirmation(
 			PendingAction.MainMenu,
 			"Zum Hauptmenü?",
-			"Die laufende Partie wird beendet.",
+			SaveMessage(),
 			"Hauptmenü");
 	}
 
@@ -246,7 +255,7 @@ public partial class PauseMenu : Control
 		ShowConfirmation(
 			PendingAction.ReplayTutorial,
 			"Tutorial wiederholen?",
-			"Die aktuelle Partie wird beendet. Das Tutorial startet mit einer neuen Partie.",
+			"Du startest eine Übung. Deine gespeicherte Partie bleibt erhalten.",
 			"Tutorial starten");
 	}
 
@@ -255,7 +264,7 @@ public partial class PauseMenu : Control
 		ShowConfirmation(
 			PendingAction.Quit,
 			"Spiel beenden?",
-			"Die laufende Partie wird beendet und das Spiel geschlossen.",
+			SaveMessage(),
 			"Beenden");
 	}
 

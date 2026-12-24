@@ -12,7 +12,12 @@ public partial class LoadingScreen : Control
 	private const float TipDisplayDuration = 6.0f;
 	private static readonly string[] LoadingTips =
 	{
-		"Mit Escape pausierst du das Spiel.",
+		"Drücke 1, 2 oder 3 und klicke auf ein markiertes Feld, um eine Karte zu spielen.",
+		"Mit Strg+Z holst du die letzte Pflanze des Tages zurück auf die Hand.",
+		"Mit Tab öffnest du das Waldtagebuch und siehst die Wasserbilanz.",
+		"Die Leertaste beendet den Tag. Drücke sie erneut, um die Nacht zu überspringen.",
+		"Mit Pos1 kehrst du zur Übersicht über die Insel zurück.",
+		"Mit Esc brichst du eine Auswahl ab oder öffnest die Pause.",
 		"Mit der Schaufel holst du falsch platzierte Pflanzen als Karte zurück.",
 		"Im Lexikon stehen die Werte und Effekte entdeckter Karten.",
 		"Blau zeigt die Wasserproduktion, Rot den Wasserverbrauch.",

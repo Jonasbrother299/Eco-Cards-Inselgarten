@@ -1,1387 +1,180 @@
 using Godot;
-using System.Collections.Generic;
+using System.Linq;
 
+// Lessons advance on real board actions. The practice run has its own game
+// config and never replaces an existing save or records a competitive win.
 public partial class TutorialManager : Node
 {
+	private enum Lesson { Moss = 1, FirstNight, Growth, Mushroom, Rain, Finished }
+
 	private TutorialOverlay _overlay;
-	private BoardManager _boardManager;
-	private CardHandUI _cardHand;
-	private TurnManager _turnManager;
-	private GrowthPhaseResult _pendingGrowthResult;
-	private SpreadPhaseResult _pendingSpreadResult;
-	private EventPhaseResult _pendingEventResult;
-
-	private readonly Dictionary<string, Panel>
-		_highlightFrames = new();
-
-	private enum TutorialStepId
+	private BoardManager _board;
+	private CardHandUI _hand;
+	private TurnManager _turn;
+	private PlacementGuide _guide;
+	private HexCoord _moss;
+	private Lesson _lesson;
+	private PlantType RequiredPlant => _lesson switch
 	{
-		Intro,
-		Goal,
-		CardExplanation,
-		WaitForMossPlacement,
-		OptionalCardPlay,
-		Water,
-		Growth,
-		Spread,
-		Event,
-		PlantDeath
-	}
+		Lesson.Moss => PlantType.Moss,
+		Lesson.Mushroom => PlantType.Mushroom,
+		_ => PlantType.None
+	};
 
-	private enum CardExplanationPage
-	{
-		Intro,
-		Light,
-		Growth,
-		WaterConsumption,
-		WaterProduction,
-		Description
-	}
+	public bool IsShowing { get; private set; }
+	public bool AllowsCardInput => RequiredPlant != PlantType.None;
+	public bool CanEndTurn() => _lesson is Lesson.FirstNight or Lesson.Growth or Lesson.Rain;
+	public event System.Action LessonChanged;
 
-	private TutorialStepId _currentStep =
-		TutorialStepId.Intro;
-
-	private CardExplanationPage _cardExplanationPage =
-		CardExplanationPage.Intro;
-
-	private bool _hasShownWater;
-	private bool _hasShownGrowth;
-	private bool _hasShownSpread;
-	private bool _hasShownEvent;
-	private bool _hasShownPlantDeath;
-	private bool _isTutorialVisible;
-	private bool _unlockEventsAfterNextEventPhase;
-
-	private HexCoord? _requiredMossPlacementCoord;
-
-	private bool _isFinished;
-	public bool IsShowing => !_isFinished && _isTutorialVisible;
-	public bool AllowsCardInput => _currentStep == TutorialStepId.WaitForMossPlacement;
-
-	private const float EndTurnHintVerticalOffset = 5.0f;
-
-	public void Start(
-		TutorialOverlay overlay,
-		BoardManager boardManager,
-		CardHandUI cardHand,
-		TurnManager turnManager
-	)
+	public void Start(TutorialOverlay overlay, BoardManager board, CardHandUI hand, TurnManager turn, PlacementGuide guide)
 	{
 		_overlay = overlay;
-		_boardManager = boardManager;
-		_cardHand = cardHand;
-		_turnManager = turnManager;
-
-		if (_overlay == null)
-		{
-			GD.PrintErr(
-				"TutorialManager: TutorialOverlay not found."
-			);
-			return;
-		}
-
-		_overlay.NextRequested += OnNext;
-		_overlay.BackRequested += OnBack;
-
-		if (_turnManager != null)
-		{
-			_turnManager.PlantPlaced +=
-				OnPlantPlaced;
-
-			_turnManager.EndTurnRequested +=
-				OnEndTurnRequested;
-
-			_turnManager.WaterPhaseResolved +=
-				OnWaterPhaseResolved;
-
-			_turnManager.GrowthPhaseResolved +=
-				OnGrowthPhaseResolved;
-
-			_turnManager.SpreadPhaseResolved +=
-				OnSpreadPhaseResolved;
-
-			_turnManager.EventPhaseResolved +=
-				OnEventPhaseResolved;
-		}
-
-		_currentStep =
-			TutorialStepId.Intro;
-
-		ShowCurrentStep();
+		_board = board;
+		_hand = hand;
+		_turn = turn;
+		_guide = guide;
+		_overlay.Begin();
+		_overlay.PracticeRequested += Practice;
+		_overlay.MenuRequested += Leave;
+		_turn.PlantPlaced += OnPlantPlaced;
+		_turn.TurnStarted += OnTurnStarted;
+		IsShowing = true;
+		Teach(Lesson.Moss);
 	}
 
 	public override void _ExitTree()
 	{
+		if (_turn != null)
+		{
+			_turn.PlantPlaced -= OnPlantPlaced;
+			_turn.TurnStarted -= OnTurnStarted;
+		}
 		if (_overlay != null)
 		{
-			_overlay.NextRequested -= OnNext;
-			_overlay.BackRequested -= OnBack;
-		}
-
-		if (_turnManager != null)
-		{
-			_turnManager.PlantPlaced -=
-				OnPlantPlaced;
-
-			_turnManager.EndTurnRequested -=
-				OnEndTurnRequested;
-
-			_turnManager.WaterPhaseResolved -=
-				OnWaterPhaseResolved;
-
-			_turnManager.GrowthPhaseResolved -=
-				OnGrowthPhaseResolved;
-
-			_turnManager.SpreadPhaseResolved -=
-				OnSpreadPhaseResolved;
-
-			_turnManager.EventPhaseResolved -=
-				OnEventPhaseResolved;
+			_overlay.PracticeRequested -= Practice;
+			_overlay.MenuRequested -= Leave;
 		}
 	}
 
-	private void OnNext()
+	public bool CanPlayCard(CardData card, HexTileData tile) =>
+		AllowsCardInput && card?.PlantType == RequiredPlant && IsTarget(tile);
+
+	private bool IsTarget(HexTileData tile)
 	{
-		switch (_currentStep)
-		{
-			case TutorialStepId.Intro:
-				GoToStep(
-					TutorialStepId.Goal
-				);
-				break;
-
-			case TutorialStepId.Goal:
-				GoToStep(
-					TutorialStepId.CardExplanation
-				);
-				break;
-
-			case TutorialStepId.CardExplanation:
-				AdvanceCardExplanation();
-				break;
-
-			case TutorialStepId.Water:
-				if (_pendingGrowthResult != null &&
-					!_hasShownGrowth)
-				{
-					GoToStep(
-						TutorialStepId.Growth
-					);
-				}
-				else
-				{
-					HideTutorialButKeepWatching();
-				}
-				break;
-
-			case TutorialStepId.Growth:
-				if (_pendingSpreadResult != null &&
-					!_hasShownSpread)
-				{
-					GoToStep(
-						TutorialStepId.Spread
-					);
-				}
-				else
-				{
-					HideTutorialButKeepWatching();
-				}
-				break;
-
-			case TutorialStepId.Spread:
-				_unlockEventsAfterNextEventPhase =
-					true;
-
-				HideTutorialButKeepWatching();
-				break;
-
-			case TutorialStepId.Event:
-				HideTutorialButKeepWatching();
-				break;
-
-			case TutorialStepId.PlantDeath:
-				HideTutorialButKeepWatching();
-				break;
-
-			case TutorialStepId.WaitForMossPlacement:
-			case TutorialStepId.OptionalCardPlay:
-				break;
-		}
-	}
-
-	private void OnBack()
-	{
-		if (_currentStep !=
-			TutorialStepId.CardExplanation)
-		{
-			return;
-		}
-
-		if (_cardExplanationPage ==
-			CardExplanationPage.Intro)
-		{
-			return;
-		}
-
-		_cardExplanationPage--;
-
-		ShowCardExplanationPage();
-	}
-
-	private void GoToStep(
-		TutorialStepId step)
-	{
-		if (step ==
-				TutorialStepId.CardExplanation &&
-			_currentStep !=
-				TutorialStepId.CardExplanation)
-		{
-			_cardExplanationPage =
-				CardExplanationPage.Intro;
-		}
-
-		_currentStep = step;
-
-		ShowCurrentStep();
-	}
-
-	private void AdvanceCardExplanation()
-	{
-		if (_cardExplanationPage <
-			CardExplanationPage.Description)
-		{
-			_cardExplanationPage++;
-			ShowCardExplanationPage();
-			return;
-		}
-
-		_overlay?.HideCardExplanation();
-
-		GoToStep(
-			TutorialStepId.WaitForMossPlacement
-		);
-	}
-
-	public bool CanPlayCard(
-		CardData card,
-		HexTileData tile)
-	{
-		if (_isFinished)
-			return true;
-
-		if (!_isTutorialVisible)
-			return true;
-
-		if (card == null || tile == null)
+		if (tile == null || !AllowsCardInput || !tile.CanPlacePlant(PlantDatabase.Get(RequiredPlant)))
 			return false;
-
-		if (_currentStep ==
-			TutorialStepId.WaitForMossPlacement)
-		{
-			if (card.CardType != CardType.Plant)
-				return false;
-
-			if (card.PlantType != PlantType.Moss)
-				return false;
-
-			if (!_requiredMossPlacementCoord.HasValue)
-				return false;
-
-			return tile.Coord.Equals(
-				_requiredMossPlacementCoord.Value
-			);
-		}
-
-		if (_currentStep ==
-			TutorialStepId.OptionalCardPlay)
-		{
-			return false;
-		}
-
-		return false;
-	}
-
-	public bool CanEndTurn()
-	{
-		if (_isFinished)
-			return true;
-
-		if (!_isTutorialVisible)
-			return true;
-
-		return _currentStep ==
-			TutorialStepId.OptionalCardPlay;
+		return _lesson == Lesson.Moss ||
+			_board.GetNeighborData(_moss).Any(t => t.Coord.Equals(tile.Coord));
 	}
 
 	public void RefreshTutorialHighlights()
 	{
-		if (_isFinished ||
-			!_isTutorialVisible)
+		if (IsShowing && AllowsCardInput && _hand.ActiveCard == null && !_guide.Visible)
+			_guide.Begin(_board, IsTarget);
+	}
+
+	private void OnPlantPlaced(PlantType plant, HexCoord coord)
+	{
+		if (!IsShowing)
+			return;
+		if (_lesson == Lesson.Moss && plant == PlantType.Moss)
 		{
+			_moss = coord;
+			Teach(Lesson.FirstNight);
+		}
+		else if (_lesson == Lesson.Mushroom && plant == PlantType.Mushroom)
+			Teach(Lesson.Rain);
+	}
+
+	private void OnTurnStarted(int round)
+	{
+		if (!IsShowing)
+			return;
+		if (_lesson == Lesson.FirstNight)
+		{
+			// The second night brings predictable rain for the weather lesson.
+			_turn.Config.EventsUnlocked = true;
+			Teach(Lesson.Growth);
+		}
+		else if (_lesson == Lesson.Growth)
+			Teach(Lesson.Mushroom);
+		else if (_lesson == Lesson.Rain)
+			Teach(Lesson.Finished);
+	}
+
+	private void Teach(Lesson lesson)
+	{
+		_lesson = lesson;
+		var state = _turn.State;
+		var moss = PlantDatabase.Get(PlantType.Moss);
+		int slot = state.HandCards.FindIndex(c => c.PlantType == RequiredPlant) + 1;
+		if (AllowsCardInput && (slot == 0 || !_board.BoardData.Tiles.Values.Any(IsTarget)))
+		{
+			Practice();
 			return;
 		}
+		_hand.SetCardInteractionFilter(c => AllowsCardInput && c.PlantType == RequiredPlant);
+		_guide.Hide();
+		RefreshTutorialHighlights();
+		LessonChanged?.Invoke();
 
-		if (_currentStep ==
-			TutorialStepId.WaitForMossPlacement)
+		switch (lesson)
 		{
-			HighlightFirstPlayableTileFor(
-				PlantType.Moss
-			);
-
-			return;
-		}
-
-		if (_currentStep ==
-			TutorialStepId.OptionalCardPlay)
-		{
-			const string path =
-				"UI/CanvasLayer/GameHub/EndTurnButton";
-
-			HighlightNode(path);
-			PositionHintNearNode(
-				path,
-				verticalOffset: EndTurnHintVerticalOffset
-			);
+			case Lesson.Moss:
+				Show("Im Schatten",
+					$"Sammle {_turn.Config.WinWaterLimit} Wasser für die Eiche. Moos mag Schatten. Der Mond oben auf der Karte zeigt dir das.",
+					$"Wähle Moos mit Klick oder {slot}. Klicke dann auf ein helles Feld.");
+				break;
+			case Lesson.FirstNight:
+				Show("Der erste Abend",
+					$"Der rote Tropfen zeigt den Verbrauch. Das Moos braucht täglich {moss.WaterConsumption} Wasser. Bei null verdorrt die Eiche.",
+					"Beende den Tag mit „Nächster Tag“ oder der Leertaste.");
+				break;
+			case Lesson.Growth:
+				Show("Ein Tag Geduld",
+					$"Das Moos wächst noch einen Tag. Danach liefert es {moss.WaterProduction} Wasser und braucht {moss.WaterConsumption}. Du darfst Karten behalten.",
+					"Lass die Karten auf der Hand und beende den Tag.");
+				break;
+			case Lesson.Mushroom:
+				Show("Gute Nachbarn",
+					"Ein reifer Pilz neben dem Moos erhöht dessen Ertrag. Auch der Pilz braucht Schatten.",
+					$"Wähle den Pilz mit Klick oder {slot}. Pflanze ihn neben das Moos.");
+				break;
+			case Lesson.Rain:
+				Show("Ein Regenschauer",
+					"Regen bringt heute zusätzliches Wasser. Rechts oben siehst du schon den Vorrat für morgen.",
+					"Beende den Tag. Mit einer zweiten Leertaste überspringst du die Nacht.");
+				break;
+			case Lesson.Finished:
+				Show("Dein erster Wald",
+					"Reife Pflanzen können sich ausbreiten. Klicke sie an, um ihre Wirkung zu sehen. Im Tagebuch findest du die Bilanz.",
+					"Übe ohne Speichern weiter oder starte im Menü die Waldchronik.");
+				break;
 		}
 	}
 
-	private void ShowCurrentStep()
+	private void Show(string title, string text, string action) =>
+		_overlay.ShowLesson((int)_lesson, title, text, action);
+
+	private void Practice()
 	{
-		ClearHighlights();
+		IsShowing = false;
+		_hand.CancelDrag();
+		_hand.ClearCardInteractionFilter();
+		_guide.Hide();
+		_overlay.Hide();
+		_turn.Config.EventsUnlocked = true;
+		LessonChanged?.Invoke();
+	}
 
-		_isTutorialVisible = true;
-
-		if (_currentStep ==
-			TutorialStepId.CardExplanation)
-		{
-			ShowCardExplanationPage();
-			return;
-		}
-
-		if (_currentStep ==
-			TutorialStepId.Intro)
-		{
-			_overlay.ShowModal();
-		}
+	private void Leave()
+	{
+		_hand.CancelDrag();
+		GameManager.ClearTutorialSkipRequest();
+		const string menu = "res://scenes/UI/MainMenu.tscn";
+		if (SceneTransition.Instance != null)
+			SceneTransition.Instance.ChangeScene(menu);
 		else
-		{
-			_overlay.ShowHint();
-		}
-
-		_overlay.SetNavigation(
-			canGoBack: false,
-			isLastStep:
-				_currentStep ==
-				TutorialStepId.PlantDeath
-		);
-
-		bool waitsForAction =
-			_currentStep ==
-				TutorialStepId.WaitForMossPlacement ||
-			_currentStep ==
-				TutorialStepId.OptionalCardPlay;
-
-		_overlay.SetNextButtonVisible(
-			!waitsForAction
-		);
-
-		_overlay.SetBackButtonVisible(false);
-
-		switch (_currentStep)
-		{
-			case TutorialStepId.Intro:
-				SetTitle("Einstieg");
-
-				SetText(
-					"Die Natur ist aus dem Gleichgewicht geraten.\n\n" +
-					"Lass dieses kleine Ökosystem wachsen."
-				);
-				break;
-
-			case TutorialStepId.Goal:
-				SetTitle("Ziel");
-
-				SetText(
-					"Baue ein stabiles Ökosystem auf und halte die alte Eiche am Leben."
-				);
-
-				HighlightCenterTile();
-
-				PositionHintDefault();
-				break;
-
-			case TutorialStepId.WaitForMossPlacement:
-				_cardHand?.SetCardInteractionFilter(
-					IsMossCard
-				);
-
-				SetTitle("Deine erste Karte");
-
-				SetText(
-					"Ziehe die Mooskarte auf das leuchtende Feld.\n\n" +
-					"Für deinen ersten Zug beginnen wir nur mit dieser Karte."
-				);
-
-				HighlightFirstPlayableTileFor(
-					PlantType.Moss
-				);
-
-				PositionHintDefault();
-				break;
-
-			case TutorialStepId.OptionalCardPlay:
-			{
-				_cardHand?.SetCardInteractionFilter(
-					_ => false
-				);
-
-				SetTitle("Runde beenden");
-
-				SetText(
-					"Geschafft!\n\n" +
-					"Normalerweise entscheidest du selbst, welche und wie viele Karten du in einer Runde spielst.\n\n" +
-					"Achte dabei auf den Wasserverbrauch: Zu viele neue Pflanzen auf einmal können deinen Vorrat schnell senken.\n\n" +
-					"Beende jetzt die Runde."
-				);
-
-				const string path =
-					"UI/CanvasLayer/GameHub/EndTurnButton";
-
-				HighlightNode(path);
-				PositionHintNearNode(
-					path,
-					verticalOffset: EndTurnHintVerticalOffset
-				);
-
-				break;
-			}
-
-			case TutorialStepId.Water:
-			{
-				_hasShownWater = true;
-
-				SetTitle("Wasserhaushalt");
-
-				SetText(
-					"Hier siehst du deinen Wasservorrat und die Veränderung dieser Runde.\n\n" +
-					"Alle Pflanzen verbrauchen Wasser. Ausgewachsene Pflanzen können Wasser produzieren.\n\n" +
-					"Fällt der Vorrat auf 0, verdorrt die alte Eiche."
-				);
-
-				const string path =
-					"UI/CanvasLayer/GameHub/WaterLabel";
-
-				HighlightNode(path);
-				PositionHintNearNode(
-					path,
-					alignTop: true
-				);
-
-				break;
-			}
-
-			case TutorialStepId.Growth:
-				_hasShownGrowth = true;
-
-				SetTitle("Wachstum");
-
-			SetText(
-				"Dein Moos ist gewachsen!\n\n" +
-				"Mit jeder Runde kommen Pflanzen ihrer ausgewachsenen Form näher.\n\n" +
-				"Ausgewachsene Pflanzen können Wasser produzieren und sich verbreiten."
-			);
-
-				HighlightMossInGrowthResult();
-
-				PositionHintDefault();
-				break;
-
-			case TutorialStepId.Spread:
-				_hasShownSpread = true;
-
-				SetTitle("Verbreitung");
-
-			SetText(
-				"Eine deiner ausgewachsenen Pflanzen hat sich verbreitet!\n\n" +
-				"Ursprung und neues Feld sind hervorgehoben.\n\n" +
-				"Tipp: Klicke auf eine Pflanze, um genauere Infos zu sehen (Wasserverbrauch, Wasserproduktion, Wachstumsstand)."
-			);
-
-				if (_pendingSpreadResult != null)
-				{
-					foreach (
-						PlantSpreadResult spread
-						in _pendingSpreadResult.Spreads)
-					{
-						_boardManager
-							.GetTileView(
-								spread.SourceCoord
-							)?
-							.SetTutorialHighlight(
-								true
-							);
-
-						_boardManager
-							.GetTileView(
-								spread.TargetCoord
-							)?
-							.SetTutorialHighlight(
-								true
-							);
-					}
-				}
-
-				PositionHintDefault();
-				break;
-
-			case TutorialStepId.Event:
-			{
-				_hasShownEvent = true;
-
-				SetTitle("Ereignis");
-
-				SetText(
-					"Ein Ereignis ist eingetreten!\n\n" +
-					"Ereignisse können die Bedingungen in deinem Ökosystem vorübergehend verändern."
-				);
-
-				const string path =
-					"UI/CanvasLayer/GameHub/EventDisplay";
-
-				HighlightNodeWithHeightOverride(
-					path,
-					340.0f
-				);
-
-				PositionHintNearNode(path);
-
-				break;
-			}
-
-			case TutorialStepId.PlantDeath:
-				_hasShownPlantDeath = true;
-
-				SetTitle("Pflanze stirbt");
-
-				SetText(
-					"Leider konnten nicht alle deine Pflanzen überleben.\n\n" +
-					"Stirbt eine Pflanze aufgrund aktueller Bedingungen, verschwindet sie vom Spielfeld.\n\n" +
-					"Das Feld bleibt danach 2 Runden gesperrt."
-				);
-
-				if (_pendingEventResult != null)
-				{
-					foreach (
-						PlantDeathResult death
-						in _pendingEventResult.PlantDeaths)
-					{
-						_boardManager
-							.GetTileView(
-								death.Coord
-							)?
-							.SetTutorialHighlight(
-								true
-							);
-					}
-				}
-
-				PositionHintDefault();
-				break;
-		}
-	}
-
-	private void PositionHintDefault()
-	{
-		_overlay?.SetHintPosition(
-			TutorialOverlay.HintPosition.TopLeft
-		);
-	}
-
-	private void PositionHintNearNode(
-		string path,
-		bool alignTop = false,
-		float verticalOffset = 0.0f)
-	{
-		if (_overlay == null)
-			return;
-
-		Node node =
-			GetTree()
-				.CurrentScene?
-				.GetNodeOrNull<Node>(path);
-
-		if (node is not Control targetControl)
-		{
-			PositionHintDefault();
-			return;
-		}
-
-		Rect2 targetRect =
-			targetControl.GetGlobalRect();
-
-		_overlay.PositionHintNear(
-			targetRect,
-			alignTop,
-			verticalOffset
-		);
-	}
-
-	private void ShowCardExplanationPage()
-	{
-		PlantDefinition moss =
-			PlantDatabase.Get(
-				PlantType.Moss
-			);
-
-		if (moss == null ||
-			moss.CardImage == null)
-		{
-			GD.PrintErr(
-				"TutorialManager: Moos-Kartendaten oder Kartenbild fehlen."
-			);
-
-			GoToStep(
-				TutorialStepId.WaitForMossPlacement
-			);
-
-			return;
-		}
-
-		_cardHand?.SetCardInteractionFilter(
-			IsMossCard
-		);
-
-		_overlay.ShowCardExplanation(
-			moss.CardImage
-		);
-
-		bool isLastPage =
-			_cardExplanationPage ==
-			CardExplanationPage.Description;
-
-		_overlay.SetCardNavigation(
-			canGoBack:
-				_cardExplanationPage !=
-				CardExplanationPage.Intro,
-			isLastPage: isLastPage
-		);
-
-		switch (_cardExplanationPage)
-		{
-			case CardExplanationPage.Intro:
-				_overlay.SetCardExplanation(
-					"Pflanzenkarten",
-					"Schauen wir uns den Aufbau der Pflanzenkarten näher an.",
-					new Rect2()
-				);
-
-				_overlay.SetCardHighlightVisible(false);
-				break;
-
-			case CardExplanationPage.Light:
-				_overlay.SetCardExplanation(
-					"Lichtbedarf",
-					$"Hier siehst du, bei welchen Lichtverhältnissen du die Pflanze platzieren kannst.\n\n",
-					new Rect2(
-						0.055f,
-						0.047f,
-						0.19f,
-						0.115f
-					)
-				);
-				break;
-
-			case CardExplanationPage.Growth:
-				_overlay.SetCardExplanation(
-					"Wachstumsdauer",
-					$"So viele Wachstumsstadien hat die Pflanze insgesamt.\n\n",
-					new Rect2(
-						0.755f,
-						0.047f,
-						0.19f,
-						0.115f
-					)
-				);
-				break;
-
-			case CardExplanationPage.WaterConsumption:
-				_overlay.SetCardExplanation(
-					"Wasserverbrauch",
-					$"So viel Wasser verbraucht die Pflanze pro Runde.\n\n",
-					new Rect2(
-						0.127f,
-						0.252f,
-						0.20f,
-						0.115f
-					)
-				);
-				break;
-
-			case CardExplanationPage.WaterProduction:
-				_overlay.SetCardExplanation(
-					"Wasserproduktion",
-					$"So viel Wasser produziert die Pflanze, sobald sie ausgewachsen ist.\n\n",
-					new Rect2(
-						0.090f,
-						0.364f,
-						0.20f,
-						0.115f
-					)
-				);
-				break;
-
-			case CardExplanationPage.Description:
-				_overlay.SetCardExplanation(
-					"Kartentext",
-					"Hier wird die besondere Eigenschaft der Pflanze beschrieben.\n\n",
-					new Rect2(
-						0.10f,
-						0.81f,
-						0.80f,
-						0.152f
-					)
-				);
-
-				break;
-			
-		}
-	}
-
-	private string FormatLightLevels(
-		PlantDefinition plant)
-	{
-		if (plant?.AllowedLightLevels == null ||
-			plant.AllowedLightLevels.Count == 0)
-		{
-			return "keine Angabe";
-		}
-
-		List<string> names = new();
-
-		foreach (
-			LightLevel lightLevel
-			in plant.AllowedLightLevels)
-		{
-			string name =
-				lightLevel switch
-				{
-					LightLevel.Sun =>
-						"Sonne",
-
-					LightLevel.PartialShade =>
-						"Schatten",
-
-					LightLevel.Shade =>
-						"Schatten",
-
-					_ =>
-						lightLevel.ToString()
-				};
-
-			if (!names.Contains(name))
-				names.Add(name);
-		}
-
-		return string.Join(
-			", ",
-			names
-		);
-	}
-
-	private bool IsMossCard(
-		CardData card)
-	{
-		return card != null &&
-			card.CardType == CardType.Plant &&
-			card.PlantType == PlantType.Moss;
-	}
-
-	private void OnPlantPlaced(
-		PlantType plantType,
-		HexCoord coord)
-	{
-		if (_currentStep !=
-			TutorialStepId.WaitForMossPlacement)
-		{
-			return;
-		}
-
-		if (plantType != PlantType.Moss)
-			return;
-
-		GoToStep(
-			TutorialStepId.OptionalCardPlay
-		);
-	}
-
-	private void OnEndTurnRequested(
-		int round)
-	{
-		if (_currentStep !=
-			TutorialStepId.OptionalCardPlay)
-		{
-			return;
-		}
-
-		_cardHand?
-			.ClearCardInteractionFilter();
-	}
-
-	private void OnWaterPhaseResolved(
-		WaterPhaseResult result)
-	{
-		if (_hasShownWater)
-			return;
-
-		if (_currentStep !=
-			TutorialStepId.OptionalCardPlay)
-		{
-			return;
-		}
-
-		GoToStep(
-			TutorialStepId.Water
-		);
-	}
-
-	private void OnGrowthPhaseResolved(
-		GrowthPhaseResult result)
-	{
-		if (_hasShownGrowth)
-			return;
-
-		if (!_hasShownWater)
-			return;
-
-		if (result == null ||
-			result.Plants == null ||
-			result.Plants.Count == 0)
-		{
-			return;
-		}
-
-		if (!GrowthResultContainsMoss(result))
-			return;
-
-		_pendingGrowthResult = result;
-
-		if (_isTutorialVisible)
-			return;
-
-		GoToStep(
-			TutorialStepId.Growth
-		);
-	}
-
-	private void OnSpreadPhaseResolved(
-		SpreadPhaseResult result)
-	{
-		if (_hasShownSpread)
-			return;
-
-		if (!_hasShownGrowth)
-			return;
-
-		if (result == null ||
-			result.Spreads == null ||
-			result.Spreads.Count == 0)
-		{
-			return;
-		}
-
-		_pendingSpreadResult = result;
-
-		if (_isTutorialVisible)
-			return;
-
-		GoToStep(
-			TutorialStepId.Spread
-		);
-	}
-
-	private void OnEventPhaseResolved(
-		EventPhaseResult result)
-	{
-		if (result == null)
-		{
-			UnlockEventsAfterBufferRoundIfNeeded();
-			return;
-		}
-
-		if (!_hasShownPlantDeath &&
-			result.PlantDeaths != null &&
-			result.PlantDeaths.Count > 0)
-		{
-			_pendingEventResult = result;
-
-			if (_isTutorialVisible)
-			{
-				UnlockEventsAfterBufferRoundIfNeeded();
-				return;
-			}
-
-			GoToStep(
-				TutorialStepId.PlantDeath
-			);
-
-			UnlockEventsAfterBufferRoundIfNeeded();
-			return;
-		}
-
-		if (!_hasShownEvent &&
-			_hasShownGrowth &&
-			_hasShownSpread &&
-			result.ActivatedEvent.HasValue)
-		{
-			_pendingEventResult = result;
-
-			if (_isTutorialVisible)
-			{
-				UnlockEventsAfterBufferRoundIfNeeded();
-				return;
-			}
-
-			GoToStep(
-				TutorialStepId.Event
-			);
-
-			UnlockEventsAfterBufferRoundIfNeeded();
-			return;
-		}
-
-		UnlockEventsAfterBufferRoundIfNeeded();
-	}
-
-	private void UnlockEventsAfterBufferRoundIfNeeded()
-	{
-		if (!_unlockEventsAfterNextEventPhase)
-			return;
-
-		_unlockEventsAfterNextEventPhase =
-			false;
-
-		if (_turnManager != null)
-			_turnManager.Config.EventsUnlocked = true;
-	}
-
-	private bool GrowthResultContainsMoss(
-		GrowthPhaseResult result)
-	{
-		if (result == null ||
-			result.Plants == null)
-		{
-			return false;
-		}
-
-		foreach (
-			PlantGrowthResult plant
-			in result.Plants)
-		{
-			if (plant.PlantType ==
-				PlantType.Moss)
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private void HighlightMossInGrowthResult()
-	{
-		if (_pendingGrowthResult == null ||
-			_pendingGrowthResult.Plants == null)
-		{
-			return;
-		}
-
-		foreach (
-			PlantGrowthResult plant
-			in _pendingGrowthResult.Plants)
-		{
-			if (plant.PlantType !=
-				PlantType.Moss)
-			{
-				continue;
-			}
-
-			_boardManager
-				.GetTileView(
-					plant.Coord
-				)?
-				.SetTutorialHighlight(
-					true
-				);
-		}
-	}
-
-	private void SetTitle(
-		string title)
-	{
-		_overlay?.SetTitle(title);
-	}
-
-	private void SetText(
-		string text)
-	{
-		_overlay?.SetText(text);
-	}
-
-	private void HighlightNode(
-		string path)
-	{
-		Node node =
-			GetTree()
-				.CurrentScene
-				.GetNodeOrNull<Node>(path);
-
-		if (node is not Control targetControl)
-			return;
-
-		if (_overlay == null)
-			return;
-
-		ClearHighlightedNode(path);
-
-		Rect2 targetRect =
-			targetControl.GetGlobalRect();
-
-		CreateHighlightFrame(
-			path,
-			targetRect.Position -
-				new Vector2(8, 8),
-			targetRect.Size +
-				new Vector2(16, 16)
-		);
-	}
-
-	private void HighlightNodeWithHeightOverride(
-		string path,
-		float height)
-	{
-		Node node =
-			GetTree()
-				.CurrentScene
-				.GetNodeOrNull<Node>(path);
-
-		if (node is not Control targetControl)
-			return;
-
-		if (_overlay == null)
-			return;
-
-		ClearHighlightedNode(path);
-
-		Rect2 targetRect =
-			targetControl.GetGlobalRect();
-
-		Vector2 finalPosition =
-			new Vector2(
-				targetRect.Position.X - 8.0f,
-				targetRect.Position.Y - 8.0f
-			);
-
-		Vector2 finalSize =
-			new Vector2(
-				targetRect.Size.X + 16.0f,
-				height
-			);
-
-		CreateHighlightFrame(
-			path,
-			finalPosition,
-			finalSize
-		);
-	}
-
-	private void CreateHighlightFrame(
-		string path,
-		Vector2 position,
-		Vector2 size)
-	{
-		Panel highlightFrame =
-			new Panel();
-
-		highlightFrame.Name =
-			"TutorialHighlightFrame";
-
-		highlightFrame.MouseFilter =
-			Control.MouseFilterEnum.Ignore;
-
-		highlightFrame.ZIndex = 100;
-		highlightFrame.Position = position;
-		highlightFrame.Size = size;
-		highlightFrame.Modulate =
-			Colors.White;
-
-		StyleBoxFlat style =
-			new StyleBoxFlat();
-
-		style.BgColor =
-			new Color(
-				1,
-				1,
-				1,
-				0.0f
-			);
-
-		style.BorderColor =
-			new Color(
-				1,
-				1,
-				1,
-				0.55f
-			);
-
-		style.BorderWidthLeft = 3;
-		style.BorderWidthTop = 3;
-		style.BorderWidthRight = 3;
-		style.BorderWidthBottom = 3;
-
-		style.CornerRadiusTopLeft = 12;
-		style.CornerRadiusTopRight = 12;
-		style.CornerRadiusBottomRight = 12;
-		style.CornerRadiusBottomLeft = 12;
-
-		style.ShadowColor =
-			new Color(
-				1,
-				1,
-				1,
-				0.18f
-			);
-
-		style.ShadowSize = 8;
-
-		highlightFrame
-			.AddThemeStyleboxOverride(
-				"panel",
-				style
-			);
-
-		_overlay.AddChild(
-			highlightFrame
-		);
-
-		_highlightFrames[path] =
-			highlightFrame;
-	}
-
-	private void HighlightCenterTile()
-	{
-		BoardManager board =
-			_boardManager ??
-			GetTree()
-				.CurrentScene
-				.GetNodeOrNull<BoardManager>(
-					"BoardManager"
-				);
-
-		if (board == null)
-			return;
-
-		HexTile tileView =
-			board.GetTileView(
-				new HexCoord(0, 0)
-			);
-
-		if (tileView == null)
-			return;
-
-		tileView.SetTutorialHighlight(
-			true
-		);
-	}
-
-	private void HighlightFirstPlayableTileFor(
-		PlantType plantType)
-	{
-		BoardManager board =
-			_boardManager ??
-			GetTree()
-				.CurrentScene
-				.GetNodeOrNull<BoardManager>(
-					"BoardManager"
-				);
-
-		if (board == null)
-			return;
-
-		PlantDefinition plant =
-			PlantDatabase.Get(
-				plantType
-			);
-
-		if (plant == null)
-			return;
-
-		HexCoord preferredCoord =
-			new HexCoord(1, 0);
-
-		HexTileData preferredTileData =
-			board.BoardData.GetTile(
-				preferredCoord
-			);
-
-		if (preferredTileData != null &&
-			preferredTileData.CanPlacePlant(
-				plant
-			))
-		{
-			_requiredMossPlacementCoord =
-				preferredCoord;
-
-			board.GetTileView(
-				preferredCoord
-			)?
-			.SetTutorialHighlight(
-				true
-			);
-
-			return;
-		}
-
-		foreach (
-			HexCoord coord
-			in board.BoardData.Tiles.Keys)
-		{
-			HexTileData tileData =
-				board.BoardData.GetTile(
-					coord
-				);
-
-			if (tileData != null &&
-				tileData.CanPlacePlant(
-					plant
-				))
-			{
-				_requiredMossPlacementCoord =
-					coord;
-
-				board.GetTileView(
-					coord
-				)?
-				.SetTutorialHighlight(
-					true
-				);
-
-				return;
-			}
-		}
-	}
-
-	private void ClearAllHighlightFrames()
-	{
-		foreach (
-			Panel highlightFrame
-			in _highlightFrames.Values)
-		{
-			if (IsInstanceValid(
-				highlightFrame
-			))
-			{
-				highlightFrame.QueueFree();
-			}
-		}
-
-		_highlightFrames.Clear();
-	}
-
-	private void ClearHighlights()
-	{
-		BoardManager board =
-			_boardManager ??
-			GetTree()
-				.CurrentScene
-				.GetNodeOrNull<BoardManager>(
-					"BoardManager"
-				);
-
-		if (board != null)
-		{
-			foreach (
-				HexCoord coord
-				in board.BoardData.Tiles.Keys)
-			{
-				HexTile tileView =
-					board.GetTileView(
-						coord
-					);
-
-				if (tileView == null)
-					continue;
-
-				tileView
-					.ClearTutorialHighlight();
-
-				tileView
-					.ClearPlacementPreview();
-			}
-		}
-
-		ClearHighlightedNode(
-			"UI/CanvasLayer/GameHub/WaterLabel"
-		);
-
-		ClearHighlightedNode(
-			"UI/CanvasLayer/GameHub/EndTurnButton"
-		);
-
-		ClearHighlightedNode(
-			"UI/CanvasLayer/CardHand"
-		);
-
-		ClearHighlightedNode(
-			"UI/CanvasLayer/GameHub/EventDisplay"
-		);
-
-		ClearAllHighlightFrames();
-	}
-
-	private void ClearHighlightedNode(
-		string path)
-	{
-		if (!_highlightFrames.TryGetValue(
-			path,
-			out Panel highlightFrame))
-		{
-			return;
-		}
-
-		if (IsInstanceValid(
-			highlightFrame
-		))
-		{
-			highlightFrame.QueueFree();
-		}
-
-		_highlightFrames.Remove(
-			path
-		);
-	}
-
-	private void EndTutorial()
-	{
-		_cardHand?
-			.ClearCardInteractionFilter();
-
-		_isFinished = true;
-
-		ClearHighlights();
-
-		_overlay?.HideOverlay();
-
-		_isTutorialVisible = false;
-
-		QueueFree();
-	}
-
-	private void HideTutorialButKeepWatching()
-	{
-		ClearHighlights();
-
-		_overlay?.HideOverlay();
-
-		_isTutorialVisible = false;
+			GetTree().ChangeSceneToFile(menu);
 	}
 }

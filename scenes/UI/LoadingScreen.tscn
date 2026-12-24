@@ -1,24 +1,11 @@
-[gd_scene load_steps=11 format=3 uid="uid://es3ylu5osnqc"]
+[gd_scene load_steps=10 format=3 uid="uid://es3ylu5osnqc"]
 
 [ext_resource type="Script" uid="uid://detltfj3hgo8" path="res://scripts/UI/LoadingScreen.cs" id="1_loading"]
 [ext_resource type="Texture2D" path="res://assets/ui/loading/loading_bar.svg" id="2_bar"]
 [ext_resource type="FontFile" path="res://assets/ui/fonts/lora/Lora-Bold.otf" id="3_font"]
 
-[sub_resource type="Gradient" id="BackgroundGradient"]
-offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
-colors = PackedColorArray(0.36, 0.50, 0.25, 1, 0.30, 0.44, 0.20, 1, 0.22, 0.34, 0.15, 1, 0.15, 0.25, 0.10, 1)
-
-[sub_resource type="GradientTexture2D" id="BackgroundTexture"]
-gradient = SubResource("BackgroundGradient")
-width = 1024
-height = 1024
-fill = 1
-fill_from = Vector2(0.5, 0.51)
-fill_to = Vector2(1, 0.9)
-
-[sub_resource type="AtlasTexture" id="BackgroundCrop"]
-atlas = SubResource("BackgroundTexture")
-region = Rect2(0, 224, 1024, 576)
+[ext_resource type="Texture2D" path="res://assets/images/Waldchronik.png" id="4_forest"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/OhnoBlazefaceDemo-60Point.otf" id="5_blaze"]
 
 [sub_resource type="AtlasTexture" id="ProgressFrame"]
 atlas = ExtResource("2_bar")
@@ -64,9 +51,18 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("BackgroundCrop")
+texture = ExtResource("4_forest")
 expand_mode = 1
-stretch_mode = 0
+stretch_mode = 6
+
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.026, 0.106, 0.099, 0.75)
 
 [node name="Layout" type="Control" parent="."]
 layout_mode = 0
@@ -74,19 +70,33 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
 
+[node name="Title" type="Label" parent="Layout"]
+layout_mode = 1
+anchor_left = 0.14
+anchor_top = 0.245
+anchor_right = 0.86
+anchor_bottom = 0.4
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.83, 1)
+theme_override_fonts/font = ExtResource("5_blaze")
+theme_override_font_sizes/font_size = 108
+text = "Die alte Eiche"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="StatusLabel" type="Label" parent="Layout"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_left = 0.14
-anchor_top = 0.52
+anchor_top = 0.435
 anchor_right = 0.86
-anchor_bottom = 0.7
+anchor_bottom = 0.615
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.98, 0.98, 0.95, 1)
 theme_override_fonts/font = ExtResource("3_font")
-theme_override_font_sizes/font_size = 56
+theme_override_font_sizes/font_size = 44
 text = "Mit Escape pausierst du das Spiel."
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -96,9 +106,9 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 1
 anchor_left = 0.194
-anchor_top = 0.755
+anchor_top = 0.68
 anchor_right = 0.806
-anchor_bottom = 0.755
+anchor_bottom = 0.68
 offset_bottom = 52.0
 grow_horizontal = 2
 mouse_filter = 2

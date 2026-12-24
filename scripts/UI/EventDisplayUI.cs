@@ -1,76 +1,41 @@
 using Godot;
+using static ForestUI;
 
-public partial class EventDisplayUI : PanelContainer
+// Keep duration and water values live, including mid-event saves.
+public partial class EventDisplayUI : Panel
 {
-	private TextureRect _card;
+	private Label _name;
+	private Label _effect;
 
 	public override void _Ready()
 	{
-		_card = GetNodeOrNull<TextureRect>("Card");
-		Visible = false;
+		AddThemeStyleboxOverride("panel", Box(new Color("102d2bf4"), Edge, 16, 1, 5));
+		_name = Text(this, "", 18, 8, 336, 35, 23, Gold, true);
+		_effect = Text(this, "", 18, 44, 336, 65, 20, Paper, wrap: true);
+		_effect.VerticalAlignment = VerticalAlignment.Top;
+		Hide();
 	}
 
-	public void ShowActivated(EventDefinition definition)
+	public void Display(ActiveGameEvent weather)
 	{
-		if (definition == null)
+		if (weather == null)
 		{
-			Visible = false;
+			Hide();
 			return;
 		}
-
-		ShowEventCard(definition.Type);
-	}
-
-	public void ShowWaterResult(WaterPhaseResult result)
-	{
-	}
-
-	public void ShowPhaseResult(EventPhaseResult result)
-	{
-		if (result == null)
-			return;
-
-		if (result.ActivatedEvent.HasValue)
+		var definition = weather.Definition;
+		string days = weather.RemainingRounds == 1 ? "1 Tag" : $"{weather.RemainingRounds} Tage";
+		_name.Text = $"{definition.DisplayName}   ·   {days}";
+		string water = $"{definition.WaterModifierPerRound:+0;−0;0} Wasser pro Tag";
+		_effect.Text = definition.Type switch
 		{
-			ShowEventCard(result.ActivatedEvent.Value);
-			return;
-		}
-
-		if (result.ActiveEvents.Count > 0)
-		{
-			ShowActivated(EventDatabase.Get(result.ActiveEvents[0]));
-			return;
-		}
-
-		Visible = false;
-	}
-
-	private void ShowEventCard(GameEventType eventType)
-	{
-		string cardPath = eventType switch
-		{
-			GameEventType.Rain =>
-				"res://assets/wetter_Icons/Regen-Beschreibung.svg",
-			GameEventType.Drought =>
-				"res://assets/wetter_Icons/Dürre-Beschreibung.svg",
-			GameEventType.HeatDay =>
-				"res://assets/wetter_Icons/Hitzetag-Beschreibung.svg",
-			GameEventType.Pests =>
-				"res://assets/wetter_Icons/Schädlinge-Beschreibung.svg",
-			GameEventType.Wind =>
-				"res://assets/wetter_Icons/Wind-Beschreibung.svg",
-			GameEventType.HeavyRain =>
-				"res://assets/wetter_Icons/Unwetter-Beschreibung.svg",
-			_ => null
+			GameEventType.HeavyRain => $"{water}. Pflanzen können absterben.",
+			GameEventType.Pests => "Junge Pflanzen und Gruppen derselben Art sind gefährdet.",
+			GameEventType.Wind => "Reife Pflanzen breiten sich leichter aus.",
+			_ => water
 		};
-
-		if (_card == null || cardPath == null)
-		{
-			Visible = false;
-			return;
-		}
-
-		_card.Texture = GD.Load<Texture2D>(cardPath);
-		Visible = _card.Texture != null;
+		Size = new Vector2(372, definition.Type is GameEventType.Wind or
+			GameEventType.HeavyRain or GameEventType.Pests ? 116 : 87);
+		Show();
 	}
 }
