@@ -82,4 +82,33 @@ public class BoardData
 			_neighbors[coord] = result;
 		return result;
 	}
+
+	public void RecalculateLightLevels()
+	{
+		foreach (HexTileData tile in _tiles.Values)
+		{
+			tile.LightLevel = LightLevel.Sun;
+		}
+
+		foreach (HexTileData tile in _tiles.Values)
+		{
+			if (tile.Plant == null)
+				continue;
+
+			if (!tile.Plant.Definition.CanProduceShade(tile.Plant.IsMature))
+				continue;
+
+			tile.LightLevel = LightLevel.Shade;
+
+			var neighbors = GetNeighbors(tile.Coord);
+
+			foreach (HexTileData neighbor in neighbors)
+			{
+				if (neighbor.LightLevel == LightLevel.Sun)
+				{
+					neighbor.LightLevel = LightLevel.PartialShade;
+				}
+			}
+		}
+	}
 }

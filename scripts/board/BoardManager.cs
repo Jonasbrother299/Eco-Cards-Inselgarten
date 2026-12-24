@@ -1163,32 +1163,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 	public void RecalculateLightLevels()
 	{
-		foreach (HexTileData tile in BoardData.Tiles.Values)
-		{
-			tile.LightLevel = LightLevel.Sun;
-		}
-
-		foreach (HexTileData tile in BoardData.Tiles.Values)
-		{
-			if (tile.Plant == null)
-				continue;
-
-			if (!tile.Plant.Definition.CanProduceShade(tile.Plant.IsMature))
-				continue;
-
-			tile.LightLevel = LightLevel.Shade;
-
-			var neighbors = BoardData.GetNeighbors(tile.Coord);
-
-			foreach (HexTileData neighbor in neighbors)
-			{
-				if (neighbor.LightLevel == LightLevel.Sun)
-				{
-					neighbor.LightLevel = LightLevel.PartialShade;
-				}
-			}
-		}
-
+		BoardData.RecalculateLightLevels();
 		UpdateCanopyShadowReceivers();
 		UpdateAllTileViews();
 	}

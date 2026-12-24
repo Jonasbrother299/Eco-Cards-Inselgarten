@@ -19,6 +19,7 @@ public partial class WoodlandTests : Node
 		try
 		{
 			CheckBoard();
+			CheckPuzzles();
 			CheckGuideAndWater();
 			CheckShovelOrder();
 			CheckDewAndObjective();
@@ -80,6 +81,55 @@ public partial class WoodlandTests : Node
 			Turn.Free();
 			Board.Free();
 		}
+	}
+
+	private void CheckPuzzles()
+	{
+		int[] expected = { 1, 3, 2, 2, 3, 1 };
+		for (int i = 0; i < GrovePuzzle.All.Length; i++)
+		{
+			var board = new PuzzleBoard(GrovePuzzle.All[i]);
+			string id = board.Level.Id;
+			Check(!board.Solved && !board.CanUndo && board.Undo() == -1, id + " beginnt ungelöst");
+			Check(!board.Plant(0, board.Board.GetTile(default)) && !board.Plant(-1, null), "Eiche bleibt belegt");
+			string initial = Layout(board);
+			int water = board.NetWater;
+			var layouts = new System.Collections.Generic.HashSet<string>();
+			var solutions = new System.Collections.Generic.HashSet<string>();
+			TryEveryCard();
+			Check(Layout(board) == initial && !board.CanUndo && !board.AllPlanted && board.NetWater == water,
+				"Rückgängig stellt " + id + " vollständig wieder her");
+			GD.Print($"TEST {id} – {layouts.Count} mögliche Endstellungen, {solutions.Count} Lösungen");
+			Check(solutions.Count == expected[i] && solutions.Count < layouts.Count, "Lösungen für " + id);
+
+			void TryEveryCard()
+			{
+				if (board.AllPlanted)
+				{
+					string end = Layout(board);
+					layouts.Add(end);
+					if (board.Solved)
+						solutions.Add(end);
+					return;
+				}
+				for (int card = 0; card < board.Level.Hand.Length; card++)
+				{
+					foreach (var cell in board.Board.Tiles.Values)
+					{
+						if (!board.Plant(card, cell))
+							continue;
+						if (board.Available(card) || !cell.Plant.IsMature)
+							throw new InvalidOperationException("Gespielte Karte noch frei oder unreif");
+						TryEveryCard();
+						if (board.Undo() != card || cell.IsOccupied || !board.Available(card))
+							throw new InvalidOperationException("Falsche Karte nach Rücknahme");
+					}
+				}
+			}
+		}
+
+		static string Layout(PuzzleBoard board) => string.Concat(board.Board.Tiles.Values
+			.Select(tile => (int)(tile.Plant?.Definition.Type ?? PlantType.None)));
 	}
 
 	private void CheckBoard()

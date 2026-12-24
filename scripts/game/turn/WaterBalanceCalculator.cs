@@ -38,6 +38,13 @@ public static class WaterBalanceCalculator
 	public static WaterBalanceCalculation Calculate(
 		BoardManager boardManager,
 		IReadOnlyList<ActiveGameEvent> activeEvents,
+		WaterManagementMode waterManagement = WaterManagementMode.CurrentAllPlants) =>
+		CalculateBoard(boardManager?.BoardData, activeEvents, waterManagement);
+
+	// Puzzle boards use the very same calculation without constructing a 3D scene.
+	public static WaterBalanceCalculation CalculateBoard(
+		BoardData board,
+		IReadOnlyList<ActiveGameEvent> activeEvents = null,
 		WaterManagementMode waterManagement = WaterManagementMode.CurrentAllPlants)
 	{
 		int eventWaterModifier = CalculateEventModifier(activeEvents);
@@ -45,7 +52,7 @@ public static class WaterBalanceCalculator
 		int totalConsumption = 0;
 		List<PlantWaterResult> plants = new();
 
-		if (boardManager == null)
+		if (board == null)
 		{
 			return new WaterBalanceCalculation(
 				eventWaterModifier,
@@ -54,14 +61,14 @@ public static class WaterBalanceCalculator
 				plants);
 		}
 
-		foreach (HexTileData tile in boardManager.BoardData.Tiles.Values)
+		foreach (HexTileData tile in board.Tiles.Values)
 		{
 			if (tile.Plant == null)
 				continue;
 
 			int consumption = GetWaterConsumption(tile.Plant, waterManagement);
 			int production = tile.Plant.GetWaterProduction();
-			int adjacentBonus = GetAdjacentProductionBonus(boardManager, tile);
+			int adjacentBonus = GetAdjacentProductionBonus(board, tile);
 
 			totalConsumption += consumption;
 			totalProduction += production + adjacentBonus;
@@ -118,14 +125,14 @@ public static class WaterBalanceCalculator
 	}
 
 	private static int GetAdjacentProductionBonus(
-		BoardManager boardManager,
+		BoardData board,
 		HexTileData tile)
 	{
 		if (!tile.Plant.IsMature ||
 			tile.Plant.Definition.Type is PlantType.Oak or PlantType.Birch)
 			return 0;
 
-		foreach (HexTileData neighbor in boardManager.GetNeighborData(tile.Coord))
+		foreach (HexTileData neighbor in board.GetNeighbors(tile.Coord))
 		{
 			if (neighbor.Plant == null || !neighbor.Plant.IsMature)
 				continue;
