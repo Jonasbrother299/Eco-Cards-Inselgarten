@@ -1,4 +1,5 @@
 using Godot;
+using static ForestUI;
 
 public partial class PauseMenu : Control
 {
@@ -14,101 +15,85 @@ public partial class PauseMenu : Control
 	private const string MainScenePath = "res://scenes/Main.tscn";
 	private const string MainMenuScenePath = "res://scenes/UI/MainMenu.tscn";
 
-	private PanelContainer _pausePanel;
+	private Panel _pausePanel;
 	private Control _confirmOverlay;
 	private Button _resumeButton;
-	private TextureButton _settingsButton;
+	private Button _settingsButton;
 	private Button _encyclopediaButton;
-	private Button _restartButton;
-	private Button _tutorialButton;
-	private Button _mainMenuButton;
-	private Button _quitButton;
 	private Button _cancelButton;
 	private Button _confirmButton;
 	private Label _confirmTitle;
 	private Label _confirmMessage;
+	private Label _state;
+	private Label _saved;
 	private SettingsMenu _settingsMenu;
 	private EncyclopediaMenu _encyclopediaMenu;
-	private TextureButton _musicToggle;
-	private TextureButton _soundToggle;
-	private CenterContainer[] _scaledCenters;
+	private Button _musicToggle;
+	private Button _soundToggle;
 	private GameHub _gameHub;
+	private GameManager _game;
+	private TurnManager _turn;
 	private PendingAction _pendingAction;
 
 	public override void _Ready()
 	{
 		ProcessMode = ProcessModeEnum.Always;
-
-		_pausePanel = GetNode<PanelContainer>("%PausePanel");
-		_confirmOverlay = GetNode<Control>("%ConfirmOverlay");
-		_resumeButton = GetNode<Button>("%ResumeButton");
-		_settingsButton = GetNode<TextureButton>("%SettingsButton");
-		_encyclopediaButton = GetNode<Button>("%EncyclopediaButton");
-		_restartButton = GetNode<Button>("%RestartButton");
-		_tutorialButton = GetNode<Button>("%TutorialButton");
-		_mainMenuButton = GetNode<Button>("%MainMenuButton");
-		_quitButton = GetNode<Button>("%QuitButton");
-		_cancelButton = GetNode<Button>("%CancelButton");
-		_confirmButton = GetNode<Button>("%ConfirmButton");
-		_confirmTitle = GetNode<Label>("%ConfirmTitle");
-		_confirmMessage = GetNode<Label>("%ConfirmMessage");
+		_gameHub = GetNode<GameHub>("../../CanvasLayer/GameHub");
+		_game = GetNode<GameManager>("../../../GameManager");
+		_turn = GetNode<TurnManager>("../../../TurnManager");
 		_settingsMenu = GetNode<SettingsMenu>("SettingsMenu");
 		_encyclopediaMenu = GetNode<EncyclopediaMenu>("EncyclopediaMenu");
-		_musicToggle = GetNode<TextureButton>("%MusicToggle");
-		_soundToggle = GetNode<TextureButton>("%SoundToggle");
-		_scaledCenters = new[]
-		{
-			GetNode<CenterContainer>("CenterContainer"),
-			GetNode<CenterContainer>("ConfirmOverlay/CenterContainer")
-		};
-		Resized += UpdatePauseLayout;
-		UpdatePauseLayout();
-		UpdateAudioShortcuts();
+		var sheet = Sheet(this, new(1300, 800));
+		_pausePanel = Panel(sheet, 111, 44, 1078, 712, Ink, 26, 2);
+		_pausePanel.Name = "PausePanel";
+		Text(_pausePanel, "Spielpause", 494, 34, 526, 85, 63, Paper)
+			.AddThemeFontOverride("font", Display);
+		_state = Text(_pausePanel, "", 494, 124, 548, 40, 23, Mint, true);
+		_resumeButton = Action(_pausePanel, "ResumeButton", "Fortsetzen", 494, 195, 526, 73, 28, ClosePauseMenu, true);
+		_encyclopediaButton = Action(_pausePanel, "EncyclopediaButton", "Lexikon", 494, 289, 253, 62, 24, OpenEncyclopedia);
+		_settingsButton = Action(_pausePanel, "SettingsButton", "Einstellungen", 767, 289, 253, 62, 24, OpenSettings);
+		_musicToggle = Action(_pausePanel, "MusicToggle", "", 494, 366, 253, 56, 22,
+			() => OnMusicMuteToggled(_musicToggle.ButtonPressed));
+		_soundToggle = Action(_pausePanel, "SoundToggle", "", 767, 366, 253, 56, 22,
+			() => OnSoundMuteToggled(_soundToggle.ButtonPressed));
+		_musicToggle.ToggleMode = _soundToggle.ToggleMode = true;
+		Action(_pausePanel, "RestartButton", "Neu starten", 494, 461, 253, 62, 24, RequestRestart);
+		Action(_pausePanel, "TutorialButton", "Tutorial", 767, 461, 253, 62, 24, RequestTutorialReplay);
+		Action(_pausePanel, "MainMenuButton", "Zum Hauptmenü", 494, 540, 526, 62, 24, RequestMainMenu);
+		Style(Action(_pausePanel, "QuitButton", "Spiel beenden", 494, 619, 526, 58, 24, RequestQuit), 24, quiet: true);
 
-		_resumeButton.Pressed += ClosePauseMenu;
-		_musicToggle.Toggled += OnMusicMuteToggled;
-		_soundToggle.Toggled += OnSoundMuteToggled;
-		_settingsButton.Pressed += OpenSettings;
-		_encyclopediaButton.Pressed += OpenEncyclopedia;
-		_restartButton.Pressed += RequestRestart;
-		_tutorialButton.Pressed += RequestTutorialReplay;
-		_mainMenuButton.Pressed += RequestMainMenu;
-		_quitButton.Pressed += RequestQuit;
-		_cancelButton.Pressed += CancelConfirmation;
-		_confirmButton.Pressed += ConfirmPendingAction;
+		_confirmOverlay = Panel(sheet, 222, 207, 856, 386, Ink, 26, 2);
+		_confirmTitle = Text(_confirmOverlay, "", 28, 38, 800, 77, 43, Gold, true, center: true);
+		_confirmMessage = Text(_confirmOverlay, "", 72, 131, 712, 98, 26, Paper, wrap: true, center: true);
+		_cancelButton = Action(_confirmOverlay, "CancelButton", "Abbrechen", 64, 261, 345, 72, 26, CancelConfirmation);
+		_confirmButton = Action(_confirmOverlay, "ConfirmButton", "", 447, 261, 345, 72, 26, ConfirmPendingAction, true);
+		_confirmOverlay.Hide();
+
+		MoveChild(_settingsMenu, -1);
+		MoveChild(_encyclopediaMenu, -1);
 		_settingsMenu.Closed += OnSettingsClosed;
 		_encyclopediaMenu.Closed += OnEncyclopediaClosed;
-
-		_gameHub = GetNodeOrNull<GameHub>("../../CanvasLayer/GameHub");
-		if (_gameHub != null)
-			_gameHub.MenuRequested += OpenPauseMenu;
-		else
-			GD.PushWarning("PauseMenu: GameHub fehlt.");
-
+		_gameHub.MenuRequested += OpenPauseMenu;
+		if (SceneTransition.Instance != null)
+			SceneTransition.Instance.SceneChangeFailed += OnTransitionFailed;
 		Hide();
 	}
 
-	public override void _Process(double delta)
+	private void UpdateRun()
 	{
-		if (Visible && _pausePanel.Visible)
-			UpdateAudioShortcuts();
-	}
-
-	private void UpdatePauseLayout()
-	{
-		if (_scaledCenters == null || Size.X <= 0.0f || Size.Y <= 0.0f)
-			return;
-
-		foreach (CenterContainer center in _scaledCenters)
+		var plan = _turn.Plan;
+		var state = _turn.State;
+		if (_saved == null)
 		{
-			Vector2 panelSize = center.GetChild<Control>(0).GetCombinedMinimumSize();
-			float scale = Mathf.Min(1.0f, Mathf.Min(
-				Size.X * 0.92f / Mathf.Max(panelSize.X, 1.0f),
-				Size.Y * 0.94f / Mathf.Max(panelSize.Y, 1.0f)));
-			center.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
-			center.Size = Size / scale;
-			center.Scale = Vector2.One * scale;
+			Cover(_pausePanel, plan.Chapter, 18, 18, 420, 676);
+			var caption = Panel(_pausePanel, 42, 560, 372, 107, new Color("102d2bf6"), 16);
+			Text(caption, _game.IsPractice ? "Tutorial" : plan.Title, 20, 10, 332, 45, 26, Gold, true);
+			_saved = Text(caption, "", 20, 57, 332, 36, 21, Mint);
 		}
+		_state.Text = $"Tag {state.CurrentRound}   ·   {state.Water} / {_turn.Config.WinWaterLimit} Wasser   {plan.DateLabel}";
+		_saved.Text = _game.IsPractice ? "Übung ohne Speichern" :
+			_game.SaveFailed ? "Speichern fehlgeschlagen" : "Automatisch gespeichert";
+		_saved.AddThemeColorOverride("font_color", _game.SaveFailed ? Danger : Mint);
 	}
 
 	private void OnMusicMuteToggled(bool muted)
@@ -131,6 +116,8 @@ public partial class PauseMenu : Control
 		int masterBus = AudioServer.GetBusIndex("Master");
 		_musicToggle.SetPressedNoSignal(musicBus >= 0 && AudioServer.IsBusMute(musicBus));
 		_soundToggle.SetPressedNoSignal(masterBus >= 0 && AudioServer.IsBusMute(masterBus));
+		_musicToggle.Text = _musicToggle.ButtonPressed ? "Musik aus" : "Musik an";
+		_soundToggle.Text = _soundToggle.ButtonPressed ? "Ton aus" : "Ton an";
 		_musicToggle.TooltipText = _musicToggle.ButtonPressed
 			? "Musik einschalten" : "Musik stummschalten";
 		_soundToggle.TooltipText = _soundToggle.ButtonPressed
@@ -142,14 +129,14 @@ public partial class PauseMenu : Control
 		if (!inputEvent.IsActionPressed("ui_cancel"))
 			return;
 
-		if (GetTree().CurrentScene?.GetNodeOrNull<GameManager>("GameManager")?.EndVisit() == true)
+		if (_game?.EndVisit() == true)
 		{
 			GetViewport().SetInputAsHandled();
 			return;
 		}
 		if (_gameHub?.JournalOpen == true)
 			_gameHub.CloseJournal();
-		else if (!Visible && GetTree().CurrentScene?.GetNodeOrNull<GameManager>("GameManager")?.CancelTools() == true)
+		else if (!Visible && _game?.CancelTools() == true)
 		{
 			GetViewport().SetInputAsHandled();
 			return;
@@ -170,11 +157,8 @@ public partial class PauseMenu : Control
 
 	public override void _ExitTree()
 	{
-		Resized -= UpdatePauseLayout;
-		if (_musicToggle != null)
-			_musicToggle.Toggled -= OnMusicMuteToggled;
-		if (_soundToggle != null)
-			_soundToggle.Toggled -= OnSoundMuteToggled;
+		if (SceneTransition.Instance != null)
+			SceneTransition.Instance.SceneChangeFailed -= OnTransitionFailed;
 		if (_gameHub != null)
 			_gameHub.MenuRequested -= OpenPauseMenu;
 
@@ -183,13 +167,13 @@ public partial class PauseMenu : Control
 
 	public void OpenPauseMenu()
 	{
-		if (Visible || GetTree().Paused)
+		if (Visible || GetTree().Paused || _turn.State == null || _turn.State.IsGameOver)
 			return;
 
-		GetTree().CurrentScene?.GetNodeOrNull<GameManager>("GameManager")?.CancelTools();
+		_game?.CancelTools();
 		Show();
 		ShowPausePanel();
-		UpdatePauseLayout();
+		UpdateRun();
 		UpdateAudioShortcuts();
 		GetTree().Paused = true;
 		_resumeButton.GrabFocus();
@@ -212,6 +196,7 @@ public partial class PauseMenu : Control
 
 	private void OnSettingsClosed()
 	{
+		UpdateAudioShortcuts();
 		ShowPausePanel();
 		_settingsButton.GrabFocus();
 	}
@@ -230,10 +215,9 @@ public partial class PauseMenu : Control
 
 	private string SaveMessage()
 	{
-		var game = GetTree().CurrentScene.GetNode<GameManager>("GameManager");
-		if (game.IsPractice)
+		if (_game.IsPractice)
 			return "Deine Übung wird nicht gespeichert. Eine frühere Partie bleibt erhalten.";
-		return game.SaveFailed ? "Speichern fehlgeschlagen. Der letzte Zug kann verloren gehen." :
+		return _game.SaveFailed ? "Speichern fehlgeschlagen. Der letzte Zug kann verloren gehen." :
 			"Deine Partie ist gespeichert. Im Hauptmenü kannst du sie fortsetzen.";
 	}
 
@@ -286,7 +270,6 @@ public partial class PauseMenu : Control
 
 		_pausePanel.Hide();
 		_confirmOverlay.Show();
-		UpdatePauseLayout();
 		_cancelButton.GrabFocus();
 	}
 
@@ -306,7 +289,7 @@ public partial class PauseMenu : Control
 		switch (action)
 		{
 			case PendingAction.Restart:
-				GetTree().CurrentScene.GetNode<GameManager>("GameManager").PrepareRestart();
+				_game.PrepareRestart();
 				ChangeScene(MainScenePath, "Partie");
 				break;
 			case PendingAction.ReplayTutorial:
@@ -338,10 +321,17 @@ public partial class PauseMenu : Control
 		if (error == Error.Ok)
 			return;
 
-		GD.PushError($"PauseMenu: {sceneName} konnte nicht geöffnet werden: {error}");
+		OnTransitionFailed(scenePath, $"{sceneName} konnte nicht geöffnet werden ({error}).");
+	}
+
+	private void OnTransitionFailed(string path, string reason)
+	{
+		if (!Visible || !_confirmOverlay.Visible)
+			return;
+		GameManager.ClearTutorialSkipRequest();
 		GetTree().Paused = true;
-		_confirmOverlay.Hide();
-		ShowPausePanel();
+		_confirmMessage.Text = reason;
+		_cancelButton.GrabFocus();
 	}
 
 	private void ShowPausePanel()
