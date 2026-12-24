@@ -171,6 +171,7 @@ public partial class PauseMenu : Control
 			return;
 
 		_game?.CancelTools();
+		_game?.SaveRun();
 		Show();
 		ShowPausePanel();
 		UpdateRun();

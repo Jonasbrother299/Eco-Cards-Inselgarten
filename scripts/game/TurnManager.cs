@@ -5,7 +5,7 @@ using System.Collections.Generic;
 public partial class TurnManager : Node
 {
 	private const int FirstCardDrawPityRound = 2;
-	private const int SecondCardDrawPityRound = 3;
+	internal const int SecondCardDrawPityRound = 3;
 	private const int FirstCardDrawPityMultiplier = 2;
 	private const int SecondCardDrawPityMultiplier = 3;
 

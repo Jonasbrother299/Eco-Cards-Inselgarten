@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using FileAccess = System.IO.FileAccess;
 
 // Saves are taken between player actions. No Godot objects or asset paths are
@@ -12,6 +13,7 @@ public sealed class ForestSave
 	public sealed record Plot(int Q, int R, PlantType Type, int Remaining, bool Spread, int Blocked, int? HandIndex);
 	public sealed record Weather(GameEventType Type, int Remaining);
 
+	[JsonIgnore] public bool Recovered { get; private set; }
 	public int Version { get; set; }
 	public RunPlan Plan { get; set; }
 	public int Round { get; set; }
@@ -35,13 +37,29 @@ public sealed class ForestSave
 	private static string SavePath => ProjectSettings.GlobalizePath("user://waldpartie.json");
 	private static readonly JsonSerializerOptions Options = new() { IgnoreReadOnlyProperties = true };
 
-	public static ForestSave Load()
+	public static ForestSave Load() => LoadFrom(SavePath);
+
+	internal static ForestSave LoadFrom(string path)
 	{
+		var save = Read(path, out string error);
+		if (save != null)
+			return save;
+		save = Read(path + ".bak", out string backupError);
+		if (save != null)
+			save.Recovered = true;
+		else if (error != null || backupError != null)
+			GD.PushWarning($"Waldpartie konnte nicht geladen werden: {error ?? backupError}");
+		return save;
+	}
+
+	private static ForestSave Read(string path, out string error)
+	{
+		error = null;
 		try
 		{
-			if (!File.Exists(SavePath))
+			if (!File.Exists(path))
 				return null;
-			using var file = File.OpenRead(SavePath);
+			using var file = File.OpenRead(path);
 			var save = JsonSerializer.Deserialize<ForestSave>(file, Options);
 			if (save == null || !save.IsValid(GameConfig.LoadDefault()))
 				throw new InvalidDataException("Unpassende Version oder ungültiger Spielstand.");
@@ -49,7 +67,7 @@ public sealed class ForestSave
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
 		{
-			GD.PushWarning($"Waldpartie konnte nicht geladen werden: {e.Message}");
+			error = e.Message;
 			return null;
 		}
 	}
@@ -67,10 +85,11 @@ public sealed class ForestSave
 			return false;
 
 		for (int i = 0; i < History.Count; i++)
-			if (History[i]?.RoundNumber != i + 1)
+			if (History[i]?.RoundNumber != i + 1 || !double.IsFinite(History[i].PlayTimeSeconds) ||
+				History[i].PlayTimeSeconds < 0)
 				return false;
 		foreach (var pair in Missed)
-			if (!IsCard(pair.Key) || pair.Value < 0)
+			if (!IsCard(pair.Key) || pair.Value < 0 || pair.Value > TurnManager.SecondCardDrawPityRound)
 				return false;
 		if (Event != null && (Event.Remaining < 1 || EventDatabase.Get(Event.Type) is not { } weather ||
 			Event.Remaining > weather.DurationRounds))
@@ -113,14 +132,23 @@ public sealed class ForestSave
 	private static bool IsCard(PlantType plant) =>
 		plant != PlantType.Oak && plant != PlantType.None && Enum.IsDefined(plant);
 
-	internal bool Write()
+	internal bool Write(bool rotate) => WriteTo(SavePath, rotate);
+
+	// Rotate only within the same game. A fresh game and a recovery both
+	// seed the backup with the new valid state, never with a damaged file.
+	internal bool WriteTo(string path, bool rotate)
 	{
 		try
 		{
-			string path = SavePath;
-			using (var file = new FileStream(path + ".tmp", FileMode.Create, FileAccess.Write))
+			using (var file = new FileStream(path + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None))
 				JsonSerializer.Serialize(file, this, Options);
-			File.Move(path + ".tmp", path, true);
+			if (rotate && File.Exists(path))
+				File.Replace(path + ".tmp", path, path + ".bak");
+			else
+			{
+				File.Move(path + ".tmp", path, true);
+				File.Copy(path, path + ".bak", true);
+			}
 			return true;
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
@@ -130,11 +158,15 @@ public sealed class ForestSave
 		}
 	}
 
-	internal static void Clear()
+	internal static void Clear() => ClearAt(SavePath);
+
+	internal static void ClearAt(string path)
 	{
 		try
 		{
-			File.Delete(SavePath);
+			File.Delete(path + ".bak");
+			File.Delete(path);
+			File.Delete(path + ".tmp");
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{

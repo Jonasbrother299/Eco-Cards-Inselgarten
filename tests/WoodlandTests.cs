@@ -24,6 +24,7 @@ public partial class WoodlandTests : Node
 			CheckDewAndObjective();
 			CheckDeterminism();
 			CheckSave();
+			CheckRecovery();
 			CheckLossAndContinue();
 			CheckAwards();
 			CheckTrade();
@@ -230,10 +231,63 @@ public partial class WoodlandTests : Node
 			Check(loaded.Turn.Capture().RandomState == match.Turn.Capture().RandomState &&
 				match.State.Water == loaded.State.Water, "Zufall nach Laden");
 		}
+		var rules = GameConfig.LoadDefault();
+		var weather = save.Event;
+		save.Event = new((GameEventType)999, 1);
+		Check(!save.IsValid(rules), "Fremde Wetterart verwerfen");
+		save.Event = new(weather.Type, 0);
+		Check(!save.IsValid(rules), "Abgelaufenes Wetter verwerfen");
+		save.Event = weather;
+		save.Hand.Add((PlantType)999);
+		Check(!save.IsValid(rules), "Fremde Pflanzenart verwerfen");
+		save.Hand.RemoveAt(save.Hand.Count - 1);
+		int previous = save.Missed[PlantType.Flower];
+		save.Missed[PlantType.Flower] = int.MaxValue;
+		Check(!save.IsValid(rules), "Überlauf beim Ziehbonus verhindern");
+		save.Missed[PlantType.Flower] = previous;
+		save.Plots.Add(null);
+		Check(!save.IsValid(rules), "Leere Einträge verwerfen");
+		save.Plots.RemoveAt(save.Plots.Count - 1);
+		Check(save.IsValid(rules), "Unveränderte Daten weiterhin gültig");
 		save.Plots.Add(save.Plots[0]);
 		Check(!save.IsValid(GameConfig.LoadDefault()), "Doppelte Felder abweisen");
 		save.Plots.Clear();
 		Check(!save.IsValid(GameConfig.LoadDefault()), "Eiche muss existieren");
+	}
+
+	private void CheckRecovery()
+	{
+		// Exercise the real filesystem without touching a player's save or records.
+		string path = ProjectSettings.GlobalizePath($"user://test-{Guid.NewGuid():N}.json");
+		try
+		{
+			using var match = new Match(new(Chapter.Fox));
+			var first = match.Turn.Capture();
+			Check(first.WriteTo(path, false) && ForestSave.LoadFrom(path) is { Recovered: false, Round: 1 },
+				"Ersten Stand sichern");
+			match.Turn.EndTurn();
+			Check(match.Turn.Capture().WriteTo(path, true) && ForestSave.LoadFrom(path) is { Recovered: false, Round: 2 },
+				"Neuen Stand laden");
+			System.IO.File.WriteAllText(path, "{");
+			var prior = ForestSave.LoadFrom(path);
+			Check(prior is { Recovered: true, Round: 1 } && prior.RandomState == first.RandomState,
+				"Vorigen Stand nach Abbruch laden");
+			Check(prior.WriteTo(path, false) && ForestSave.LoadFrom(path) is { Recovered: false, Round: 1 },
+				"Beschädigte Datei ersetzen");
+			using var next = new Match(new(Chapter.Butterfly));
+			Check(next.Turn.Capture().WriteTo(path, false), "Neue Partie sichern");
+			System.IO.File.WriteAllText(path, "{\"Version\":1}");
+			Check(ForestSave.LoadFrom(path) is { Recovered: true, Plan.Chapter: Chapter.Butterfly },
+				"Beim Ersetzen nie zur vorigen Partie zurückkehren");
+			System.IO.File.WriteAllText(path + ".tmp", "unvollständig");
+			ForestSave.ClearAt(path);
+			Check(ForestSave.LoadFrom(path) == null && !System.IO.File.Exists(path + ".tmp"),
+				"Abgeschlossene Partien nicht wiederherstellen");
+		}
+		finally
+		{
+			ForestSave.ClearAt(path);
+		}
 	}
 
 	private void CheckTrade()

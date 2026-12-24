@@ -18,6 +18,7 @@ public partial class GameManager : Node
 	private static ForestSave _resume;
 	private bool _tutorialRun;
 	private bool _saveFailed;
+	private bool _rotateSave;
 	public List<AchievementDefinition> FinalAchievements { get; } = new();
 	public bool StatisticsFailed { get; private set; }
 
@@ -40,11 +41,19 @@ public partial class GameManager : Node
 			PrepareRun(_turnManager.Plan);
 	}
 
-	private void SaveRun()
+	public override void _Notification(int what)
+	{
+		if (what == NotificationWMCloseRequest)
+			SaveRun();
+	}
+
+	internal void SaveRun()
 	{
 		if (_tutorialRun || _turnManager?.State == null || _turnManager.State.IsGameOver)
 			return;
-		bool success = _turnManager.Capture().Write();
+		bool success = _turnManager.Capture().Write(_rotateSave);
+		if (success)
+			_rotateSave = true;
 		if (!success && !_saveFailed)
 			_gameHub?.Notice("Speichern fehlgeschlagen", ForestUI.Danger);
 		_saveFailed = !success;
@@ -166,7 +175,8 @@ public partial class GameManager : Node
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Startbaum platzieren");
 		PlaceStarterOak();
-		if (resume == null)
+		_rotateSave = resume is { Recovered: false };
+		if (!_rotateSave)
 			SaveRun();
 		LoadProfiler.EndPhase("Startbaum platzieren", phaseStartedUsec);
 
@@ -515,6 +525,7 @@ public partial class GameManager : Node
 		if (!_tutorialRun)
 		{
 			ForestSave.Clear();
+			_rotateSave = false;
 			if (state?.HasWon == true)
 				ForestRecords.Record(_turnManager.Plan, state.CurrentRound);
 		}

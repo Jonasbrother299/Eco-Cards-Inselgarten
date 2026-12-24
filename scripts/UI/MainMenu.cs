@@ -53,8 +53,9 @@ public partial class MainMenu : Control
 		_resumeButton.Visible = _save != null;
 		if (_save != null)
 		{
-			_resumeButton.Text = $"Fortsetzen  ·  Tag {_save.Round}";
-			_resumeButton.TooltipText = $"{_save.Plan.Title}   ·   {_save.Water} Wasser";
+			_resumeButton.Text = _save.Recovered ? $"Sicherung  ·  Tag {_save.Round}" : $"Fortsetzen  ·  Tag {_save.Round}";
+			_resumeButton.TooltipText = $"{_save.Plan.Title}   ·   {_save.Water} Wasser" +
+				(_save.Recovered ? "\nSpielstand beschädigt. Die letzte Sicherung ist verfügbar." : "");
 		}
 		ForestUI.Style(_resumeButton, 32, true);
 		ForestUI.Style(_chronicleButton, 33, _save == null);
