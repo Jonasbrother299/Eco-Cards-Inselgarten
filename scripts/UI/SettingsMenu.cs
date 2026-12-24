@@ -107,6 +107,7 @@ public partial class SettingsMenu : Control
 	private CheckButton _fishVisibilityToggle;
 	private CheckButton _shadowsToggle;
 	private Label _drawCallsValue;
+	private int _lastDraws = -1;
 	private CheckButton _muteToggle;
 	private CheckButton _fullscreenToggle;
 	private CheckButton _vsyncToggle;
@@ -124,7 +125,7 @@ public partial class SettingsMenu : Control
 	private CheckButton _invertVerticalToggle;
 	private Button _backButton;
 	private CenterContainer _settingsCenter;
-	private PanelContainer _settingsPanel;
+	private SettingsSection _section;
 	private CameraRigController _cameraRig;
 	private float _cameraStartPitchDegrees;
 
@@ -219,7 +220,15 @@ public partial class SettingsMenu : Control
 		_invertVerticalToggle = GetNode<CheckButton>("%InvertVerticalToggle");
 		_backButton = GetNode<Button>("%BackButton");
 		_settingsCenter = GetNode<CenterContainer>("CenterContainer");
-		_settingsPanel = GetNode<PanelContainer>("CenterContainer/SettingsPanel");
+		_settingsCenter.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
+		foreach (var dropdown in new[] { _graphicsOptions, _resolutionOptions })
+		{
+			ForestUI.Style(dropdown, 27);
+			dropdown.Alignment = HorizontalAlignment.Center;
+			dropdown.CustomMinimumSize = new(360, 55);
+			dropdown.GetPopup().AddThemeFontOverride("font", ForestUI.Bold);
+			dropdown.GetPopup().AddThemeFontSizeOverride("font_size", 19);
+		}
 		Resized += UpdateSettingsLayout;
 		UpdateSettingsLayout();
 
@@ -307,22 +316,31 @@ public partial class SettingsMenu : Control
 		if (Size.X <= 0.0f || Size.Y <= 0.0f)
 			return;
 
-		float scale = Mathf.Min(Size.X / 1920.0f, Size.Y / 1080.0f);
-		Vector2 layoutSize = Size / scale;
-		_settingsPanel.CustomMinimumSize = layoutSize;
-		_settingsCenter.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
-		_settingsCenter.Size = layoutSize;
-		_settingsCenter.Scale = Vector2.One * scale;
+		ForestUI.Fit(_settingsCenter, Size, new(1900, 1080));
 	}
 
 	public override void _Process(double delta)
 	{
-		if (!Visible || !_developerPage.Visible)
+		if (!Visible || !_developerPage.Visible || _grassVisibilityToggle.Disabled)
 			return;
 
 		int drawCalls = (int)Performance.GetMonitor(
 			Performance.Monitor.RenderTotalDrawCallsInFrame);
-		_drawCallsValue.Text = $"Zeichenaufrufe gesamt: {drawCalls}";
+		if (drawCalls == _lastDraws)
+			return;
+		_lastDraws = drawCalls;
+		_drawCallsValue.Text = $"Zeichenaufrufe gesamt   {drawCalls}";
+	}
+
+	public override void _Input(InputEvent inputEvent)
+	{
+		if (!Visible || inputEvent is not InputEventKey { Pressed: true, Echo: false, CtrlPressed: true, Keycode: Key.Tab } key)
+			return;
+		Button[] tabs = { _audioTabButton, _displayTabButton, _controlsTabButton, _developerTabButton };
+		int index = ((int)_section + (key.ShiftPressed ? -1 : 1) + tabs.Length) % tabs.Length;
+		SetSection((SettingsSection)index);
+		tabs[index].GrabFocus();
+		GetViewport().SetInputAsHandled();
 	}
 
 	public override void _UnhandledInput(InputEvent inputEvent)
@@ -354,6 +372,7 @@ public partial class SettingsMenu : Control
 
 	private void SetSection(SettingsSection section)
 	{
+		_section = section;
 		_audioPage.Visible = section == SettingsSection.Audio;
 		_displayPage.Visible = section == SettingsSection.Display;
 		_controlsPage.Visible = section == SettingsSection.Controls;
@@ -399,7 +418,7 @@ public partial class SettingsMenu : Control
 		float cameraStartPitch = _cameraRig?.StartPitchDegrees ??
 			(float)_cameraPitchSlider.Value;
 
-		ConfigFile config = new ConfigFile();
+		using ConfigFile config = new();
 		if (config.Load(SettingsPath) == Error.Ok)
 		{
 			masterVolume = config
@@ -558,13 +577,13 @@ public partial class SettingsMenu : Control
 		_dayNightCycleToggle.ButtonPressed = dayNightCycleEnabled;
 		_fishVisibilityToggle.ButtonPressed = fishEnabled;
 		UpdateVolumeLabels();
-		UpdateDeveloperVolumeLabels();
+		UpdateSoundMixLabels();
 		UpdateControlLabels();
 	}
 
 	private void SaveSettings()
 	{
-		ConfigFile config = new ConfigFile();
+		using ConfigFile config = new();
 		config.SetValue(
 			"audio",
 			"master_volume",
@@ -661,7 +680,7 @@ public partial class SettingsMenu : Control
 
 	internal static bool IsDayNightCycleEnabled()
 	{
-		ConfigFile config = new ConfigFile();
+		using ConfigFile config = new();
 
 		if (config.Load(SettingsPath) != Error.Ok)
 			return true;
@@ -673,7 +692,7 @@ public partial class SettingsMenu : Control
 
 	internal static bool IsFishEnabled()
 	{
-		ConfigFile config = new ConfigFile();
+		using ConfigFile config = new();
 
 		if (config.Load(SettingsPath) != Error.Ok)
 			return true;
@@ -802,6 +821,11 @@ public partial class SettingsMenu : Control
 		_fishVisibilityToggle.Disabled =
 			currentScene?.GetNodeOrNull<FishSchoolController>("FishController") == null;
 		_shadowsToggle.Disabled = !hasBoard;
+		if (currentScene?.GetNodeOrNull<DirectionalLight3D>("DirectionalLight3D") is { } light)
+			_shadowsToggle.SetPressedNoSignal(light.ShadowEnabled);
+		_grassVisibilityToggle.GetParent<Control>().Modulate = hasBoard ? Colors.White : new Color(1, 1, 1, .6f);
+		if (!hasBoard)
+			_drawCallsValue.Text = "Verfügbar in der Spielpause";
 	}
 
 	private void OnCameraPitchChanged(double value)
@@ -810,10 +834,7 @@ public partial class SettingsMenu : Control
 		_cameraPitchValue.Text = $"{Mathf.RoundToInt(_cameraStartPitchDegrees)}°";
 
 		if (_cameraRig == null || !IsInstanceValid(_cameraRig))
-		{
-			UpdateCameraPitchAvailability();
 			return;
-		}
 
 		_cameraRig.StartPitchDegrees = _cameraStartPitchDegrees;
 		_cameraRig.SetPitchDegrees(_cameraStartPitchDegrees);
@@ -824,11 +845,11 @@ public partial class SettingsMenu : Control
 		Node currentScene = GetTree().CurrentScene;
 		_cameraRig = currentScene?.GetNodeOrNull<CameraRigController>("CameraRig");
 		bool hasCameraRig = _cameraRig != null && IsInstanceValid(_cameraRig);
-		_cameraPitchSlider.Editable = hasCameraRig;
-
 		if (!hasCameraRig)
 		{
-			_cameraPitchValue.Text = "Nur im Spiel";
+			if (_cameraStartPitchDegrees > 0)
+				_cameraPitchSlider.SetValueNoSignal(_cameraStartPitchDegrees);
+			_cameraPitchValue.Text = $"{Mathf.RoundToInt((float)_cameraPitchSlider.Value)}°";
 			return;
 		}
 
@@ -943,7 +964,7 @@ public partial class SettingsMenu : Control
 			: SoundOnIcon;
 	}
 
-	private void UpdateDeveloperVolumeLabels()
+	private void UpdateSoundMixLabels()
 	{
 		_plantingVolumeValue.Text = FormatPercent(_plantingVolumeSlider.Value);
 		_forestAmbienceVolumeValue.Text =
