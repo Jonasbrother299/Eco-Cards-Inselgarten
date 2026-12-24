@@ -214,6 +214,8 @@ public partial class DroughtWorldEffect : WorldEnvironment
 	private float _cycleDayAmbientEnergy;
 	private float _cycleDayLightEnergy;
 	private float _cycleDayFogDensity;
+	private bool _chapterReady;
+	private float _dusk;
 	private WorldLook _currentLook = WorldLook.Normal;
 	private WorldLook _requestedLook = WorldLook.Normal;
 	private bool _isDayNightCycleActive;
@@ -231,6 +233,9 @@ public partial class DroughtWorldEffect : WorldEnvironment
 			return;
 		}
 
+		// Avoid carrying lighting, fog or the night tint between replays.
+		if (!Engine.IsEditorHint())
+			Environment = (Godot.Environment)Environment.Duplicate(true);
 		_directionalLight =
 			GetNodeOrNull<DirectionalLight3D>(DirectionalLightPath);
 		_nightFireflies = GetTree()?.GetFirstNodeInGroup(
@@ -483,7 +488,47 @@ public partial class DroughtWorldEffect : WorldEnvironment
 		if (_turnManager?.State == null)
 			return;
 
-		ApplyLook(GetLook(_turnManager.State.ActiveEvents));
+		bool first = !_chapterReady;
+		if (first)
+		{
+			_chapterReady = true;
+			EnterChapter(_turnManager.Plan.Chapter);
+		}
+		ApplyLook(GetLook(_turnManager.State.ActiveEvents), immediate: first);
+	}
+
+	// Adapt the normal daylight values. Rain, heat and the day-night tween
+	// still use the same path and can always restore the chapter palette.
+	private void EnterChapter(Chapter chapter)
+	{
+		if (chapter == Chapter.Classic || _stylizedWater == null || _boardManager == null)
+			return;
+		switch (chapter)
+		{
+			case Chapter.Fox:
+				_baseAmbientColor = new("abd7d1");
+				_baseLightColor = new("ffdcaa");
+				_stylizedWater.SurfaceColor = new("227969");
+				_stylizedWater.LineColor = new("5ebcb1");
+				break;
+			case Chapter.Butterfly:
+				_baseAmbientColor = new("b8daff");
+				_baseLightColor = new("fff0d6");
+				_stylizedWater.SurfaceColor = new("268f9e");
+				_stylizedWater.LineColor = new("80d0d5");
+				break;
+			case Chapter.Owl:
+				_baseAmbientColor = new("9db2f3");
+				_baseLightColor = new("89a6e2");
+				_baseBrightness = .95f;
+				_baseContrast = 1.03f;
+				_stylizedWater.SurfaceColor = new("214776");
+				_stylizedWater.LineColor = new("4b95d7");
+				_dusk = .55f;
+				break;
+		}
+		SetSkyNightAmount(0);
+		RiverGarden.Plant(_boardManager, chapter);
 	}
 
 	private void OnEventActivated(GameEventType eventType)
@@ -952,11 +997,10 @@ public partial class DroughtWorldEffect : WorldEnvironment
 	private void SetSkyNightAmount(float amount)
 	{
 		_skyNightAmount = Mathf.Clamp(amount, 0.0f, 1.0f);
-		_skyMaterial?.SetShaderParameter(
-			"night_amount",
-			_skyNightAmount);
-		_nightFireflies?.SetNightAmount(_skyNightAmount);
-		_stylizedWater?.SetNightAmount(_skyNightAmount);
+		float darkness = Mathf.Lerp(_dusk, 1, _skyNightAmount);
+		_skyMaterial?.SetShaderParameter("night_amount", darkness);
+		_nightFireflies?.SetNightAmount(darkness);
+		_stylizedWater?.SetNightAmount(darkness);
 	}
 
 	private void RestoreDayNightAtmosphere()

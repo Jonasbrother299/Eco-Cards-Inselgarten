@@ -101,7 +101,7 @@ public partial class NightFireflyController : Node3D
 	private void BuildSwarm()
 	{
 		_fireflies.Clear();
-		RandomNumberGenerator random = new()
+		using RandomNumberGenerator random = new()
 		{
 			Seed = (ulong)Mathf.Max(LayoutSeed, 1)
 		};

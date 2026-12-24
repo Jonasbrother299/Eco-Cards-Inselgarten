@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://4o402b3lci2o"]
 
+[ext_resource type="Script" uid="uid://dve7xbn6k3xhr" path="res://scripts/effects/NightFireflyController.cs" id="50_glow"]
 [ext_resource type="Script" uid="uid://4j32bb1fqg1e" path="res://scripts/board/BoardManager.cs" id="1_0bbpv"]
 [ext_resource type="Script" uid="uid://ogg5vx3brieg" path="res://scripts/game/TurnManager.cs" id="1_elqb8"]
 [ext_resource type="Script" uid="uid://bsyreut5m5s4y" path="res://scripts/game/GameManager.cs" id="3_rarhs"]
@@ -292,6 +293,17 @@ shadow_opacity = 0.7
 shadow_blur = 2.0
 directional_shadow_mode = 0
 directional_shadow_max_distance = 80.0
+
+[node name="Fireflies" type="Node3D" parent="." groups=["night_fireflies"]]
+script = ExtResource("50_glow")
+FireflyCount = 25
+MinimumHeight = 0.62
+MaximumHeight = 3.36
+GlowSize = 0.127
+FireflyColor = Color(1, 0.82, 0.32, 1)
+GlowEnergy = 5.0
+LightCount = 2
+LightEnergy = 0.47
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1536116527]
 environment = SubResource("Environment_bjd11")
