@@ -34,22 +34,38 @@ public sealed record Habitat(
 		_ => false
 	};
 
+	// The guide can suggest pairs that still need to grow. Avoid suggesting a
+	// second partner for a host which already has one, even if it is immature.
+	public bool WouldHelp(BoardData board, HexTileData tile, PlantType type)
+	{
+		if (tile == null || tile.IsOccupied || tile.IsBlocked)
+			return false;
+		if (type == Host)
+			return HasPartner(board, tile, false);
+		if (!IsPartner(type))
+			return false;
+		foreach (var other in board.GetNeighbors(tile.Coord))
+			if (other.Plant?.Definition.Type == Host && !HasPartner(board, other, false))
+				return true;
+		return false;
+	}
+
+	private bool HasPartner(BoardData board, HexTileData host, bool mature)
+	{
+		foreach (var other in board.GetNeighbors(host.Coord))
+			if (other.Plant is { } plant && (!mature || plant.IsMature) && IsPartner(plant.Definition.Type))
+				return true;
+		return false;
+	}
+
 	// Count hosts, not edges. Multiple hosts may share one partner.
 	public int Count(BoardData board)
 	{
 		int count = 0;
 		foreach (HexTileData tile in board.Tiles.Values)
 		{
-			if (tile.Plant?.Definition.Type != Host || !tile.Plant.IsMature)
-				continue;
-			foreach (HexTileData other in board.GetNeighbors(tile.Coord))
-			{
-				if (other.Plant?.IsMature == true && IsPartner(other.Plant.Definition.Type))
-				{
-					count++;
-					break;
-				}
-			}
+			if (tile.Plant?.Definition.Type == Host && tile.Plant.IsMature && HasPartner(board, tile, true))
+				count++;
 		}
 		return count;
 	}

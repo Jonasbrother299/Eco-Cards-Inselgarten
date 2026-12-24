@@ -308,8 +308,20 @@ public partial class TurnManager : Node
 
 		tile.RemovePlant();
 		_placedCardsThisTurn.Remove(tile.Coord);
-		State.HandCards.Insert(Math.Min(_handIndices[tile.Coord], State.HandCards.Count), playedCard);
-		_placements.Remove(tile.Coord);
+		// Each stored index belongs to the hand at the time the card was played.
+		// Rebase later placements when the shovel undoes one out of order.
+		int insertion = _handIndices[tile.Coord];
+		int placement = _placements.IndexOf(tile.Coord);
+		for (int i = placement + 1; i < _placements.Count; i++)
+		{
+			HexCoord later = _placements[i];
+			if (_handIndices[later] < insertion)
+				insertion--;
+			else
+				_handIndices[later]++;
+		}
+		State.HandCards.Insert(Math.Min(insertion, State.HandCards.Count), playedCard);
+		_placements.RemoveAt(placement);
 		_handIndices.Remove(tile.Coord);
 		State.CardsPlayedThisTurn = Mathf.Max(State.CardsPlayedThisTurn - 1, 0);
 		State.CardsPlayedTotal = Mathf.Max(State.CardsPlayedTotal - 1, 0);

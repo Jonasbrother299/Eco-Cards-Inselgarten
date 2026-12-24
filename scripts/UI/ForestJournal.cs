@@ -89,8 +89,10 @@ public partial class ForestJournal : ColorRect
 				"Blumen helfen ihren Nachbarn, sich auszubreiten. Ausgewachsene Birken spenden Schatten für Moos und Pilze.",
 				47, 565, 1168, 80, 21, Fog, wrap: true);
 		}
-		Text(paper, "1–3   Karte wählen       Strg+Z   Zurück       Pos1   Übersicht       Leertaste   Tag beenden",
-			47, 674, 926, 54, 20, Fog);
+		Text(paper, "1–3   Karte wählen      Pfeiltasten   Feld wählen      Enter   Pflanzen      Esc   Abbrechen",
+			47, 654, 928, 36, 20, Fog);
+		Text(paper, "Strg+Z   Rückgängig      Pos1   Übersicht      Leertaste   Tag beenden oder Nacht überspringen",
+			47, 692, 928, 36, 20, Fog);
 		Action(paper, "Close", "Zurück", 996, 662, 219, 66, 25, Close, true).GrabFocus();
 	}
 

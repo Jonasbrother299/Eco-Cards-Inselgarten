@@ -879,16 +879,20 @@ public partial class GameManager : Node
 		var camera = GetViewport().GetCamera3D();
 		if (camera == null)
 			return;
-		if (_hasPreview && _lastPointer == mousePosition && _lastView == camera.GlobalTransform)
+		bool aimChanged = _keyboardTarget != null && !_cardHand.UsingKeyboardAim;
+		if (aimChanged)
+			_keyboardTarget = null;
+		if (_hasPreview && !aimChanged && _lastPointer == mousePosition && _lastView == camera.GlobalTransform)
 			return;
 		_lastPointer = mousePosition;
 		_lastView = camera.GlobalTransform;
 		_hasPreview = true;
 		_isCardDragActive = true;
 		_isTileClickCandidate = false;
-		HexTile hoveredTile = GetHexTileUnderMouse(mousePosition);
+		HexTile hoveredTile = _cardHand.UsingKeyboardAim ? _keyboardTarget : GetHexTileUnderMouse(mousePosition);
+		_guide.Select(hoveredTile);
 
-		if (hoveredTile == null)
+		if (!_guide.HasTargets || hoveredTile == null)
 		{
 			if (_currentPreviewTile != null)
 				_gameHub.ShowPlacement(PlacementHint(plantType));
@@ -897,7 +901,7 @@ public partial class GameManager : Node
 			return;
 		}
 
-		if (hoveredTile != _currentPreviewTile)
+		if (hoveredTile != _currentPreviewTile || aimChanged || _cardHand.UsingKeyboardAim)
 		{
 			ClearCurrentPreview();
 			_currentPreviewTile = hoveredTile;
@@ -917,9 +921,9 @@ public partial class GameManager : Node
 	private void OnPlantCardDragReleased(PlantType plantType, Vector2 mousePosition)
 	{
 		_isCardDragActive = false;
+		HexTile releasedTile = _cardHand.UsingKeyboardAim ? _keyboardTarget :
+			GetViewport().GuiGetHoveredControl() is BaseButton ? null : GetHexTileUnderMouse(mousePosition);
 		FinishGuide();
-		HexTile releasedTile = GetViewport().GuiGetHoveredControl() is BaseButton
-			? null : GetHexTileUnderMouse(mousePosition);
 
 		bool wasPlaced = TryPlacePlantOnReleasedTile(plantType, releasedTile);
 
@@ -1012,7 +1016,8 @@ public partial class GameManager : Node
 
 		bool valid = canPlaceByRules && (!TutorialVisible ||
 			_tutorialManager.CanPlayCard(card, _currentPreviewTile.Data));
-		_currentPreviewTile.SetPlacementPreview(valid);
+		if (!valid)
+			_currentPreviewTile.SetPlacementPreview(false);
 		_gameHub.ShowPlacement(valid ? PlacementHint(plantType) :
 			PlacementError(plantType, _currentPreviewTile.Data), !valid);
 	}

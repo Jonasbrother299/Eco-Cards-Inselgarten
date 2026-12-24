@@ -25,13 +25,14 @@ public partial class WaterDisplayUI : Control
 		ShowPreview(0, targetWater, 0, 0);
 	}
 
-	public void ShowPreview(int transfer, int targetWater, int production, int consumption)
+	public void ShowPreview(int transfer, int targetWater, int production, int consumption, bool preview = false)
 	{
 		_target = Mathf.Max(targetWater, 1);
 		_current = Mathf.Clamp(_current, 0, _target);
 		_next = Mathf.Clamp(_current + transfer, 0, _target);
 		_amount.Text = $"{_current} / {_target}";
-		_forecast.Text = $"Morgen  {_next}  ({transfer:+0;-0;±0})";
+		string label = preview ? "Mit Karte" : "Morgen";
+		_forecast.Text = $"{label}  {_next}  ({transfer:+0;-0;±0})";
 		_forecast.AddThemeColorOverride("font_color", _next == 0 ? ForestUI.Danger :
 			transfer < 0 ? ForestUI.Gold : ForestUI.Water);
 		TooltipText = $"Wasservorrat der Eiche\nErtrag  +{production}     Verbrauch  −{consumption}\n" +

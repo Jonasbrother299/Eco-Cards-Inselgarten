@@ -31,6 +31,7 @@ public partial class GameManager
 
 	private PlacementGuide _guide;
 	private PlantType _guideType;
+	private HexTile _keyboardTarget;
 	private Vector2 _lastPointer;
 	private Transform3D _lastView;
 	private bool _hasPreview;
@@ -63,8 +64,36 @@ public partial class GameManager
 			if (_isShovelDragActive)
 				CancelShovelDrag();
 			if (!TutorialVisible || _tutorialManager.AllowsCardInput)
+			{
 				_cardHand.Pick((int)key.Keycode - (int)Key.Key1);
+				if (_isCardDragActive)
+					AimCard(Vector2.Zero);
+			}
 			return true;
+		}
+		if (_isCardDragActive)
+		{
+			if (key.Keycode is Key.Enter or Key.KpEnter)
+			{
+				if (_cardHand.UsingKeyboardAim)
+					_cardHand.PlaceAimedCard();
+				else
+					AimCard(Vector2.Zero);
+				return true;
+			}
+			Vector2 direction = key.Keycode switch
+			{
+				Key.Left => Vector2.Left,
+				Key.Right => Vector2.Right,
+				Key.Up => Vector2.Up,
+				Key.Down => Vector2.Down,
+				_ => Vector2.Zero
+			};
+			if (direction != Vector2.Zero)
+			{
+				AimCard(direction);
+				return true;
+			}
 		}
 		if (TutorialVisible)
 		{
@@ -128,18 +157,34 @@ public partial class GameManager
 			"Deine Jungpflanzen wachsen einen Tag.", ForestUI.Water);
 	}
 
+	private void AimCard(Vector2 direction)
+	{
+		var target = _guide.Navigate(_currentPreviewTile, direction);
+		if (target == null)
+			return;
+		_keyboardTarget = target;
+		_hasPreview = false;
+		_cardHand.AimAt(target.GlobalPosition + Vector3.Up * 0.11f);
+	}
+
 	private void StartGuide(PlantType plantType)
 	{
 		_guideType = plantType;
 		var card = _cardHand.ActiveCard;
+		var habitat = _turnManager.HabitatFound ? null : _turnManager.Plan.Habitat;
 		_guide.Begin(_boardManager, tile => tile.CanPlacePlant(card.PlantDefinition) &&
-			(!TutorialVisible || _tutorialManager.CanPlayCard(card, tile)));
-		_gameHub.ShowPlacement(PlacementHint(plantType));
+			(!TutorialVisible || _tutorialManager.CanPlayCard(card, tile)),
+			tile => habitat?.WouldHelp(_boardManager.BoardData, tile, plantType) == true);
+		if (_guide.HasTargets)
+			_gameHub.PreviewPlant(card.PlantDefinition);
+		_gameHub.ShowPlacement(PlacementHint(plantType), !_guide.HasTargets);
 	}
 
 	private void FinishGuide()
 	{
 		_guideType = PlantType.None;
+		_keyboardTarget = null;
+		_gameHub?.PreviewPlant(null);
 		_hasPreview = false;
 		_guide?.Hide();
 		_gameHub?.ShowPlacement("");
@@ -148,8 +193,15 @@ public partial class GameManager
 	private string PlacementHint(PlantType type)
 	{
 		var plant = PlantDatabase.Get(type);
-		string light = type is PlantType.Moss or PlantType.Mushroom ? "Halbschatten oder Schatten" : "Sonne oder Halbschatten";
-		return $"{plant.DisplayName}   ·   {light}   ·   {plant.GrowthRounds} Tage   ·   −{plant.WaterConsumption} Wasser pro Tag";
+		bool shade = type is PlantType.Moss or PlantType.Mushroom;
+		if (!_guide.HasTargets)
+			return shade ? "Kein freier Schattenplatz. Eine reife Birke spendet Schatten." :
+				"Kein heller Platz frei. Mit Esc zurück zur Hand.";
+		string light = shade ? "Halbschatten oder Schatten" : "Sonne oder Halbschatten";
+		string hint = _guide.HasPartners ? "Goldener Stern für ein passendes Paar" : light;
+		string control = _cardHand.UsingKeyboardAim ? "Pfeiltasten wählen   ·   Enter pflanzt   ·   Esc zurück" :
+			$"{plant.GrowthRounds} Tage bis zur Reife   ·   Esc zurück";
+		return $"{plant.DisplayName}   ·   {hint}\n{control}";
 	}
 
 	private static string PlacementError(PlantType type, HexTileData tile)

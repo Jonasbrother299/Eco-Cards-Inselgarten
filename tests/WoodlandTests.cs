@@ -19,6 +19,8 @@ public partial class WoodlandTests : Node
 		try
 		{
 			CheckBoard();
+			CheckGuideAndWater();
+			CheckShovelOrder();
 			CheckDewAndObjective();
 			CheckDeterminism();
 			CheckSave();
@@ -92,6 +94,63 @@ public partial class WoodlandTests : Node
 		Check(!match.Play(PlantType.Mushroom, 1, 0), "Belegte Felder sperren");
 		Check(match.Turn.UndoPlacement() && match.State.HandCards[0].PlantType == PlantType.Moss, "Rückgängig");
 		Check(!match.Turn.UndoPlacement() && !match.Turn.CanUseDew, "Klassische Regeln");
+	}
+
+	private void CheckGuideAndWater()
+	{
+		using var match = new Match(new(Chapter.Fox));
+		var habitat = match.Turn.Plan.Habitat;
+		var board = match.Board.BoardData;
+		var moss = board.GetTile(new(1, 0));
+		var next = board.GetTile(new(0, 1));
+		var other = board.GetTile(new(1, -1));
+		Check(!habitat.WouldHelp(board, moss, PlantType.Moss), "Ohne Nachbar kein Stern");
+		Check(match.Play(PlantType.Moss, 1, 0), "Moos für Platzierungshilfe");
+		Check(habitat.WouldHelp(board, next, PlantType.Mushroom), "Fuchspaar schon vor der Reife erkennen");
+		Check(!habitat.WouldHelp(board, board.GetTile(new(-1, 0)), PlantType.Mushroom), "Nur direkte Nachbarn");
+		Check(!habitat.WouldHelp(board, moss, PlantType.Mushroom), "Belegt");
+		Check(!habitat.WouldHelp(board, next, PlantType.Flower), "Falsche Art");
+		Check(match.Play(PlantType.Mushroom, 0, 1) && match.Turn.HabitatCount == 0 &&
+			!habitat.WouldHelp(board, other, PlantType.Mushroom), "Keine doppelten Partner empfehlen");
+		Check(new RunPlan(Chapter.Butterfly).Habitat.WouldHelp(board, other, PlantType.Flower),
+			"Blume findet die Eiche");
+		Check(new RunPlan(Chapter.Owl).Habitat.WouldHelp(board, other, PlantType.Birch),
+			"Birke findet Moos");
+		foreach (var mode in Enum.GetValues<WaterManagementMode>())
+		{
+			using var test = new Match();
+			test.Turn.WaterManagement = mode;
+			test.Turn.AddEvent(GameEventType.Rain);
+			var before = WaterBalanceCalculator.Calculate(test.Board, test.State.ActiveEvents, mode);
+			int expected = test.State.Water + before.NetChange -
+				WaterBalanceCalculator.PlantingCost(PlantDatabase.Get(PlantType.Moss), mode);
+			test.Play(PlantType.Moss, 1, 0);
+			test.Turn.EndTurn();
+			Check(test.State.Water == expected, $"Prognose mit Regen und Karte ({mode})");
+		}
+	}
+
+	private void CheckShovelOrder()
+	{
+		foreach (int first in new[] { 0, 1, 2 })
+		foreach (int second in new[] { 0, 1, 2 })
+		{
+			if (first == second)
+				continue;
+			using var match = new Match();
+			var cells = new HexCoord[] { new(1, 0), new(1, -1), new(0, 1) };
+			var order = match.State.HandCards.Select(c => c.PlantType).ToArray();
+			int last = 3 - first - second;
+			foreach (int i in new[] { first, second, last })
+				if (!match.Play(order[i], cells[i].Q, cells[i].R))
+					throw new InvalidOperationException("Ungültige Testpflanzung");
+			bool removed = match.Turn.TryRemoveYoungPlant(match.Board.GetTileData(cells[first]), out _);
+			var save = match.Turn.Capture();
+			using var loaded = new Match(save: save);
+			Check(removed && save.IsValid(GameConfig.LoadDefault()) && loaded.Turn.UndoPlacement() &&
+				loaded.Turn.UndoPlacement() && order.SequenceEqual(loaded.State.HandCards.Select(c => c.PlantType)),
+				$"Kartenfolge nach Schaufel und Laden ({first}, {second}, {last})");
+		}
 	}
 
 	private void CheckDewAndObjective()

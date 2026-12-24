@@ -75,11 +75,12 @@ public partial class GameHub
 		_message = Text(_notice, "", 15, 2, 578, 68, 23, Paper, true, true, true);
 		_notice.Hide();
 
-		_placement = Text(this, "", 0, 0, 870, 64, 24, Paper, true, false, true);
-		_placement.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.KeepSize);
-		_placement.Position = new(Size.X * 0.5f - 435, Size.Y - 247);
-		_placement.AddThemeConstantOverride("outline_size", 7);
-		_placement.AddThemeColorOverride("font_outline_color", Ink);
+		_placement = Text(this, "", 0, 0, 632, 94, 22, Paper, true, true, true);
+		_placement.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop, LayoutPresetMode.KeepSize);
+		_placement.Position = new(Size.X * 0.5f - 316, 27);
+		var placementBox = Box(new Color("102d2bf5"), Edge, 20, 2, 6);
+		placementBox.ContentMarginLeft = placementBox.ContentMarginRight = 12;
+		_placement.AddThemeStyleboxOverride("normal", placementBox);
 		_placement.ZIndex = 34;
 		_placement.Hide();
 		_turnManager.HabitatCompleted += OnHabitatCompleted;
@@ -171,8 +172,19 @@ public partial class GameHub
 		_notice?.Hide();
 	}
 
+	public void PreviewPlant(PlantDefinition card)
+	{
+		if (_balance == null)
+			return;
+		int cost = WaterBalanceCalculator.PlantingCost(card, _turnManager.WaterManagement);
+		_waterDisplay.ShowPreview(_balance.NetChange - cost, _turnManager.Config.WinWaterLimit,
+			_balance.DisplayedProduction, _balance.DisplayedConsumption + cost, card != null);
+	}
+
 	public void ShowPlacement(string text, bool invalid = false)
 	{
+		if (!string.IsNullOrEmpty(text))
+			ClearNotice();
 		_placement.Text = text;
 		_placement.Visible = !string.IsNullOrEmpty(text);
 		_placement.AddThemeColorOverride("font_color", invalid ? Danger : Paper);

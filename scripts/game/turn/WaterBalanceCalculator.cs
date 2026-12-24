@@ -81,6 +81,11 @@ public static class WaterBalanceCalculator
 			plants);
 	}
 
+	// The next water phase precedes growth. A hand card always starts as a
+	// seedling, so it cannot produce water or grant a mushroom bonus yet.
+	public static int PlantingCost(PlantDefinition card, WaterManagementMode mode) =>
+		card == null || mode == WaterManagementMode.MatureOnly ? 0 : card.WaterConsumption;
+
 	private static int GetWaterConsumption(
 		PlantInstance plant,
 		WaterManagementMode waterManagement)

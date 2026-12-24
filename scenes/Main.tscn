@@ -353,13 +353,13 @@ LeafMesh = ExtResource("45_leaf_mesh")
 script = ExtResource("5_vcsgt")
 SmoothSpeed = 8.0
 FocusTargetPath = NodePath("../BoardManager/HexTile_0_0")
-FocusOffset = Vector3(0, -0.2, 0)
+FocusOffset = Vector3(0, -1.67, 0)
 MinPitchDegrees = 15.0
 MaxPitchDegrees = 75.0
 MinDistance = 14.0
 ZoomSmoothSpeed = 8.0
 StartPitchDegrees = 37.0
-StartDistance = 23.5
+StartDistance = 25.0
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=39283780]
 transform = Transform3D(1, 0, 0, 0, 0.5735764, 0.819152, 0, -0.819152, 0.5735764, 0, 18, 18)
