@@ -7,6 +7,30 @@ public partial class TurnManager
 	public RunPlan Plan { get; private set; }
 	public bool HabitatFound { get; private set; }
 	public bool DewUsed { get; private set; }
+	public const int TradeCost = 2;
+	public const int TradeInterval = 3;
+	public int NextTradeDay { get; private set; } = TradeInterval;
+	public bool CanTrade => Plan.Habitat != null && State is { IsGameOver: false } &&
+		State.CurrentRound >= NextTradeDay && State.HandCards.Count > 0 &&
+		State.Water - TradeCost > Config.LoseWaterLimit;
+
+	public bool Trade(int slot, PlantType type)
+	{
+		if (!CanTrade || slot < 0 || slot >= State.HandCards.Count ||
+			type is PlantType.None or PlantType.Oak || State.HandCards[slot].PlantType == type ||
+			PlantDatabase.Get(type) is not { DrawWeight: > 0 })
+			return false;
+		var card = CardData.CreatePlantCard(type);
+		if (card == null)
+			return false;
+
+		// Trading spends water today, never another random draw or a placement.
+		State.Water -= TradeCost;
+		State.HandCards[slot] = card;
+		NextTradeDay = State.CurrentRound + TradeInterval;
+		return true;
+	}
+
 	public bool CanUseDew => Plan.Habitat != null && !DewUsed && State is { IsGameOver: false };
 	public bool CanGrow => CanUseDew && HasSeedlings();
 	public int HabitatCount => Plan.Habitat?.Count(_boardManager.BoardData) ?? 0;
@@ -80,6 +104,7 @@ public partial class TurnManager
 			CardsPlayed = State.CardsPlayedTotal, PlantsDied = State.PlantsDiedTotal,
 			Seconds = State.PlayTimeSeconds, Continuing = State.IsContinuingAfterVictory,
 			Found = HabitatFound, DewUsed = DewUsed, RandomState = _rng.State,
+			NextTradeDay = NextTradeDay,
 			HadWeather = _eventPhase.HasActivatedEvent,
 			Hand = State.HandCards.ConvertAll(c => c.PlantType),
 			Pile = State.DrawPile.ConvertAll(c => c.PlantType),
@@ -118,6 +143,7 @@ public partial class TurnManager
 		State.IsContinuingAfterVictory = save.Continuing;
 		HabitatFound = save.Found;
 		DewUsed = save.DewUsed;
+		NextTradeDay = save.NextTradeDay;
 		_eventPhase.HasActivatedEvent = save.HadWeather;
 		_rng.State = save.RandomState;
 		foreach (var plant in save.Hand)

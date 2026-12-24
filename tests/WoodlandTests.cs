@@ -26,6 +26,7 @@ public partial class WoodlandTests : Node
 			CheckSave();
 			CheckLossAndContinue();
 			CheckAwards();
+			CheckTrade();
 			CheckDailyGames(90);
 			GD.Print($"PASS {_checks} Waldprüfungen");
 			GetTree().Quit();
@@ -233,6 +234,45 @@ public partial class WoodlandTests : Node
 		Check(!save.IsValid(GameConfig.LoadDefault()), "Doppelte Felder abweisen");
 		save.Plots.Clear();
 		Check(!save.IsValid(GameConfig.LoadDefault()), "Eiche muss existieren");
+	}
+
+	private void CheckTrade()
+	{
+		using var classic = new Match();
+		classic.State.CurrentRound = 7;
+		Check(!classic.Turn.CanTrade, "Keine Tauschbörse im klassischen Spiel");
+		using var match = new Match(new(Chapter.Owl));
+		var turn = match.Turn;
+		turn.Config.EventsUnlocked = false;
+		Check(!turn.Trade(0, PlantType.Birch), "Erster Tausch ab Tag 3");
+		turn.EndTurn();
+		turn.EndTurn();
+		int water = match.State.Water;
+		match.State.Water = TurnManager.TradeCost;
+		Check(!turn.Trade(0, PlantType.Birch), "Keine letzten Tropfen ausgeben");
+		match.State.Water = water;
+		Check(!turn.Trade(-1, PlantType.Birch) && !turn.Trade(3, PlantType.Birch) &&
+			!turn.Trade(0, PlantType.Oak) && !turn.Trade(0, PlantType.Moss) &&
+			!turn.Trade(0, (PlantType)999), "Ungültiger Tausch");
+		var before = turn.Capture();
+		Check(turn.Trade(1, PlantType.Birch) && match.State.Water == water - TurnManager.TradeCost &&
+			match.State.HandCards[1].PlantType == PlantType.Birch && match.State.CardsPlayedThisTurn == 0 &&
+			turn.Capture().RandomState == before.RandomState, "Kosten und Zufallsfolge");
+		Check(turn.Capture().Pile.SequenceEqual(before.Pile) &&
+			before.Missed.All(pair => match.State.CardDrawMissedRounds[pair.Key] == pair.Value),
+			"Tausch verbraucht weder den Stapel noch den Bonus für lange nicht gezogene Karten");
+		Check(match.Play(PlantType.Birch, 2, 0), "Getauschte Karte pflanzen");
+		var save = turn.Capture();
+		using var loaded = new Match(save: save);
+		Check(save.IsValid(GameConfig.LoadDefault()) && loaded.Turn.UndoPlacement() &&
+			loaded.State.HandCards[1].PlantType == PlantType.Birch && !loaded.Turn.CanTrade &&
+			loaded.State.Water == water - TurnManager.TradeCost, "Rückgängig erstattet keine Tauschkosten");
+		loaded.Turn.Config.EventsUnlocked = false;
+		for (int i = 0; i < TurnManager.TradeInterval; i++)
+			loaded.Turn.EndTurn();
+		Check(loaded.Turn.CanTrade, "Tausch nach drei Tagen wieder verfügbar");
+		save.NextTradeDay += 1;
+		Check(!save.IsValid(GameConfig.LoadDefault()), "Manipulierten Tauschzeitpunkt verwerfen");
 	}
 
 	private void CheckAwards()

@@ -109,9 +109,9 @@ public partial class GameManager
 			UndoLastPlacement();
 			return true;
 		}
-		if (key.Keycode == Key.Tab)
+		if (key.Keycode is Key.Tab or Key.L || (key.Keycode == Key.T && _turnManager.Plan.Habitat != null))
 		{
-			_gameHub.OpenJournal();
+			_gameHub.OpenJournalAt(key.Keycode);
 			return true;
 		}
 		if (key.Keycode == Key.V && _visitor != null)
@@ -145,6 +145,27 @@ public partial class GameManager
 		RefreshGameInterfaces();
 		SaveRun();
 		_gameHub.Notice("Karte zurück auf der Hand", ForestUI.Mint);
+	}
+
+	public void PlantFromMap(CardData card, HexTileData field)
+	{
+		if (card == null || field == null || GetTree().Paused || TutorialVisible || IsGameplayInputLocked ||
+			!_turnManager.State.HandCards.Contains(card) || _turnManager.State.IsGameOver)
+			return;
+		var tile = _boardManager.GetTileView(field.Coord);
+		if (!TryPlacePlantOnReleasedTile(card.PlantType, tile, card))
+			return;
+		RefreshGameInterfaces();
+		_gameHub.Notice($"{card.PlantDefinition.DisplayName} gepflanzt   ·   Strg+Z zurück", ForestUI.Mint);
+	}
+
+	public void ExchangeCard(int slot, PlantType plant)
+	{
+		if (GetTree().Paused || IsGameplayInputLocked || !_turnManager.Trade(slot, plant))
+			return;
+		RefreshGameInterfaces();
+		SaveRun();
+		_gameHub.Notice($"{PlantDatabase.Get(plant).DisplayName} auf der Hand   ·   −{TurnManager.TradeCost} Wasser", ForestUI.Gold);
 	}
 
 	public void SpendDew(DewGift gift)

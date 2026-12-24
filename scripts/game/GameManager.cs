@@ -943,7 +943,7 @@ public partial class GameManager : Node
 		GD.Print("GameManager: drag released, preview cleared.");
 	}
 
-	private bool TryPlacePlantOnReleasedTile(PlantType plantType, HexTile releasedTile)
+	private bool TryPlacePlantOnReleasedTile(PlantType plantType, HexTile releasedTile, CardData card = null)
 	{
 		if (releasedTile == null)
 		{
@@ -965,7 +965,7 @@ public partial class GameManager : Node
 			return false;
 		}
 
-		CardData card = GetCardFromHand(plantType);
+		card ??= GetCardFromHand(plantType);
 
 		if (card == null)
 		{

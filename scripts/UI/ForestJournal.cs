@@ -8,6 +8,14 @@ public partial class ForestJournal : ColorRect
 {
 	private Control _sheet;
 	private GameManager _game;
+	private TurnManager _turn;
+	private BoardData _board;
+	private WaterBalanceCalculation _balance;
+	private Key _page;
+	private Control _book;
+	private LightMap _map;
+	private HexTileData _field;
+	private Button[] _handButtons;
 
 	public override void _Ready()
 	{
@@ -19,25 +27,61 @@ public partial class ForestJournal : ColorRect
 		Hide();
 	}
 
-	public void Open(GameManager game, TurnManager turn, WaterBalanceCalculation balance)
+	public void Open(GameManager game, TurnManager turn, BoardData board, WaterBalanceCalculation balance, Key page)
 	{
 		if (Visible || GetTree().Paused || turn.State.IsGameOver)
 			return;
 		_game = game;
+		_turn = turn;
+		_board = board;
+		_balance = balance;
 		_game.CancelTools();
 		GetTree().Paused = true;
 		Show();
 		_sheet = new Control { Name = "Pages" };
 		AddChild(_sheet);
 		Arrange();
+		ShowPage(page);
+	}
+
+	private void ShowPage(Key page)
+	{
+		if (page == Key.T && _turn.Plan.Habitat == null)
+			return;
+		_page = page;
+		_map = null;
+		_handButtons = null;
+		_field = null;
+		if (_book != null)
+		{
+			_sheet.RemoveChild(_book);
+			_book.QueueFree();
+		}
+		_book = Panel(_sheet, 30, 24, 1260, 756, Ink, 30, 2);
+		var plan = _turn.Plan;
+		string title = page == Key.L ? "Lichtkarte" : page == Key.T ? "Saatguttausch" : "Waldtagebuch";
+		Text(_book, title, 50, 23, 720, 74, 56, Paper).AddThemeFontOverride("font", Display);
+		Text(_book, $"Tag {_turn.State.CurrentRound}   ·   {plan.Title}  {plan.DateLabel}", 600, 28, 610, 60,
+			25, Gold, true).HorizontalAlignment = HorizontalAlignment.Right;
+		if (page == Key.L)
+			MapPage();
+		else if (page == Key.T)
+			TradePage();
+		else
+			BalancePage(_book, _turn, _balance);
+
+		Action(_book, "Balance", "Bilanz  ·  Tab", 45, 661, 231, 66, 23, () => ShowPage(Key.Tab), page == Key.Tab);
+		Action(_book, "Map", "Lichtkarte  ·  L", 295, 661, 256, 66, 23, () => ShowPage(Key.L), page == Key.L);
+		if (plan.Habitat != null)
+			Action(_book, "Trade", "Saatguttausch  ·  T", 570, 661, 329, 66, 23, () => ShowPage(Key.T), page == Key.T);
+		Action(_book, "Close", "Zurück", 996, 661, 219, 66, 25, Close).GrabFocus();
+	}
+
+	private void BalancePage(Control paper, TurnManager turn, WaterBalanceCalculation balance)
+	{
 		var state = turn.State;
 		var plan = turn.Plan;
 		var habitat = plan.Habitat;
-		var paper = Panel(_sheet, 30, 24, 1260, 756, Ink, 30, 2);
-		Text(paper, "Waldtagebuch", 50, 23, 720, 74, 56, Paper)
-			.AddThemeFontOverride("font", Display);
-		Text(paper, $"Tag {state.CurrentRound}   ·   {plan.Title}  {plan.DateLabel}", 600, 28, 610, 60,
-			25, Gold, true).HorizontalAlignment = HorizontalAlignment.Right;
 		var habitatPanel = Panel(paper, 45, 114, 546, 388, Spruce, 15, 1);
 		float offset = habitat == null ? 24 : 188;
 		if (habitat != null)
@@ -89,11 +133,6 @@ public partial class ForestJournal : ColorRect
 				"Blumen helfen ihren Nachbarn, sich auszubreiten. Ausgewachsene Birken spenden Schatten für Moos und Pilze.",
 				47, 565, 1168, 80, 21, Fog, wrap: true);
 		}
-		Text(paper, "1–3   Karte wählen      Pfeiltasten   Feld wählen      Enter   Pflanzen      Esc   Abbrechen",
-			47, 654, 928, 36, 20, Fog);
-		Text(paper, "Strg+Z   Rückgängig      Pos1   Übersicht      Leertaste   Tag beenden oder Nacht überspringen",
-			47, 692, 928, 36, 20, Fog);
-		Action(paper, "Close", "Zurück", 996, 662, 219, 66, 25, Close, true).GrabFocus();
 	}
 
 	private static void Stat(Control parent, string label, string value, float y, Color color)
@@ -121,15 +160,30 @@ public partial class ForestJournal : ColorRect
 		Hide();
 		_sheet.QueueFree();
 		_sheet = null;
+		_book = null;
+		_map = null;
+		_field = null;
+		_handButtons = null;
 		GetTree().Paused = false;
 	}
 
 	public override void _Input(InputEvent inputEvent)
 	{
-		if (Visible && inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Tab })
-		{
+		if (!Visible || inputEvent is not InputEventKey { Pressed: true, Echo: false } key)
+			return;
+		if (key.Keycode == _page)
 			Close();
-			GetViewport().SetInputAsHandled();
-		}
+		else if (key.Keycode is Key.Tab or Key.L or Key.T)
+			ShowPage(key.Keycode);
+		else if (_map != null && key.Keycode is Key.Key1 or Key.Key2 or Key.Key3)
+			Plant((int)key.Keycode - (int)Key.Key1);
+		else if (_map != null && key.Keycode is Key.Left or Key.Right or Key.Up or Key.Down)
+			_map.Step(key.Keycode switch
+			{
+				Key.Left => Vector2.Left, Key.Right => Vector2.Right, Key.Up => Vector2.Up, _ => Vector2.Down
+			});
+		else
+			return;
+		GetViewport().SetInputAsHandled();
 	}
 }

@@ -22,6 +22,7 @@ public sealed class ForestSave
 	public bool Continuing { get; set; }
 	public bool Found { get; set; }
 	public bool DewUsed { get; set; }
+	public int NextTradeDay { get; set; } = TurnManager.TradeInterval;
 	public ulong RandomState { get; set; }
 	public bool HadWeather { get; set; }
 	public Weather Event { get; set; }
@@ -57,6 +58,8 @@ public sealed class ForestSave
 	{
 		if (Version != 1 || !Plan.IsValid || Round < 1 || CardsPlayed < 0 ||
 			PlantsDied < 0 || !double.IsFinite(Seconds) || Seconds < 0 ||
+			NextTradeDay < TurnManager.TradeInterval || (long)NextTradeDay > (long)Round + TurnManager.TradeInterval ||
+			(Plan.Habitat == null && (DewUsed || Found || NextTradeDay != TurnManager.TradeInterval)) ||
 			Water <= config.LoseWaterLimit || Water > (Plan.Habitat?.TargetWater ?? config.WinWaterLimit) ||
 			Hand == null || Hand.Count > config.MaxHandSize || Pile == null ||
 			!Hand.TrueForAll(IsCard) || !Pile.TrueForAll(IsCard) ||

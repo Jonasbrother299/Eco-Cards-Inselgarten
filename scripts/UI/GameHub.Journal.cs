@@ -8,6 +8,7 @@ public partial class GameHub
 	private Button _visit;
 	private Label _goalTitle;
 	private Label _goal;
+	private Label _journalHint;
 	private Label _placement;
 	private Button _skip;
 	private Button _undo;
@@ -56,10 +57,10 @@ public partial class GameHub
 		_notes.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize);
 		_notes.Position = new(26, Size.Y - 174);
 		_notes.FocusMode = FocusModeEnum.None;
-		_notes.TooltipText = "Wasserbilanz, Lebensraum und Morgentau  ·  Tab";
+		_notes.TooltipText = "Wasserbilanz, Lichtkarte und Morgentau  ·  Tab";
 		_goalTitle = Text(_notes, "", 19, 9, 350, 36, 24, Gold, true);
 		_goal = Text(_notes, "", 19, 45, 349, 58, 20, Paper, wrap: true);
-		Text(_notes, "Tagebuch öffnen   ·   Tab", 19, 104, 347, 34, 18, Mint, true);
+		_journalHint = Text(_notes, "", 19, 104, 347, 34, 18, Mint, true);
 		_visit = Action(this, "Visit", "", 0, 0, 298, 57, 22, _gameManager.Visit);
 		_visit.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize);
 		_visit.Position = new(26, Size.Y - 243);
@@ -109,6 +110,9 @@ public partial class GameHub
 			habitat == null || _turnManager.HabitatFound
 				? $"Sammle {_turnManager.Config.WinWaterLimit} Wasser, damit die Eiche weiterlebt."
 				: habitat.Goal;
+		_journalHint.Text = _turnManager.CanTrade
+			? "Tab  Buch    ·    L  Karte    ·    T  Tausch"
+			: "Tab   Tagebuch     ·     L   Lichtkarte";
 		DisplayWeather();
 		_visit.Visible = habitat != null && _turnManager.HabitatFound;
 		if (_visit.Visible)
@@ -190,10 +194,12 @@ public partial class GameHub
 		_placement.AddThemeColorOverride("font_color", invalid ? Danger : Paper);
 	}
 
-	public void OpenJournal()
+	public void OpenJournal() => OpenJournalAt(Key.Tab);
+
+	public void OpenJournalAt(Key page)
 	{
 		if (_balance != null && !_presenting && !_gameManager.TutorialVisible)
-			_journal.Open(_gameManager, _turnManager, _balance);
+			_journal.Open(_gameManager, _turnManager, _boardManager.BoardData, _balance, page);
 	}
 
 	public void CloseJournal() => _journal?.Close();

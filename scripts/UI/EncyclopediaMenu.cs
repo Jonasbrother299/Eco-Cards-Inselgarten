@@ -96,7 +96,7 @@ public partial class EncyclopediaMenu : Control
 					Entry(habitat.Animal, () => AnimalPage(habitat));
 				break;
 			case Section.Rules:
-				foreach (var title in new[] { "Die erste Partie", "Tageswechsel", "Waldchronik", "Bedienung", "Spielstand" })
+				foreach (var title in new[] { "Die erste Partie", "Tageswechsel", "Waldchronik", "Saatguttausch", "Bedienung", "Spielstand" })
 					Entry(title, () => Rules(title));
 				break;
 		}
@@ -223,9 +223,12 @@ public partial class EncyclopediaMenu : Control
 			"Waldchronik" => ("Zwei Ziele pro Kapitel",
 				"Schaffe einen Lebensraum und fülle den Vorrat. Goldene Sterne markieren passende Nachbarn. Mit V besuchst du dein Tier. Im Tagebuch wartet einmal pro Partie Morgentau.",
 				"Beim Tageswald bestimmen das UTC-Datum und deine Züge die Zufallsfolge. Du kannst dieselbe Aufgabe mehrfach versuchen."),
+			"Saatguttausch" => ("Den richtigen Samen finden",
+				$"In der Waldchronik und im Tageswald kannst du ab Tag {TurnManager.TradeInterval} mit T eine Handkarte tauschen. Wähle die Karte, die du abgeben willst, und dann die gewünschte Pflanze.",
+				$"Der Tausch kostet sofort {TurnManager.TradeCost} Wasser. Ein Tropfen muss übrig bleiben. Danach wartest du {TurnManager.TradeInterval} Tage. Strg+Z nimmt nur Pflanzungen zurück."),
 			"Bedienung" => ("Per Maus oder Tastatur",
 				"Eine Karte ziehen oder nacheinander Karte und Feld anklicken. Mit 1–3, Pfeiltasten und Enter spielst du per Tastatur. Esc oder Rechtsklick bricht ab. Strg+Z holt die letzte Karte zurück.",
-				"Tab öffnet das Tagebuch. Leertaste beendet den Tag oder überspringt die Nacht. Ziehe mit der rechten Maustaste zum Drehen. Pos1 zeigt die Insel."),
+				"Tab öffnet das Tagebuch, L die Lichtkarte. Die Leertaste beendet den Tag oder kürzt die Nacht ab. Rechts ziehen dreht die Kamera. Pos1 zeigt die Insel."),
 			_ => ("Automatisch sichern",
 				"Nach einem Zug speichert das Spiel deine laufende Partie. Im Hauptmenü setzt du sie fort. Beginnst du ein neues Spiel, kannst du den bisherigen Stand ersetzen.",
 				"Das Tutorial ist eine eigene Übung. Deine Partie bleibt dabei gespeichert. Erfolge und Bestzeiten bleiben beim Neustart erhalten.")
