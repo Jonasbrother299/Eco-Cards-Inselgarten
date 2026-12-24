@@ -276,5 +276,9 @@ func run():
 	result.find_child("RestartButton", true, false).pressed.emit()
 	await scene_ready("Main")
 	check(save().Round == 1 and save().Water == 16 and save().CardsPlayed == 0, "Neuer Versuch im selben Kapitel")
+	var saved_time: float = save().Seconds
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(paused and save().Seconds > saved_time, "Fenster schließen pausiert und sichert die Spielzeit")
 	print("PASS ", checks, " Spielablaufprüfungen")
-	quit()
+	await create_timer(4.0, true, false, true).timeout
+	check(false, "Fenster wurde nicht geschlossen")

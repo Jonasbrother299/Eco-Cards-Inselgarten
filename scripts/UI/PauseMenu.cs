@@ -317,8 +317,7 @@ public partial class PauseMenu : Control
 				ChangeScene(MainMenuScenePath, "Hauptmenü");
 				break;
 			case PendingAction.Quit:
-				GetTree().Paused = false;
-				GetTree().Quit();
+				SceneTransition.Instance.RequestQuit();
 				break;
 		}
 	}

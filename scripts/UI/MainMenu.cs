@@ -327,7 +327,7 @@ public partial class MainMenu : Control
 
 	private void QuitGame()
 	{
-		GetTree().Quit();
+		SceneTransition.Instance.RequestQuit();
 	}
 
 	private void ShowError(string message)

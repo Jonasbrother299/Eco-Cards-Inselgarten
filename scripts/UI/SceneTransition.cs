@@ -16,6 +16,7 @@ public partial class SceneTransition : CanvasLayer
 
 	private ColorRect _cover;
 	private bool _isTransitioning;
+	private bool _quitting;
 
 	public override void _EnterTree()
 	{
@@ -34,7 +35,32 @@ public partial class SceneTransition : CanvasLayer
 	{
 		ProcessMode = ProcessModeEnum.Always;
 		_cover = GetNode<ColorRect>("%Cover");
+		GetTree().AutoAcceptQuit = false;
 		ApplyCursorTheme();
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationWMCloseRequest && IsNodeReady())
+			RequestQuit();
+	}
+
+	// Stop streams before the scene is removed. Stopping only in _ExitTree
+	// can leave the audio thread holding MP3 playback past engine shutdown.
+	public void RequestQuit()
+	{
+		if (_quitting)
+			return;
+		_quitting = true;
+		var tree = GetTree();
+		tree.Paused = true;
+		_cover.Show();
+		_cover.MouseFilter = Control.MouseFilterEnum.Stop;
+		foreach (var node in tree.Root.FindChildren("*", "AudioStreamPlayer", true, false))
+			((AudioStreamPlayer)node).Stop();
+		var fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale();
+		fade.TweenProperty(_cover, "color:a", 1f, Mathf.Max(.25f, FadeDuration));
+		fade.TweenCallback(Callable.From(() => tree.Quit()));
 	}
 
 	private static void ApplyCursorTheme()
@@ -70,7 +96,7 @@ public partial class SceneTransition : CanvasLayer
 
 	public async void ChangeScene(string scenePath)
 	{
-		if (_isTransitioning)
+		if (_isTransitioning || _quitting)
 			return;
 
 		if (!ResourceLoader.Exists(scenePath))
