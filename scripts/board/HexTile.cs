@@ -2970,9 +2970,6 @@ public partial class HexTile : Node3D
 		HexTile tile,
 		bool animateGrowth)
 	{
-		Node3D root = new Node3D();
-		root.Name = $"{plant.Definition.Type}_Visual";
-
 		Node3D factoryVisual = PlantVisualFactory.CreateVisual(
 			plant,
 			tile,
@@ -2980,10 +2977,11 @@ public partial class HexTile : Node3D
 			showTreeShadow: animateGrowth);
 
 		if (factoryVisual != null)
-		{
 			return factoryVisual;
-		}
 
+		// Nodes are not reference counted. Only allocate the fallback when
+		// it will actually enter the scene tree.
+		var root = new Node3D { Name = $"{plant.Definition.Type}_Visual" };
 		switch (plant.Definition.Type)
 		{
 			case PlantType.Oak:

@@ -23,6 +23,7 @@ public partial class WoodlandTests : Node
 			CheckDeterminism();
 			CheckSave();
 			CheckLossAndContinue();
+			CheckDailyGames(90);
 			GD.Print($"PASS {_checks} Waldprüfungen");
 			GetTree().Quit();
 		}
@@ -185,5 +186,82 @@ public partial class WoodlandTests : Node
 		match.State.Water = -10;
 		match.Turn.EndTurn();
 		Check(match.State.HasLost && !match.Turn.ContinueAfterVictory(), "Niederlage");
+	}
+
+	// Exercise complete matches using only legal hand and turn actions.
+	// This deliberately simple player never reads future cards or weather.
+	private void CheckDailyGames(int count)
+	{
+		int[] wins = new int[4], losses = new int[4], lengths = new int[4], stalls = new int[4];
+		var first = new DateOnly(2026, 12, 1);
+		for (int i = 0; i < count; i++)
+		{
+			var plan = RunPlan.Daily(first.AddDays(i));
+			using var match = new Match(plan);
+			var turn = match.Turn;
+			var state = match.State;
+			int chapter = (int)plan.Chapter;
+			while (!state.IsGameOver && state.CurrentRound <= 55)
+			{
+				PlayDay(match);
+				int before = state.CurrentRound;
+				turn.EndTurn();
+				if (!state.IsGameOver && state.CurrentRound != before + 1)
+					throw new InvalidOperationException("Ein Morgen fehlt");
+			}
+
+			if (state.HasWon)
+			{
+				wins[chapter]++;
+				lengths[chapter] += state.CurrentRound;
+				Check(turn.HabitatFound && state.Water == turn.Config.WinWaterLimit,
+					"Ein Kapitel braucht beide Ziele");
+			}
+			else if (state.HasLost)
+				losses[chapter]++;
+			else
+				stalls[chapter]++;
+		}
+
+		foreach (var level in Habitat.Chapters)
+		{
+			int k = (int)level.Id;
+			GD.Print($"TEST {level.Title} Siege {wins[k]}, Niederlagen {losses[k]}, nach 55 Tagen offen {stalls[k]}, Ø Siege {lengths[k] / (double)Math.Max(1, wins[k]):0.0} Tage");
+			Check(wins[k] > 0, $"Kein erreichbarer Sieg in {level.Title}");
+		}
+	}
+
+	private static void PlayDay(Match match)
+	{
+		var turn = match.Turn;
+		var board = match.Board.BoardData;
+		var state = match.State;
+		PlantType Type(HexTileData tile) => tile.Plant?.Definition.Type ?? PlantType.None;
+		int Count(PlantType plant) => board.Tiles.Values.Count(t => Type(t) == plant);
+
+		bool TryPlay(PlantType type, PlantType neighbor, bool requireNeighbor = false)
+		{
+			if (!state.HandCards.Any(c => c.PlantType == type))
+				return false;
+			var choice = board.Tiles.Values.Where(t => t.CanPlacePlant(PlantDatabase.Get(type)))
+				.Select(t => (t.Coord, Score: board.GetNeighbors(t.Coord).Count(n => Type(n) == neighbor)))
+				.Where(t => !requireNeighbor || t.Score > 0)
+				.OrderByDescending(t => t.Score).ThenBy(t => Math.Abs(t.Coord.Q) + Math.Abs(t.Coord.R))
+				.FirstOrDefault();
+			return !choice.Coord.Equals(default) && match.Play(type, choice.Coord.Q, choice.Coord.R);
+		}
+
+		if (Count(PlantType.Moss) < 3 && state.Water >= 7)
+			TryPlay(PlantType.Moss, PlantType.Mushroom);
+		if (Count(PlantType.Mushroom) < 1 && state.Water >= 8)
+			TryPlay(PlantType.Mushroom, PlantType.Moss, true);
+		if (state.CurrentRound == 1)
+			turn.UseDew(DewGift.Growth);
+		if (turn.Plan.Chapter == Chapter.Butterfly && Count(PlantType.Flower) < 3 && state.Water > 14)
+			TryPlay(PlantType.Flower, PlantType.Moss, true);
+		if (turn.Plan.Chapter == Chapter.Owl && Count(PlantType.Birch) < 2 && state.Water > 30)
+			TryPlay(PlantType.Birch, PlantType.Moss, true);
+		if (state.CardsPlayedThisTurn == 0)
+			turn.DiscardHand();
 	}
 }
