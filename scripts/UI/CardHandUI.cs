@@ -379,6 +379,7 @@ public partial class CardHandUI : Control
 		TextureRect card = new TextureRect();
 
 		card.Texture = cardData.CardImage;
+		card.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		card.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
 		card.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
 

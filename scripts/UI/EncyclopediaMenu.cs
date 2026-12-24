@@ -132,6 +132,7 @@ public partial class EncyclopediaMenu : Control
 			Add(_detail, new TextureRect
 			{
 				Texture = image, MouseFilter = MouseFilterEnum.Ignore,
+				TextureFilter = TextureFilterEnum.LinearWithMipmaps,
 				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 				StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
 			}, 19, 19, 304, 500);

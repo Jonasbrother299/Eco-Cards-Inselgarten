@@ -151,6 +151,7 @@ public partial class ForestJournal
 				Update();
 			});
 			button.Icon = plant.CardImage;
+			button.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 			button.ExpandIcon = true;
 			button.IconAlignment = HorizontalAlignment.Center;
 			button.VerticalIconAlignment = VerticalAlignment.Top;

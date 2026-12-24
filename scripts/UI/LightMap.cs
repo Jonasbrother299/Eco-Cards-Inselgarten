@@ -10,11 +10,19 @@ public partial class LightMap : Control
 	private readonly Dictionary<HexTileData, Vector2> _centers = new();
 	private readonly Vector2[] _hex = new Vector2[6];
 	private HexTileData _selected;
+	private Texture2D _art;
+	public HexTileData Current => _selected;
+	public Func<HexTileData, bool> Legal { get; set; }
+	public event Action<HexTileData> Activated;
 	private float _radius;
 	public event Action<HexTileData> Selected;
 
 	public void Populate(BoardData board)
 	{
+		_centers.Clear();
+		_selected = null;
+		_art = FieldArt;
+		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		MouseDefaultCursorShape = CursorShape.PointingHand;
 		MouseFilter = MouseFilterEnum.Stop;
 		var bounds = new Rect2();
@@ -42,21 +50,34 @@ public partial class LightMap : Control
 
 	public override void _GuiInput(InputEvent inputEvent)
 	{
+		if (inputEvent is InputEventMouseMotion motion && Activated != null)
+		{
+			Select(Hit(motion.Position));
+			return;
+		}
 		if (inputEvent is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mouse)
 			return;
+		var tapped = Hit(mouse.Position);
+		Select(tapped);
+		if (tapped != null)
+			Activated?.Invoke(tapped);
+		AcceptEvent();
+	}
+
+	private HexTileData Hit(Vector2 position)
+	{
 		float distance = _radius;
 		HexTileData tile = null;
 		foreach (var pair in _centers)
 		{
-			float d = pair.Value.DistanceTo(mouse.Position);
+			float d = pair.Value.DistanceTo(position);
 			if (d < distance)
 			{
 				distance = d;
 				tile = pair.Key;
 			}
 		}
-		Select(tile);
-		AcceptEvent();
+		return tile;
 	}
 
 	public void Step(Vector2 direction)
@@ -83,7 +104,8 @@ public partial class LightMap : Control
 
 	public override void _Draw()
 	{
-		var font = Bold;
+		if (_art == null)
+			return;
 		foreach (var (cell, point) in _centers)
 		{
 			Color tint = cell.LightLevel switch
@@ -95,25 +117,25 @@ public partial class LightMap : Control
 			if (cell.IsBlocked)
 				tint = new("dd9981");
 			bool selected = _selected == cell;
-			if (selected)
-				Hex(point, 1, Gold);
-			Hex(point, selected ? .8f : .91f, selected ? Ink : tint);
+			bool legal = Legal?.Invoke(cell) == true;
+			if (Legal != null && !cell.IsOccupied && !legal)
+				tint = tint.Lerp(Spruce, .67f);
+			if (selected || legal)
+				Hex(point, .97f, selected ? Gold : Paper);
+			Hex(point, selected || legal ? .85f : .91f, selected ? Ink : tint);
 			Color mark = selected ? Paper : Ink;
-			string plant = cell.Plant?.Definition.Type switch
+			if (cell.Plant is { } plant)
 			{
-				PlantType.Moss => "Mo",
-				PlantType.Mushroom => "Pi",
-				PlantType.Birch => "Bi",
-				PlantType.Flower => "Bl",
-				PlantType.Oak => "Ei",
-				_ => cell.IsBlocked ? "×" : ""
-			};
-			if (plant != "")
-			{
-				DrawString(font, point + new Vector2(-25, 7), plant, HorizontalAlignment.Center, 50, 19, mark);
-				if (cell.Plant is { IsMature: false })
+				float radius = _radius * (plant.IsMature ? .66f : .54f);
+				var center = plant.IsMature ? point : point + Vector2.Up * 3;
+				DrawTextureRectRegion(_art,
+					new Rect2(center - Vector2.One * radius, Vector2.One * radius * 2),
+					IconRegion(plant.Definition.Type));
+				if (!plant.IsMature)
 					DrawCircle(point + Vector2.Down * 15, 2.6f, mark);
 			}
+			else if (cell.IsBlocked)
+				DrawString(Bold, point + new Vector2(-25, 7), "×", HorizontalAlignment.Center, 50, 20, mark);
 			else
 			{
 				// The phase of the disc encodes shade even when colors are hard to distinguish.

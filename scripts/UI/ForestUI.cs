@@ -138,6 +138,22 @@ internal static class ForestUI
 		}, x, y, width, height);
 	}
 
+	// One botanical atlas for the small map markers and puzzle cards.
+	public static Texture2D FieldArt => GD.Load<Texture2D>("res://assets/images/Waldzeichen.png");
+
+	public static Rect2 IconRegion(PlantType plant)
+	{
+		int i = plant switch
+		{
+			PlantType.Oak => 0, PlantType.Birch => 1, PlantType.Flower => 2,
+			PlantType.Moss => 3, PlantType.Mushroom => 4, _ => 5 // Gold acorn
+		};
+		return new Rect2(i % 3 * 512, i / 3 * 512, 512, 512);
+	}
+
+	public static AtlasTexture Icon(PlantType type) =>
+		new() { Atlas = FieldArt, Region = IconRegion(type), FilterClip = true };
+
 	public static float GameScale(Vector2 size) => Mathf.Max(0.1f, Mathf.Min(size.X / 1500f, size.Y / 900f));
 
 	public static void Fit(Control sheet, Vector2 bounds, Vector2 design)
