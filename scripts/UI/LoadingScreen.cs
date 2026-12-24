@@ -210,6 +210,8 @@ public partial class LoadingScreen : Control
 		Window root = tree.Root;
 		phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Spielwelt in SceneTree einhängen und _Ready ausführen");
+		var game = gameRoot.GetNodeOrNull<GameManager>("GameManager");
+		game?.SetLoading(true);
 		root.AddChild(gameRoot);
 		tree.CurrentScene = gameRoot;
 		LoadProfiler.EndPhase(
@@ -257,6 +259,8 @@ public partial class LoadingScreen : Control
 			"Ladebildschirm ausblenden",
 			phaseStartedUsec);
 		fadeLayer.QueueFree();
+		if (GodotObject.IsInstanceValid(game))
+			game.SetLoading(false);
 		LoadProfiler.FinishSession("Ladevorgang abgeschlossen");
 	}
 

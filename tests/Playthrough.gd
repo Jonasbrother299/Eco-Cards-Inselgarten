@@ -65,6 +65,24 @@ func run():
 	var journal = hud.get_node("Journal")
 	check(AudioServer.is_bus_mute(music), "Musik bleibt auf der Insel aus")
 	check(save().Plan.Chapter == 1 and save().Hand.size() == 3, "Moosgrund starten")
+	# Force one frame to exceed Godot's physics catch-up limit. Play time is
+	# elapsed active time, independent of render speed and pause duration.
+	var started := Time.get_ticks_msec()
+	await key(KEY_ESCAPE)
+	var initial_time: float = save().Seconds
+	OS.delay_msec(400)
+	await key(KEY_ESCAPE)
+	var manager := current_scene.get_node("GameManager")
+	manager.notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	OS.delay_msec(300)
+	manager.notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)
+	OS.delay_msec(380)
+	await process_frame
+	await key(KEY_ESCAPE)
+	var active: float = save().Seconds - initial_time
+	check(active >= .36, "Spielzeit bei niedriger Bildrate")
+	check((Time.get_ticks_msec() - started) * .001 - active >= .66, "Pause und Zeit im Hintergrund abziehen")
+	await key(KEY_ESCAPE)
 	await key(KEY_P)
 	var photo = current_scene.get_node("PostcardCamera")
 	check(paused and photo.visible and not hud.is_visible_in_tree(), "Insel ohne HUD")

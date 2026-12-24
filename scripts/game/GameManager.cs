@@ -19,6 +19,9 @@ public partial class GameManager : Node
 	private bool _tutorialRun;
 	private bool _saveFailed;
 	private bool _rotateSave;
+	private bool _loading;
+	private bool _inBackground;
+	private ulong? _playingSince;
 	public List<AchievementDefinition> FinalAchievements { get; } = new();
 	public bool StatisticsFailed { get; private set; }
 
@@ -43,14 +46,49 @@ public partial class GameManager : Node
 
 	public override void _Notification(int what)
 	{
-		if (what == NotificationWMCloseRequest)
-			SaveRun();
+		switch ((long)what)
+		{
+			case NotificationWMCloseRequest:
+				SaveRun();
+				break;
+			case NotificationApplicationFocusIn:
+			case NotificationApplicationFocusOut:
+				_inBackground = what == NotificationApplicationFocusOut;
+				UpdatePlayTime();
+				break;
+			case NotificationPaused:
+			case NotificationUnpaused:
+				UpdatePlayTime();
+				break;
+		}
+	}
+
+	internal void SetLoading(bool visible)
+	{
+		_loading = visible;
+		UpdatePlayTime();
+	}
+
+	// Frame delta is capped by the physics catch-up limit. Instead, account
+	// for each active interval once, on a pause, save or completed turn.
+	private void UpdatePlayTime()
+	{
+		if (!IsInsideTree() || _turnManager?.State is not { IsGameOver: false } state)
+		{
+			_playingSince = null;
+			return;
+		}
+		ulong now = Time.GetTicksUsec();
+		if (_playingSince is ulong start)
+			state.PlayTimeSeconds += (now - start) / 1_000_000.0;
+		_playingSince = _loading || _inBackground || GetTree().Paused ? null : now;
 	}
 
 	internal void SaveRun()
 	{
 		if (_tutorialRun || _turnManager?.State == null || _turnManager.State.IsGameOver)
 			return;
+		UpdatePlayTime();
 		bool success = _turnManager.Capture().Write(_rotateSave);
 		if (success)
 			_rotateSave = true;
@@ -88,17 +126,6 @@ public partial class GameManager : Node
 	public override void _Ready()
 	{
 		CallDeferred(nameof(SetupGame));
-	}
-
-	public override void _Process(double delta)
-	{
-		if (_turnManager?.State == null ||
-			_turnManager.State.IsGameOver)
-		{
-			return;
-		}
-
-		_turnManager.State.PlayTimeSeconds += Math.Max(delta, 0.0);
 	}
 
 	private void SetupGame()
@@ -195,6 +222,7 @@ public partial class GameManager : Node
 		LoadProfiler.EndPhase(
 			"GameManager.SetupGame gesamt",
 			totalStartedUsec);
+		UpdatePlayTime();
 	}
 
 	public static void SkipTutorialOnNextStart()
@@ -843,6 +871,7 @@ public partial class GameManager : Node
 		CancelTools();
 		if (!_gameHub.ConfirmDay())
 			return;
+		UpdatePlayTime();
 		_turnManager.EndTurn();
 		SaveRun();
 		_cardHand?.SetCards(_turnManager.State.HandCards);
