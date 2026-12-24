@@ -27,6 +27,7 @@ public partial class WoodlandTests : Node
 			CheckSave();
 			CheckRecovery();
 			CheckLossAndContinue();
+			CheckColorTables();
 			CheckAwards();
 			CheckTrade();
 			CheckDailyGames(90);
@@ -203,6 +204,20 @@ public partial class WoodlandTests : Node
 			Check(removed && save.IsValid(GameConfig.LoadDefault()) && loaded.Turn.UndoPlacement() &&
 				loaded.Turn.UndoPlacement() && order.SequenceEqual(loaded.State.HandCards.Select(c => c.PlantType)),
 				$"Kartenfolge nach Schaufel und Laden ({first}, {second}, {last})");
+		}
+	}
+
+	private void CheckColorTables()
+	{
+		// Block compression can silently pad an odd-sized 33³ lookup table.
+		const string folder = "res://assets/LUTs/";
+		var files = DirAccess.GetFilesAt(folder).Where(name => name.EndsWith(".png")).ToArray();
+		Check(files.Length > 0, "Farbtabellen vorhanden");
+		foreach (string name in files)
+		{
+			using var cube = GD.Load<Texture3D>(folder + name);
+			Check(cube != null && cube.GetWidth() == 33 && cube.GetHeight() == 33 && cube.GetDepth() == 33,
+				$"Farbwürfel {name} ohne Größenänderung importieren");
 		}
 	}
 
