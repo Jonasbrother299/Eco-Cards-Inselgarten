@@ -91,6 +91,35 @@ internal static class ForestUI
 		return Add(parent, panel, x, y, w, h);
 	}
 
+	public static Control Sheet(Control parent, Vector2 design)
+	{
+		var shade = new ColorRect { Color = new("061f20e6"), MouseFilter = Control.MouseFilterEnum.Stop };
+		parent.AddChild(shade);
+		shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		var page = new Control { Name = "Page" };
+		parent.AddChild(page);
+		parent.Resized += () => Fit(page, parent.Size, design);
+		Fit(page, parent.Size, design);
+		return page;
+	}
+
+	public static TextureRect Cover(Control parent, Chapter id, float x, float y, float width, float height)
+	{
+		if (id != Chapter.Classic)
+			return Animal(parent, id, x, y, width, height);
+		return Add(parent, new TextureRect
+		{
+			Texture = new AtlasTexture
+			{
+				Atlas = GD.Load<Texture2D>("res://assets/images/Waldchronik.png"),
+				Region = new Rect2(924, 0, 545, 941)
+			},
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+			MouseFilter = Control.MouseFilterEnum.Ignore
+		}, x, y, width, height);
+	}
+
 	public static TextureRect Animal(Control parent, Chapter id, float x, float y, float width, float height)
 	{
 		float crop = Mathf.Min(1024, 504 * height / width);

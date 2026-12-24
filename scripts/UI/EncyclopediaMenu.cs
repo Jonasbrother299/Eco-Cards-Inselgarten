@@ -1,112 +1,45 @@
 using Godot;
 using System.Collections.Generic;
-using System.Reflection;
-using System.Text;
+using System.Linq;
+using static ForestUI;
 
+// Shared by the title screen and pause menu. Pull numbers from the same
+// resources the turn resolver uses, including after balancing changes.
 public partial class EncyclopediaMenu : Control
 {
-	private enum EntryFilter
-	{
-		Plants,
-		Events
-	}
+	[Signal] public delegate void ClosedEventHandler();
 
-	private const int LockedCardCount = 5;
-	private static readonly Color DefaultTitleColor = new Color(0.27f, 0.115f, 0.06f);
-	private static readonly Color DefaultCategoryColor = new Color(0.43f, 0.42f, 0.18f);
-	private static readonly Color SelectedTextColor = new Color(0.18f, 0.34f, 0.12f);
-
-	[Signal]
-	public delegate void ClosedEventHandler();
-
-	private Button _plantsButton;
-	private Button _eventsButton;
-	private Label _entryCountLabel;
-	private GridContainer _cardGrid;
-	private ScrollContainer _cardScroll;
-	private Button _entryCardTemplate;
-	private Button _lockedCardTemplate;
-	private RichTextLabel _detailsText;
-	private TextureRect _descriptionCard;
-	private Button _backButton;
-	private Button _firstCardButton;
-	private Button _selectedCardButton;
-	private MarginContainer _menuLayout;
-
-	private readonly List<PlantDefinition> _plants = new();
-	private readonly List<EventDefinition> _events = new();
-	private EntryFilter _activeFilter = EntryFilter.Plants;
+	private enum Section { Plants, Events, Animals, Rules }
+	private readonly List<Button> _tabs = new();
+	private readonly List<Button> _entries = new();
+	private Control _book;
+	private Control _detail;
+	private int _selected = -1;
+	private Button _close;
+	private Section _section;
 
 	public override void _Ready()
 	{
-		_plantsButton = GetNode<Button>("%PlantsButton");
-		_eventsButton = GetNode<Button>("%EventsButton");
-		_entryCountLabel = GetNode<Label>("%EntryCountLabel");
-		_cardGrid = GetNode<GridContainer>("%CardGrid");
-		_cardScroll = GetNode<ScrollContainer>("%CardScroll");
-		_cardScroll.Resized += UpdateCardColumns;
-		_entryCardTemplate = GetNode<Button>("%EntryCardTemplate");
-		_lockedCardTemplate = GetNode<Button>("%LockedCardTemplate");
-		_detailsText = GetNode<RichTextLabel>("%DetailsText");
-		_descriptionCard = GetNode<TextureRect>("%DescriptionCard");
-		_backButton = GetNode<Button>("%BackButton");
-		_menuLayout = GetNode<MarginContainer>("CenterContainer");
-		Resized += UpdateMenuLayout;
-
-		_plantsButton.Pressed += ShowPlants;
-		_eventsButton.Pressed += ShowEvents;
-		_backButton.Pressed += Close;
-
-		LoadEntries();
-		RefreshCards();
-		UpdateMenuLayout();
-	}
-
-	public override void _ExitTree()
-	{
-		Resized -= UpdateMenuLayout;
-		_cardScroll.Resized -= UpdateCardColumns;
-	}
-
-	private void UpdateCardColumns()
-	{
-		if (_cardScroll.Size.X <= 0.0f)
-			return;
-
-		float availableWidth = _cardScroll.Size.X
-			- _cardScroll.GetVScrollBar().GetCombinedMinimumSize().X - 16.0f;
-		int separation = _cardGrid.GetThemeConstant("h_separation");
-		float cardWidth = _entryCardTemplate.CustomMinimumSize.X;
-		_cardGrid.Columns = Mathf.Max(1,
-			Mathf.FloorToInt((availableWidth + separation) / (cardWidth + separation)));
-	}
-
-	private void UpdateMenuLayout()
-	{
-		if (Size.X <= 0.0f || Size.Y <= 0.0f)
-			return;
-
-		float scale = Mathf.Min(Size.X / 1920.0f, Size.Y / 1080.0f);
-		_menuLayout.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
-		_menuLayout.Size = Size / scale;
-		_menuLayout.Scale = Vector2.One * scale;
-	}
-
-	public override void _UnhandledInput(InputEvent inputEvent)
-	{
-		if (!Visible || !inputEvent.IsActionPressed("ui_cancel"))
-			return;
-
-		Close();
-		GetViewport().SetInputAsHandled();
+		var sheet = Sheet(this, new(1440, 880));
+		_book = Panel(sheet, 28, 27, 1384, 826, Ink, 26, 2);
+		Text(_book, "Waldlexikon", 47, 29, 465, 80, 57, Paper).AddThemeFontOverride("font", Display);
+		string[] titles = { "Pflanzen", "Wetter", "Tiere", "Regeln" };
+		for (int i = 0; i < titles.Length; i++)
+		{
+			var section = (Section)i;
+			_tabs.Add(Action(_book, section + "Button", titles[i], 526 + 207 * i, 42,
+				185, 62, 24, () => Browse(section)));
+		}
+		Text(_book, "Links/rechts   Kategorie      Auf/ab   Eintrag      Esc   Schließen",
+			49, 737, 917, 52, 22, Fog);
+		_close = Action(_book, "BackButton", "Zurück", 1087, 726, 250, 67, 25, Close);
+		Hide();
 	}
 
 	public void Open()
 	{
 		Show();
-		UpdateMenuLayout();
-		ResetDetailView();
-		(_firstCardButton ?? _plantsButton).GrabFocus();
+		Browse(_section);
 	}
 
 	public void Close()
@@ -115,450 +48,188 @@ public partial class EncyclopediaMenu : Control
 		EmitSignal(SignalName.Closed);
 	}
 
-	private void LoadEntries()
+	public override void _Input(InputEvent inputEvent)
 	{
-		_plants.Clear();
-		_plants.AddRange(PlantDatabase.GetAll());
-		_plants.Sort((left, right) => left.Type.CompareTo(right.Type));
-
-		_events.Clear();
-		_events.AddRange(EventDatabase.GetAll());
-		_events.Sort((left, right) => left.Type.CompareTo(right.Type));
-	}
-
-	private void ShowPlants()
-	{
-		SetFilter(EntryFilter.Plants);
-	}
-
-	private void ShowEvents()
-	{
-		SetFilter(EntryFilter.Events);
-	}
-
-	private void SetFilter(EntryFilter filter)
-	{
-		_activeFilter = filter;
-		RefreshCards();
-	}
-
-	private void RefreshCards()
-	{
-		_plantsButton.ButtonPressed = _activeFilter == EntryFilter.Plants;
-		_eventsButton.ButtonPressed = _activeFilter == EntryFilter.Events;
-
-		foreach (Node child in _cardGrid.GetChildren())
+		if (!IsVisibleInTree() || inputEvent is not InputEventKey { Pressed: true, Echo: false } key)
+			return;
+		if (key.Keycode == Key.Escape)
+			Close();
+		else if (key.Keycode is Key.Left or Key.Right)
 		{
-			_cardGrid.RemoveChild(child);
-			child.QueueFree();
+			int jump = key.Keycode == Key.Right ? 1 : -1;
+			Browse((Section)(((int)_section + jump + _tabs.Count) % _tabs.Count));
 		}
-
-		_firstCardButton = null;
-		_selectedCardButton = null;
-
-		if (_activeFilter == EntryFilter.Plants)
+		else if (key.Keycode is Key.Down or Key.Up && _entries.Count > 0)
 		{
-			foreach (PlantDefinition plant in _plants)
-				AddPlantCard(plant);
-
-			AddLockedCards();
+			int jump = key.Keycode == Key.Down ? 1 : -1;
+			_entries[(_selected + jump + _entries.Count) % _entries.Count].GrabFocus();
 		}
 		else
+			return;
+		GetViewport().SetInputAsHandled();
+	}
+
+	private void Browse(Section section)
+	{
+		_section = section;
+		_selected = -1;
+		foreach (var entry in _entries)
 		{
-			foreach (EventDefinition gameEvent in _events)
-				AddEventCard(gameEvent);
+			_book.RemoveChild(entry);
+			entry.QueueFree();
 		}
-
-		UpdateEntryCount();
-		ResetDetailView();
-		UpdateCardColumns();
-	}
-
-	private void AddPlantCard(PlantDefinition plant)
-	{
-		Button card = CreateEntryCard(
-			plant.DisplayName,
-			"PFLANZE",
-			plant.CardImage,
-			plant.Type == PlantType.Oak ? "♣" : "PFLANZE");
-		if (plant.CardImage != null)
+		_entries.Clear();
+		for (int i = 0; i < _tabs.Count; i++)
+			Style(_tabs[i], 24, i == (int)section);
+		switch (section)
 		{
-			StyleBoxEmpty emptyStyle = new();
-			foreach (string state in new[] { "normal", "hover" })
-				card.AddThemeStyleboxOverride(state, emptyStyle);
-			card.GetNode<Control>("CardContent").SetAnchorsAndOffsetsPreset(
-				LayoutPreset.FullRect);
-			card.GetNode<Label>("CardContent/Category").Hide();
-			card.GetNode<Label>("CardContent/Title").Hide();
-			PanelContainer artFrame = card.GetNode<PanelContainer>("CardContent/ArtFrame");
-			artFrame.CustomMinimumSize = new Vector2(0.0f, card.CustomMinimumSize.Y);
-			artFrame.SizeFlagsVertical = SizeFlags.ExpandFill;
-			artFrame.AddThemeStyleboxOverride("panel", emptyStyle);
-			card.GetNode<TextureRect>("CardContent/ArtFrame/CardImage").TextureFilter =
-				TextureFilterEnum.Linear;
+			case Section.Plants:
+				foreach (var plant in PlantDatabase.GetAll().OrderBy(p => p.Type))
+					Entry(plant.DisplayName, () => Plant(plant));
+				break;
+			case Section.Events:
+				foreach (var weather in EventDatabase.GetAll().OrderBy(e => e.Type))
+					Entry(weather.DisplayName, () => Weather(weather));
+				break;
+			case Section.Animals:
+				foreach (var habitat in Habitat.Chapters)
+					Entry(habitat.Animal, () => AnimalPage(habitat));
+				break;
+			case Section.Rules:
+				foreach (var title in new[] { "Die erste Partie", "Tageswechsel", "Waldchronik", "Bedienung", "Spielstand" })
+					Entry(title, () => Rules(title));
+				break;
 		}
-		card.TooltipText = $"Details zu {plant.DisplayName} anzeigen";
-		card.Pressed += () => SelectCard(card, plant);
+		(_entries.FirstOrDefault() ?? _close).GrabFocus();
 	}
 
-	private void AddEventCard(EventDefinition gameEvent)
+	private void Entry(string name, System.Action show)
 	{
-		Button card = CreateEntryCard(
-			gameEvent.DisplayName,
-			"EREIGNIS",
-			GetEventIcon(gameEvent.Type),
-			"!");
-		ConfigureEventCard(card);
-		card.TooltipText = $"Details zu {gameEvent.DisplayName} anzeigen";
-		card.Pressed += () => SelectCard(card, gameEvent);
-	}
-
-	private static Texture2D GetEventIcon(GameEventType eventType)
-	{
-		string iconPath = eventType switch
+		int i = _entries.Count;
+		void Select()
 		{
-			GameEventType.Rain => "res://assets/wetter_Icons/Regen-Original.svg",
-			GameEventType.HeavyRain => "res://assets/wetter_Icons/Unwetter2-Vektor.svg",
-			GameEventType.Drought => "res://assets/wetter_Icons/Dürre-Vektor.svg",
-			GameEventType.HeatDay => "res://assets/wetter_Icons/Hitzetag-Vektor.svg",
-			GameEventType.Wind => "res://assets/wetter_Icons/Wind-Vektor.svg",
-			GameEventType.Pests => "res://assets/wetter_Icons/Schädlinge-Vektor.svg",
-			_ => "res://assets/wetter_Icons/Sonne 1.svg"
-		};
-
-		return GD.Load<Texture2D>(iconPath);
-	}
-
-	private static Texture2D GetEventDescriptionCard(GameEventType eventType)
-	{
-		string cardPath = eventType switch
-		{
-			GameEventType.Rain => "res://assets/wetter_Icons/Regen-Beschreibung.svg",
-			GameEventType.HeavyRain => "res://assets/wetter_Icons/Unwetter-Beschreibung.svg",
-			GameEventType.Drought => "res://assets/wetter_Icons/Dürre-Beschreibung.svg",
-			GameEventType.HeatDay => "res://assets/wetter_Icons/Hitzetag-Beschreibung.svg",
-			GameEventType.Wind => "res://assets/wetter_Icons/Wind-Beschreibung.svg",
-			GameEventType.Pests => "res://assets/wetter_Icons/Schädlinge-Beschreibung.svg",
-			_ => null
-		};
-
-		return cardPath == null ? null : GD.Load<Texture2D>(cardPath);
-	}
-
-	private static void ConfigureEventCard(Button card)
-	{
-		StyleBoxEmpty emptyStyle = new StyleBoxEmpty();
-		card.CustomMinimumSize = new Vector2(216.0f, 216.0f);
-		card.AddThemeStyleboxOverride("normal", emptyStyle);
-		card.AddThemeStyleboxOverride("hover", emptyStyle);
-		card.AddThemeStyleboxOverride("pressed", emptyStyle);
-		card.AddThemeStyleboxOverride("hover_pressed", emptyStyle);
-
-		VBoxContainer content = card.GetNode<VBoxContainer>("CardContent");
-		content.OffsetLeft = 8.0f;
-		content.OffsetTop = 8.0f;
-		content.OffsetRight = -8.0f;
-		content.OffsetBottom = -8.0f;
-		content.AddThemeConstantOverride("separation", 8);
-		card.GetNode<Label>("CardContent/Category").Visible = false;
-		PanelContainer artFrame = card.GetNode<PanelContainer>("CardContent/ArtFrame");
-		artFrame.CustomMinimumSize = new Vector2(0.0f, 160.0f);
-		artFrame.AddThemeStyleboxOverride("panel", emptyStyle);
-		card.GetNode<TextureRect>("CardContent/ArtFrame/CardImage").TextureFilter =
-			CanvasItem.TextureFilterEnum.Linear;
-	}
-
-	private Button CreateEntryCard(
-		string title,
-		string category,
-		Texture2D image,
-		string imageFallback)
-	{
-		Button card = (Button)_entryCardTemplate.Duplicate();
-		card.Visible = true;
-		card.GetNode<Label>("CardContent/Category").Text = category;
-		card.GetNode<Label>("CardContent/Title").Text = title;
-
-		TextureRect cardImage = card.GetNode<TextureRect>(
-			"CardContent/ArtFrame/CardImage");
-		Label fallback = card.GetNode<Label>(
-			"CardContent/ArtFrame/ImageFallback");
-		cardImage.Texture = image;
-		cardImage.Visible = image != null;
-		fallback.Text = imageFallback;
-		fallback.Visible = image == null;
-
-		_cardGrid.AddChild(card);
-		_firstCardButton ??= card;
-		return card;
-	}
-
-	private void AddLockedCards()
-	{
-		for (int index = 0; index < LockedCardCount; index++)
-		{
-			Button card = (Button)_lockedCardTemplate.Duplicate();
-			card.Visible = true;
-			card.TooltipText = "Dieser Eintrag wurde noch nicht entdeckt.";
-			_cardGrid.AddChild(card);
+			if (_selected == i)
+				return;
+			if (_selected >= 0)
+				Style(_entries[_selected], 26);
+			_selected = i;
+			Style(_entries[i], 26, true);
+			_detail?.QueueFree();
+			_detail = Panel(_book, 399, 147, 939, 538, Spruce, 20, 1);
+			show();
 		}
+		Button button = Action(_book, $"Entry{i}", name, 47, 147 + i * 92, 317, 76, 26, Select);
+		button.FocusEntered += Select;
+		_entries.Add(button);
 	}
 
-	private void SelectCard(Button card, PlantDefinition plant)
+	private void Describe(string name, string subtitle, string facts, string tip, Texture2D image = null,
+		Chapter cover = Chapter.Classic)
 	{
-		MarkCardSelected(card);
-		ShowPlant(plant);
+		if (image == null)
+			Cover(_detail, cover, 19, 19, 304, 500);
+		else
+			Add(_detail, new TextureRect
+			{
+				Texture = image, MouseFilter = MouseFilterEnum.Ignore,
+				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+				StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+			}, 19, 19, 304, 500);
+		Text(_detail, name, 361, 25, 551, 67, 41, Gold, true);
+		Text(_detail, subtitle, 361, 98, 551, 53, 23, Mint, true, true);
+		Text(_detail, facts, 361, 160, 543, 193, 23, Paper, wrap: true).VerticalAlignment = VerticalAlignment.Top;
+		Add(_detail, new ColorRect { Color = new("7c9f82"), MouseFilter = MouseFilterEnum.Ignore },
+			361, 364, 532, 2);
+		Text(_detail, tip, 361, 380, 542, 132, 22, Fog, wrap: true);
 	}
 
-	private void SelectCard(Button card, EventDefinition gameEvent)
+	private void Plant(PlantDefinition plant)
 	{
-		MarkCardSelected(card);
-		ShowEvent(gameEvent);
-	}
-
-	private void MarkCardSelected(Button card)
-	{
-		if (_selectedCardButton != null)
-		{
-			_selectedCardButton.ButtonPressed = false;
-			SetCardSelectedState(_selectedCardButton, false);
-		}
-
-		_selectedCardButton = card;
-		_selectedCardButton.ButtonPressed = true;
-		SetCardSelectedState(_selectedCardButton, true);
-	}
-
-	private static void SetCardSelectedState(Button card, bool selected)
-	{
-		Label title = card.GetNode<Label>("CardContent/Title");
-		Label category = card.GetNode<Label>("CardContent/Category");
-		card.GetNode<Control>("SelectionDecor").Visible = selected && category.Visible;
-		title.AddThemeColorOverride(
-			"font_color",
-			selected ? SelectedTextColor : DefaultTitleColor);
-		category.AddThemeColorOverride(
-			"font_color",
-			selected ? SelectedTextColor : DefaultCategoryColor);
-	}
-
-	private void UpdateEntryCount()
-	{
-		_entryCountLabel.Text = _activeFilter == EntryFilter.Plants
-			? $"{_plants.Count} Pflanzen · {LockedCardCount} noch nicht entdeckt"
-			: $"{_events.Count} Ereignisse";
-	}
-
-	private void ResetDetailView()
-	{
-		if (_selectedCardButton != null)
-		{
-			_selectedCardButton.ButtonPressed = false;
-			SetCardSelectedState(_selectedCardButton, false);
-		}
-
-		_selectedCardButton = null;
-		_descriptionCard.Visible = false;
-		_descriptionCard.Texture = null;
-		_detailsText.Visible = true;
-		_detailsText.Text =
-			"[font_size=26][color=#75432d][b]Noch keine Karte ausgewählt[/b]" +
-			"[/color][/font_size]\n\n" +
-			"Wähle links eine bekannte Karte, um Werte, Wirkung und " +
-			"Beschreibung anzuzeigen.";
-	}
-
-	private void ShowPlant(PlantDefinition plant)
-	{
-		_detailsText.ScrollToLine(0);
-		_descriptionCard.Visible = false;
-		_descriptionCard.Texture = null;
-		_detailsText.Visible = true;
-
-		StringBuilder text = new StringBuilder();
-		text.AppendLine(FormatTitle(plant.DisplayName));
-		text.AppendLine();
-
 		if (plant.Type == PlantType.Oak)
 		{
-			GameConfig config = GameConfig.LoadDefault();
-			text.AppendLine(FormatSection("★", "Spielziel"));
-			text.AppendLine("Baue ein stabiles Ökosystem auf und sichere den Wasservorrat.");
-			text.AppendLine(FormatValue("Sieg", $"Erreiche {config.WinWaterLimit} Wasser"));
-			text.AppendLine(FormatValue("Niederlage", $"Bei {config.LoseWaterLimit} Wasser"));
-			text.AppendLine();
-			text.AppendLine(FormatSection("♣", "Haupteiche"));
-			text.AppendLine("Steht zu Spielbeginn auf dem Feld, verbraucht und produziert " +
-				"kein Wasser und erzeugt sofort Schatten.");
-		}
-		else
-		{
-			text.AppendLine(FormatSection("●", "Wasser je Runde"));
-			text.AppendLine(FormatValue("Verbrauch", plant.WaterConsumption.ToString()));
-			text.AppendLine(FormatValue("Produktion ausgewachsen", plant.WaterProduction.ToString()));
-			text.AppendLine(FormatValue("Bilanz ausgewachsen",
-				FormatSignedNumber(plant.WaterProduction - plant.WaterConsumption)));
-			text.AppendLine();
-			text.AppendLine(FormatSection("◆", "Entwicklung"));
-			text.AppendLine(FormatValue("Ausgewachsen nach",
-				$"{plant.GrowthRounds} Runden") + " · " +
-				FormatValue("Stufen", plant.GrowthStageCount.ToString()));
-			text.AppendLine(FormatValue("Ausbreitung",
-				FormatChance(plant.SpreadChanceDenominator)));
-			if (plant.EventDeathResistancePerGrowthStage > 0)
-			{
-				text.AppendLine(FormatValue("Ereigniswiderstand je Stufe",
-					$"+{plant.EventDeathResistancePerGrowthStage}"));
-			}
-		}
-
-		text.AppendLine();
-		text.AppendLine(FormatSection("▸", "Standort"));
-		text.AppendLine(FormatLightLevels(plant));
-		text.AppendLine();
-		text.AppendLine(FormatSection("✦", "Wirkung"));
-		text.AppendLine(FormatPlantEffect(plant));
-
-		if (!string.IsNullOrWhiteSpace(plant.Description))
-		{
-			text.AppendLine();
-			text.AppendLine(FormatSection("▤", "Beschreibung"));
-			text.AppendLine(plant.Description);
-		}
-
-		_detailsText.Text = text.ToString();
-	}
-
-	private void ShowEvent(EventDefinition gameEvent)
-	{
-		_detailsText.ScrollToLine(0);
-		Texture2D descriptionTexture = GetEventDescriptionCard(gameEvent.Type);
-		_descriptionCard.Texture = descriptionTexture;
-		_descriptionCard.Visible = descriptionTexture != null;
-		_detailsText.Visible = descriptionTexture == null;
-
-		if (descriptionTexture != null)
+			var rules = GameConfig.LoadDefault();
+			Describe("Die alte Eiche", "Mittelpunkt der Insel",
+				$"Im klassischen Spiel startest du mit {rules.StartingWater} Wasser. Bei {rules.WinWaterLimit} gewinnst du. Fällt der Vorrat auf {rules.LoseWaterLimit}, verdorrt die Eiche. Die Waldchronik hat eigene Ziele.",
+				"Die Eiche braucht selbst kein Wasser. Ihr Schatten schafft von Anfang an Platz für Moos und Pilze.");
 			return;
-
-		StringBuilder text = new StringBuilder();
-		text.AppendLine(FormatTitle(gameEvent.DisplayName));
-		text.AppendLine("[color=#77752f]WETTEREREIGNIS[/color]");
-		text.AppendLine();
-		text.AppendLine(FormatValue(
-			"Dauer",
-			gameEvent.DurationRounds == 1
-				? "1 Runde"
-				: $"{gameEvent.DurationRounds} Runden"));
-		text.AppendLine(FormatValue(
-			"Wasser pro Runde",
-			FormatSignedNumber(gameEvent.WaterModifierPerRound)));
-
-		if (gameEvent.SeedlingDeathChanceDenominator > 0)
-		{
-			string condition = gameEvent.SeedlingDeathRequiresSun
-				? " auf Sonnenfeldern"
-				: "";
-			text.AppendLine(FormatValue(
-				$"Setzlinge{condition}",
-				FormatChance(gameEvent.SeedlingDeathChanceDenominator)));
 		}
 
-		if (gameEvent.MatureDeathChanceDenominator > 0)
+		string light = string.Join(" oder ", plant.AllowedLightLevels.Select(level => level switch
 		{
-			string condition = gameEvent.MatureDeathRequiresMonoculture
-				? " in Monokultur"
-				: "";
-			text.AppendLine(FormatValue(
-				$"Ausgewachsene Pflanzen{condition}",
-				FormatChance(gameEvent.MatureDeathChanceDenominator)));
-		}
-
-		if (!string.IsNullOrWhiteSpace(gameEvent.Description))
+			LightLevel.Sun => "Sonne",
+			LightLevel.PartialShade => "Halbschatten",
+			_ => "Schatten"
+		}));
+		string extra = plant.EventDeathResistancePerGrowthStage > 0
+			? $"\nWiderstand je Stufe    +{plant.EventDeathResistancePerGrowthStage}" : "";
+		string effect = plant.Type switch
 		{
-			text.AppendLine();
-			text.AppendLine("[color=#77752f][b]Wirkung[/b][/color]");
-			text.AppendLine(gameEvent.Description);
-		}
-
-		_detailsText.Text = text.ToString();
-	}
-
-	private static string FormatTitle(string title)
-	{
-		return $"[font_size=30][color=#75432d][b]{title}[/b][/color][/font_size]";
-	}
-
-	private static string FormatValue(string label, string value)
-	{
-		return $"[color=#754d32]{label}:[/color]  {value}";
-	}
-
-	private static string FormatSection(string icon, string title)
-	{
-		return $"[font_size=22][color=#77752f][b]{icon}  {title}[/b][/color][/font_size]";
-	}
-
-	private static string FormatSignedNumber(int value)
-	{
-		if (value > 0)
-			return $"+{value}";
-
-		return value.ToString();
-	}
-
-	private static string FormatChance(int denominator)
-	{
-		if (denominator <= 0)
-			return "Keine";
-
-		int percent = Mathf.RoundToInt(100.0f / denominator);
-		return $"1 zu {denominator} ({percent} %)";
-	}
-
-	private static string FormatLightLevels(PlantDefinition plant)
-	{
-		List<string> lightLevels = new();
-
-		foreach (LightLevel lightLevel in plant.AllowedLightLevels)
-		{
-			string name = lightLevel switch
-			{
-				LightLevel.Sun => "Sonne",
-				LightLevel.PartialShade => "Schatten",
-				LightLevel.Shade => "Schatten",
-				_ => lightLevel.ToString()
-			};
-
-			if (!lightLevels.Contains(name))
-				lightLevels.Add(name);
-		}
-
-		return string.Join(", ", lightLevels);
-	}
-
-	private static string FormatPlantEffect(PlantDefinition plant)
-	{
-		return plant.EffectType switch
-		{
-			PlantEffectType.TreeShade => plant.ShadeRequiresMaturity
-				? "Erzeugt Schatten, sobald die Pflanze ausgewachsen ist."
-				: "Erzeugt sofort Schatten.",
-			PlantEffectType.AdjacentPlantsProducePlusOne =>
-				$"Benachbarte Pflanzen außer Eichen und Birken produzieren " +
-				$"+{GetAdjacentWaterProductionBonus(plant)} Wasser.",
-			PlantEffectType.SpreadChancePlusOneForNeighbors =>
-				"Benachbarte Pflanzen außer Blumen verbreiten sich leichter.",
-			_ => "Kein zusätzlicher Effekt."
+			PlantType.Moss => "Moos gewinnt mehr Wasser, als es verbraucht. Ein reifer Pilz daneben erhöht den Ertrag zusätzlich.",
+			PlantType.Birch => "Reife Birken spenden Schatten. Ihre Samen überspringen ein Feld und brauchen Abstand zu anderen Bäumen.",
+			PlantType.Mushroom => $"Ein reifer Pilz erhöht den Ertrag reifer Nachbarn um {plant.AdjacentWaterProductionBonus} Wasser. Bäume sind ausgenommen. Der Bonus gilt nur einmal pro Pflanze.",
+			_ => "Eine reife Blume macht die Ausbreitung ihrer Nachbarn wahrscheinlicher. Andere Blumen profitieren davon nicht."
 		};
+		Describe(plant.DisplayName, light,
+			$"Reife nach    {plant.GrowthRounds} Tagen\nVerbrauch pro Tag    −{plant.WaterConsumption} Wasser\nErtrag ab Reife    +{plant.WaterProduction} Wasser\n" +
+			$"Bilanz ab Reife    {plant.WaterProduction - plant.WaterConsumption:+0;−0;±0} Wasser\nAusbreitung    {Chance(plant.SpreadChanceDenominator)}{extra}",
+			effect, plant.CardImage);
 	}
 
-	private static int GetAdjacentWaterProductionBonus(PlantDefinition plant)
-	{
-		FieldInfo bonusField = typeof(PlantDefinition).GetField(
-			"AdjacentWaterProductionBonus");
-		if (bonusField?.GetValue(plant) is int bonus)
-			return bonus;
+	private static string Chance(int n) => n > 0 ? $"1 zu {n}" : "Keine";
 
-		return 1;
+	private void Weather(EventDefinition weather)
+	{
+		string icon = weather.Type switch
+		{
+			GameEventType.Rain => "Regen-Original",
+			GameEventType.HeavyRain => "Unwetter2-Vektor",
+			GameEventType.Drought => "Dürre-Vektor",
+			GameEventType.HeatDay => "Hitzetag-Vektor",
+			GameEventType.Wind => "Wind-Vektor",
+			_ => "Schädlinge-Vektor"
+		};
+		string length = weather.DurationRounds == 1 ? "1 Tag" : $"{weather.DurationRounds} Tage";
+		string tip = weather.Type switch
+		{
+			GameEventType.Rain => "Jetzt ist ein guter Zeitpunkt für eine durstige Jungpflanze. Prüfe, wie viel Wasser dir nach dem Regen bleibt.",
+			GameEventType.Drought or GameEventType.HeatDay => "Halte Karten zurück, wenn das Wasser knapp ist. Mit Tab siehst du die Rechnung für morgen.",
+			GameEventType.Wind => "Lass passende Nachbarfelder frei. Neue Pflanzen aus Samen kosten dich keine Handkarte.",
+			_ => $"Grundrisiko für Jungpflanzen    {Chance(weather.SeedlingDeathChanceDenominator)}\nFür gefährdete reife Pflanzen    {Chance(weather.MatureDeathChanceDenominator)}\nDie alte Eiche bleibt verschont."
+		};
+		Describe(weather.DisplayName, $"{length}   ·   {weather.WaterModifierPerRound:+0;−0;±0} Wasser pro Tag",
+			weather.Description, tip, GD.Load<Texture2D>($"res://assets/wetter_Icons/{icon}.svg"));
+	}
+
+	private void AnimalPage(Habitat habitat)
+	{
+		int best = ForestRecords.Best(new(habitat.Id));
+		string record = best > 0 ? $"Dein Rekord im Kapitel liegt bei {best} Tagen." :
+			"Beide Ziele müssen am Ende eines Tages erfüllt sein.";
+		Describe(habitat.Animal, $"{habitat.Title}   ·   Ziel {habitat.TargetWater} Wasser",
+			$"{habitat.Story}\n\n{habitat.Goal}. Nur ausgewachsene Pflanzen zählen.",
+			$"{habitat.Tip} {record}", cover: habitat.Id);
+	}
+
+	private void Rules(string name)
+	{
+		var (heading, text, tip) = name switch
+		{
+			"Die erste Partie" => ("Den Vorrat der Eiche füllen",
+				"Pflanze Moos im Halbschatten der Eiche. Setze einen Pilz auf ein Nachbarfeld. Warte, bis beide reif sind. Zusammen liefern sie mehr Wasser.",
+				"Du musst keine Karte spielen. Ab dem zweiten Tag kannst du deine übrige Hand abwerfen. Neue Karten kommen am nächsten Morgen."),
+			"Tageswechsel" => ("Wasser vor Wachstum",
+				"Zuerst werden Ertrag, Verbrauch und Wetter verrechnet. Dann breiten sich reife Pflanzen aus, Jungpflanzen wachsen und Ereignisse wirken auf den Wald.",
+				"Erst am Tagesende zählt der Lebensraum. Ist ein Tier eingezogen, bleibt es auch dann, wenn später Pflanzen absterben."),
+			"Waldchronik" => ("Zwei Ziele pro Kapitel",
+				"Schaffe einen Lebensraum und fülle den Vorrat. Goldene Sterne markieren passende Nachbarn. Mit V besuchst du dein Tier. Im Tagebuch wartet einmal pro Partie Morgentau.",
+				"Beim Tageswald bestimmen das UTC-Datum und deine Züge die Zufallsfolge. Du kannst dieselbe Aufgabe mehrfach versuchen."),
+			"Bedienung" => ("Per Maus oder Tastatur",
+				"Eine Karte ziehen oder nacheinander Karte und Feld anklicken. Mit 1–3, Pfeiltasten und Enter spielst du per Tastatur. Esc oder Rechtsklick bricht ab. Strg+Z holt die letzte Karte zurück.",
+				"Tab öffnet das Tagebuch. Leertaste beendet den Tag oder überspringt die Nacht. Ziehe mit der rechten Maustaste zum Drehen. Pos1 zeigt die Insel."),
+			_ => ("Automatisch sichern",
+				"Nach einem Zug speichert das Spiel deine laufende Partie. Im Hauptmenü setzt du sie fort. Beginnst du ein neues Spiel, kannst du den bisherigen Stand ersetzen.",
+				"Das Tutorial ist eine eigene Übung. Deine Partie bleibt dabei gespeichert. Erfolge und Bestzeiten bleiben beim Neustart erhalten.")
+		};
+		Describe(name, heading, text, tip);
 	}
 }

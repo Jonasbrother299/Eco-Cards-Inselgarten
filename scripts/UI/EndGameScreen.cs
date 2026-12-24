@@ -70,20 +70,7 @@ public partial class EndGameScreen : Control
 		var habitat = plan.Habitat;
 		bool won = state.HasWon;
 		Color accent = won ? Mint : Danger;
-		if (habitat != null)
-			Animal(_result, plan.Chapter, 18, 18, 395, 678);
-		else
-			Add(_result, new TextureRect
-			{
-				Texture = new AtlasTexture
-				{
-					Atlas = GD.Load<Texture2D>("res://assets/images/Waldchronik.png"),
-					Region = new Rect2(924, 0, 545, 941)
-				},
-				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-				StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-				MouseFilter = MouseFilterEnum.Ignore
-			}, 18, 18, 395, 678);
+		Cover(_result, plan.Chapter, 18, 18, 395, 678);
 
 		string mode = _game.IsPractice ? "Übung" : plan.Title;
 		string outcome = state.IsContinuingAfterVictory ? "Nach dem Sieg" : won ? "Sieg" : "Niederlage";
