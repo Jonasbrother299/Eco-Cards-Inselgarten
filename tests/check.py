@@ -15,7 +15,7 @@ def run(*arguments):
             env=dict(os.environ, XDG_DATA_HOME=home, ECO_TEST_HOME=home),
         )
         lines = result.stdout.splitlines()
-        errors = [line for line in lines if "ERROR:" in line or "Exception:" in line]
+        errors = [line for line in lines if "ERROR:" in line or "Exception:" in line or "instances leaked at exit" in line]
         if result.returncode or errors or not any(line.startswith("PASS ") for line in lines):
             print("\n".join(errors + lines[-35:]))
             raise SystemExit(result.returncode or 1)

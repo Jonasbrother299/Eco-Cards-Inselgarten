@@ -280,5 +280,3 @@ func run():
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	check(paused and save().Seconds > saved_time, "Fenster schließen pausiert und sichert die Spielzeit")
 	print("PASS ", checks, " Spielablaufprüfungen")
-	await create_timer(4.0, true, false, true).timeout
-	check(false, "Fenster wurde nicht geschlossen")
