@@ -33,6 +33,12 @@ public partial class TurnManager
 
 	public bool CanUseDew => Plan.Habitat != null && !DewUsed && State is { IsGameOver: false };
 	public bool CanGrow => CanUseDew && HasSeedlings();
+	// Also used for the last day's recap. Use the supply *before* settlement
+	// because the final water level has already been clamped to the loss limit.
+	internal int DewWaterAt(int supply) => Plan.Habitat == null || DewUsed
+		? 0 : Math.Clamp(Config.WinWaterLimit - supply, 0, 5);
+	internal int MissingWater(int supply, int netChange) =>
+		Math.Max(0, Config.LoseWaterLimit + 1 - supply - netChange);
 	public int HabitatCount => Plan.Habitat?.Count(_boardManager.BoardData) ?? 0;
 	public event Action HabitatCompleted;
 
@@ -55,9 +61,10 @@ public partial class TurnManager
 		switch (gift)
 		{
 			case DewGift.Water:
-				if (State.Water >= Config.WinWaterLimit)
+				int gain = DewWaterAt(State.Water);
+				if (gain == 0)
 					return false;
-				State.Water = Math.Min(Config.WinWaterLimit, State.Water + 5);
+				State.Water += gain;
 				break;
 			case DewGift.Growth:
 				if (!HasSeedlings())

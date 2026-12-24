@@ -131,8 +131,9 @@ public partial class ForestJournal : ColorRect
 			Text(paper, "Ein Tropfen Morgentau", 47, 521, 525, 46, 26, Gold, true);
 			Text(paper, "Wähle einmal pro Partie Wasser oder einen zusätzlichen Wachstumstag für alle Jungpflanzen außer der Eiche.",
 				47, 570, 600, 79, 20, Paper, wrap: true);
-			Action(paper, "WaterGift", "+5 Wasser", 679, 547, 215, 72, 23,
-				() => Give(DewGift.Water)).Disabled = state.Water >= turn.Config.WinWaterLimit;
+			int gain = turn.DewWaterAt(state.Water);
+			Action(paper, "WaterGift", gain > 0 ? $"+{gain} Wasser" : "Vorrat voll", 679, 547, 215, 72, 23,
+				() => Give(DewGift.Water)).Disabled = gain == 0;
 			Action(paper, "GrowthGift", "Wachstum +1", 921, 547, 294, 72, 23,
 				() => Give(DewGift.Growth)).Disabled = !turn.CanGrow;
 		}

@@ -237,6 +237,17 @@ public partial class WoodlandTests : Node
 		owl.Place(new(1, -1), PlantType.Birch, true);
 		Check(owl.Turn.HabitatCount == 2, "Mondhain");
 		Check(owl.Turn.UseDew(DewGift.Water) && owl.State.Water == 27, "Wassergabe");
+		Check(owl.Turn.DewWaterAt(2) == 0, "Verbrauchter Morgentau ist keine Rettung");
+		using var dry = new Match(new(Chapter.Fox));
+		Check(dry.Turn.MissingWater(2, -2) == 1 && dry.Turn.MissingWater(2, -4) == 3 &&
+			dry.Turn.MissingWater(2, -1) == 0, "Fehlende Tropfen vor der Begrenzung auf null");
+		dry.State.Water = 25;
+		Check(dry.Turn.DewWaterAt(25) == 0 && !dry.Turn.UseDew(DewGift.Water), "Kein Tau bei vollem Vorrat");
+		dry.State.Water = 23;
+		Check(dry.Turn.DewWaterAt(23) == 2 && dry.Turn.UseDew(DewGift.Water) && dry.State.Water == 25,
+			"Wasserangebot und Platz im Vorrat stimmen überein");
+		using var classic = new Match();
+		Check(classic.Turn.DewWaterAt(1) == 0, "Keine Taugabe im klassischen Spiel");
 	}
 
 	private void CheckDeterminism()

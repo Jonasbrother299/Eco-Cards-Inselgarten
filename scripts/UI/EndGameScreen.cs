@@ -83,7 +83,9 @@ public partial class EndGameScreen : Control
 		string title = won ? "Die Eiche lebt" : "Die Eiche verdorrt";
 		Text(_result, title, 464, 98, 728, 92, 63, Paper)
 			.AddThemeFontOverride("font", Display);
-		Text(_result, ClosingLine(state, habitat), 464, 205, 710, 108, 26, Paper, wrap: true);
+		var last = state.RoundHistory.Count > 0 ? state.RoundHistory[^1].Balance : null;
+		Text(_result, ClosingLine(state, habitat, last), 464, 205, 710, 108, 26, Paper, wrap: true)
+			.Name = "OutcomeText";
 
 		var stats = Panel(_result, 464, 342, 722, 118, Spruce, 16, 1);
 		Stat(stats, "Tag", state.CurrentRound.ToString(), 20);
@@ -99,8 +101,10 @@ public partial class EndGameScreen : Control
 			hint = _game.IsPractice ? "Übung abgeschlossen. Dein Spielstand bleibt erhalten." :
 				$"Bestzeit   ·   {best} {(best == 1 ? "Tag" : "Tage")}     •     Du kannst den Wald weiter pflegen.";
 		}
+		else if (last != null)
+			hint = $"Vorrat {last.Supply}   ·   Ertrag +{last.Production}   ·   Verbrauch −{last.Consumption}   ·   Wetter {last.Modifier:+0;−0;±0}";
 		else
-			hint = "Deine Wasserbilanz für morgen findest du im Tagebuch (Tab).";
+			hint = "Mit R siehst du den Wasserverlauf deiner Partie.";
 		Text(_result, hint, 464, 473, 722, 49, 21, Fog, wrap: true);
 
 		if (won)
@@ -138,12 +142,22 @@ public partial class EndGameScreen : Control
 		Text(panel, line, 17, 40, 325, 71, 22, Paper, wrap: true);
 	}
 
-	private static string ClosingLine(GameState state, Habitat habitat)
+	private string ClosingLine(GameState state, Habitat habitat, DayBalance last)
 	{
 		if (state.IsContinuingAfterVictory)
 			return $"Dein Wald hat {state.CurrentRound} Tage überstanden. Dein Sieg bleibt in der Chronik erhalten.";
 		if (!state.HasWon)
-			return habitat?.Tip ?? "Das Wasser ist aufgebraucht. Pflanze zuerst Moos und lass es reifen, bevor du weitere Pflanzen setzt.";
+		{
+			if (last == null)
+				return "Das Wasser ist aufgebraucht. Lass erst Moos reifen, bevor du weitere Pflanzen setzt.";
+			int missing = _turn.MissingWater(last.Supply, last.Production + last.Modifier - last.Consumption);
+			string need = missing == 1 ? "Der Eiche fehlte ein Tropfen." : $"Der Eiche fehlten {missing} Tropfen.";
+			string tip = _turn.DewWaterAt(last.Supply) >= missing
+				? "Der Morgentau im Tagebuch hätte für den nächsten Morgen gereicht."
+				: last.Modifier < 0 ? "Spare bei trockenem Wetter Wasser und behalte Karten auf der Hand."
+				: "Lass erst Moos reifen, bevor du weitere Pflanzen setzt.";
+			return $"{need} {tip}";
+		}
 		return habitat?.Id switch
 		{
 			Chapter.Fox => "Im weichen Moos neben den Pilzen hat der Fuchs ein Zuhause gefunden. Die Eiche hat genug Wasser.",

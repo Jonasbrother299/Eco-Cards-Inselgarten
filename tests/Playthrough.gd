@@ -80,6 +80,7 @@ func run():
 	await key(KEY_RIGHT)
 	await key(KEY_1)
 	check(not paused and not root.disable_3d and save().CardsPlayed == 1, "Aus der Karte pflanzen")
+	var first_seed := FileAccess.get_file_as_string(SLOT)
 	await key(KEY_Z, true)
 	check(save().CardsPlayed == 0 and save().Hand.size() == 3, "Moos zurücknehmen")
 	for button in [KEY_1, KEY_ENTER, KEY_2, KEY_ENTER]:
@@ -232,5 +233,30 @@ func run():
 	await process_frame
 	check(not paused and not root.disable_3d and save().Continuing and save().Found, "Nach dem Sieg weiterspielen")
 	await process_frame
+	# Reuse the first legal placement with a nearly empty reserve. Keep the
+	# original JSON text so that the unsigned 64-bit random state stays intact.
+	var file := FileAccess.open(SLOT, FileAccess.WRITE)
+	file.store_string(first_seed.replace('"Water":16', '"Water":2'))
+	file.close()
+	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Neue Partie laden")
+	await scene_ready("MainMenu")
+	current_scene.get_node("%ResumeButton").pressed.emit()
+	await scene_ready("Main")
+	var danger = current_scene.get_node("UI/CanvasLayer/GameHub")
+	result = current_scene.get_node("UI/EndGameLayer/EndGameScreen")
+	await key(KEY_SPACE)
+	check(not result.visible and save().Round == 1, "Niederlage braucht Bestätigung")
+	var warning = danger.find_child("TurnNotice", true, false)
+	check(warning and warning.is_visible_in_tree() and "Morgentau" in warning.text, "Verfügbare Rettung benennen")
+	await key(KEY_SPACE)
+	await process_frame
+	var summary = result.find_child("OutcomeText", true, false)
+	check(result.visible and summary and "ein Tropfen" in summary.text, "Einen fehlenden Tropfen erklären")
+	await key(KEY_R)
+	check(result.find_child("WaterPlot", true, false).is_visible_in_tree(), "Verlauf nach Niederlage")
+	await key(KEY_ESCAPE)
+	result.find_child("RestartButton", true, false).pressed.emit()
+	await scene_ready("Main")
+	check(save().Round == 1 and save().Water == 16 and save().CardsPlayed == 0, "Neuer Versuch im selben Kapitel")
 	print("PASS ", checks, " Spielablaufprüfungen")
 	quit()

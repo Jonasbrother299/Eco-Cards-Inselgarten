@@ -74,6 +74,7 @@ public partial class GameHub
 		_notice.Position = new(Size.X * 0.5f - 304, 34);
 		_notice.ZIndex = 22;
 		_message = Text(_notice, "", 15, 2, 578, 68, 23, Paper, true, true, true);
+		_message.Name = "TurnNotice";
 		_notice.Hide();
 
 		_placement = Text(this, "", 0, 0, 632, 94, 22, Paper, true, true, true);
@@ -160,13 +161,21 @@ public partial class GameHub
 
 	public bool ConfirmDay()
 	{
-		if (_balance == null || _turnManager.State.Water + _balance.NetChange > _turnManager.Config.LoseWaterLimit)
+		if (_balance == null)
+			return true;
+		int supply = _turnManager.State.Water;
+		int missing = _turnManager.MissingWater(supply, _balance.NetChange);
+		if (missing == 0)
 			return true;
 		ulong now = Time.GetTicksMsec();
 		if (now < _confirmUntil)
 			return true;
 		_confirmUntil = now + 5000;
-		Notice("Kein Wasser mehr! Zum Beenden erneut drücken.", Danger, 4.7f);
+		string help = _turnManager.DewWaterAt(supply) >= missing
+			? "Morgentau kann die Eiche retten (Tab)."
+			: _turnManager.CanUseShovel ? "Pflanzung zurücknehmen mit Strg+Z." :
+				$"Die Eiche braucht noch {missing} Wasser.";
+		Notice($"{help}\nErneut drücken beendet die Partie.", Danger, 4.7f);
 		return false;
 	}
 
