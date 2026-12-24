@@ -2072,9 +2072,9 @@ public partial class BoardManager : Node3D, ISerializationListener
 			: source.InstanceCount;
 		if (sourceCount <= 0)
 			return;
-		Mesh grassPieceMesh = _graphicsDetail == GraphicsDetail.Full
-			? HexTile.GetAnimeGrassPieceMesh()
-			: MeadowMesh.Get(simple: true);
+		// Detailed imported blades stay on the playable island. Even close to
+		// the shore, the far bank is only seen across the width of the river.
+		Mesh grassPieceMesh = MeadowMesh.Get(simple: _graphicsDetail != GraphicsDetail.Full);
 
 		Vector3 sectorPosition = decorativeTile.Position - _boardWorldCenter;
 		float angle = Mathf.PosMod(
@@ -2107,7 +2107,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		{
 			GraphicsDetail.Economy => Mathf.Lerp(.38f, .08f, depth),
 			GraphicsDetail.Balanced => Mathf.Lerp(.65f, .19f, depth),
-			_ => 1f
+			_ => Mathf.Lerp(1f, .34f, depth)
 		};
 		int selectedCount = Mathf.Clamp(
 			Mathf.RoundToInt(sourceCount * OuterGrassDensity * density), 1, sourceCount);
