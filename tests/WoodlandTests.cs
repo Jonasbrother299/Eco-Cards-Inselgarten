@@ -25,6 +25,7 @@ public partial class WoodlandTests : Node
 			CheckDeterminism();
 			CheckSave();
 			CheckLossAndContinue();
+			CheckAwards();
 			CheckDailyGames(90);
 			GD.Print($"PASS {_checks} Waldprüfungen");
 			GetTree().Quit();
@@ -232,6 +233,30 @@ public partial class WoodlandTests : Node
 		Check(!save.IsValid(GameConfig.LoadDefault()), "Doppelte Felder abweisen");
 		save.Plots.Clear();
 		Check(!save.IsValid(GameConfig.LoadDefault()), "Eiche muss existieren");
+	}
+
+	private void CheckAwards()
+	{
+		var data = new GlobalStatisticsData();
+		Check(AchievementCatalog.UnlockNewAchievements(data).Count == 0, "Keine Vorschussbelohnung");
+		data.CompletedGames.Add(new() { Chapter = Chapter.Fox, HasWon = false });
+		Check(AchievementCatalog.UnlockNewAchievements(data).Single().Id == "first_forest_path",
+			"Niederlage zählt nur als Abschluss");
+		data.CompletedGames.Add(new() { Chapter = Chapter.Butterfly, HasWon = true, DewUsed = true });
+		Check(AchievementCatalog.UnlockNewAchievements(data).Count == 2 &&
+			AchievementCatalog.GetProgress(data).IsUnlocked("nectar"), "Erster Sieg und Blütenpfad");
+		data.CompletedGames.Add(new() { Chapter = Chapter.Owl, HasWon = true, DailyNumber = 741234 });
+		Check(AchievementCatalog.UnlockNewAchievements(data).Count == 3 &&
+			data.UnlockedAchievementIds.Contains("no_dew"), "Mondhain, Tageswald und unberührter Tau");
+		Check(AchievementCatalog.UnlockNewAchievements(data).Count == 0, "Keine doppelten EP");
+		data.CompletedGames.Add(new() { Chapter = Chapter.Fox, HasWon = true });
+		while (data.CompletedGames.Count < 50)
+			data.CompletedGames.Add(new());
+		data.SpecialEvents.Add(new() { EventTypeId = "mass_plant_death", Value = 10 });
+		AchievementCatalog.UnlockNewAchievements(data);
+		var progress = AchievementCatalog.GetProgress(data);
+		Check(progress.UnlockedAchievementCount == AchievementCatalog.All.Count &&
+			progress.TotalExperience == AchievementCatalog.All.Sum(a => a.ExperienceReward), "Alle Abzeichen erreichbar");
 	}
 
 	private void CheckLossAndContinue()

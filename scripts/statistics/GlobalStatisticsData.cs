@@ -15,6 +15,9 @@ public sealed class CompletedGameStatisticsEntry
 {
 	public DateTimeOffset CompletedAt { get; set; }
 	public bool HasWon { get; set; }
+	public Chapter Chapter { get; set; }
+	public int DailyNumber { get; set; }
+	public bool DewUsed { get; set; }
 	public int FinalRound { get; set; }
 	public int FinalWater { get; set; }
 	public int MainTreeProgress { get; set; }
@@ -48,6 +51,8 @@ public sealed class AchievementDefinition
 	public string Description { get; init; } = "";
 	public AchievementBadgeTier BadgeTier { get; init; }
 	public int ExperienceReward { get; init; }
+	public Chapter Chapter { get; init; }
+	public int TargetGames { get; init; }
 }
 
 public sealed class AchievementProgress
@@ -93,7 +98,7 @@ public static class AchievementCatalog
 		{
 			new()
 			{
-				Id = "first_forest_path",
+				Id = "first_forest_path", TargetGames = 1,
 				DisplayName = "Erster Waldpfad",
 				Description = "Schließe eine Partie ab.",
 				BadgeTier = AchievementBadgeTier.Bronze,
@@ -101,7 +106,7 @@ public static class AchievementCatalog
 			},
 			new()
 			{
-				Id = "grove_guardian",
+				Id = "grove_guardian", TargetGames = 15,
 				DisplayName = "Hüter des Hains",
 				Description = "Schließe 15 Partien ab.",
 				BadgeTier = AchievementBadgeTier.Silver,
@@ -109,7 +114,7 @@ public static class AchievementCatalog
 			},
 			new()
 			{
-				Id = "ancient_forest_chronicler",
+				Id = "ancient_forest_chronicler", TargetGames = 50,
 				DisplayName = "Chronist des Urwalds",
 				Description = "Schließe 50 Partien ab.",
 				BadgeTier = AchievementBadgeTier.Gold,
@@ -130,6 +135,36 @@ public static class AchievementCatalog
 				Description = "Verliere 10 Pflanzen in einer Runde.",
 				BadgeTier = AchievementBadgeTier.Copper,
 				ExperienceReward = 150
+			},
+			new()
+			{
+				Id = "fox_den", DisplayName = "Ein Bett aus Moos", Chapter = Chapter.Fox,
+				Description = "Gewinne im Moosgrund.",
+				BadgeTier = AchievementBadgeTier.Bronze, ExperienceReward = 150
+			},
+			new()
+			{
+				Id = "nectar", DisplayName = "Nektarsammler", Chapter = Chapter.Butterfly,
+				Description = "Gewinne auf dem Blütenpfad.",
+				BadgeTier = AchievementBadgeTier.Silver, ExperienceReward = 250
+			},
+			new()
+			{
+				Id = "moonlit", DisplayName = "Ruf im Mondlicht", Chapter = Chapter.Owl,
+				Description = "Gewinne im Mondhain.",
+				BadgeTier = AchievementBadgeTier.Gold, ExperienceReward = 400
+			},
+			new()
+			{
+				Id = "daily", DisplayName = "Heute im Wald",
+				Description = "Gewinne einen Tageswald.",
+				BadgeTier = AchievementBadgeTier.Verdant, ExperienceReward = 200
+			},
+			new()
+			{
+				Id = "no_dew", DisplayName = "Unberührter Tau",
+				Description = "Gewinne ein Kapitel ohne Morgentau.",
+				BadgeTier = AchievementBadgeTier.Gold, ExperienceReward = 350
 			}
 		};
 
@@ -149,7 +184,7 @@ public static class AchievementCatalog
 
 		foreach (AchievementDefinition definition in Definitions)
 		{
-			if (unlockedIds.Contains(definition.Id) || !MeetsRequirement(definition.Id, data))
+			if (unlockedIds.Contains(definition.Id) || !MeetsRequirement(definition, data))
 				continue;
 
 			data.UnlockedAchievementIds.Add(definition.Id);
@@ -201,28 +236,22 @@ public static class AchievementCatalog
 			unlockedAchievementCount);
 	}
 
-	private static bool MeetsRequirement(string achievementId, GlobalStatisticsData data)
+	private static bool MeetsRequirement(AchievementDefinition achievement, GlobalStatisticsData data)
 	{
-		return achievementId switch
+		if (achievement.TargetGames > 0)
+			return data.CompletedGames.Count >= achievement.TargetGames;
+		if (achievement.Chapter != Chapter.Classic)
+			return data.CompletedGames.Exists(game => game.HasWon && game.Chapter == achievement.Chapter);
+
+		return achievement.Id switch
 		{
-			"first_forest_path" => data.CompletedGames.Count >= 1,
-			"grove_guardian" => data.CompletedGames.Count >= 15,
-			"ancient_forest_chronicler" => data.CompletedGames.Count >= 50,
-			"springkeeper" => HasWonGame(data.CompletedGames),
+			"springkeeper" => data.CompletedGames.Exists(game => game.HasWon),
+			"daily" => data.CompletedGames.Exists(game => game.HasWon && game.DailyNumber > 0),
+			"no_dew" => data.CompletedGames.Exists(game =>
+				game.HasWon && game.Chapter != Chapter.Classic && !game.DewUsed),
 			"storm_chronicler" => HasMassPlantDeath(data.SpecialEvents),
 			_ => false
 		};
-	}
-
-	private static bool HasWonGame(IReadOnlyList<CompletedGameStatisticsEntry> completedGames)
-	{
-		foreach (CompletedGameStatisticsEntry entry in completedGames)
-		{
-			if (entry.HasWon)
-				return true;
-		}
-
-		return false;
 	}
 
 	private static bool HasMassPlantDeath(IReadOnlyList<SpecialStatisticsEvent> specialEvents)

@@ -185,7 +185,8 @@ public sealed class GlobalStatisticsManager
 		}
 
 		if (data.CompletedGames == null || data.SpecialEvents == null ||
-			data.UnlockedAchievementIds == null)
+			data.UnlockedAchievementIds == null || data.CompletedGames.Exists(game => game == null) ||
+			data.SpecialEvents.Exists(entry => entry == null))
 			throw new InvalidDataException("Die Statistikdatei enthält unvollständige Listen.");
 	}
 

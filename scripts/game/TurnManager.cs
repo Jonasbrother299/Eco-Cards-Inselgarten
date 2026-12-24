@@ -370,6 +370,9 @@ public partial class TurnManager : Node
 		{
 			CompletedAt = DateTimeOffset.UtcNow,
 			HasWon = State.HasWon,
+			Chapter = Plan.Chapter,
+			DailyNumber = Plan.DailyNumber,
+			DewUsed = DewUsed,
 			FinalRound = State.CurrentRound,
 			FinalWater = State.Water,
 			MainTreeProgress = GetMainTreeProgress(mainTreeCoord),
