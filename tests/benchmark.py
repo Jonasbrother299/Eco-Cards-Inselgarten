@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,13 +29,20 @@ def main():
     lines = result.stdout.splitlines()
     errors = [line for line in lines if "ERROR:" in line or "Exception:" in line]
     rows = [line.removeprefix("BENCH ") for line in lines if line.startswith("BENCH ")]
-    if result.returncode or errors or len(rows) != 1:
-        print("\n".join(errors + lines[-28:]))
+    if len(rows) != 1:
+        print("\n".join(errors + lines[-28:]), file=sys.stderr)
         raise SystemExit(result.returncode or 1)
     data = json.loads(rows[0])
     if data["size"] != "(1280, 720)" or data["scale"] != 1.0 or not data["primitives"]:
         raise SystemExit(f"Unexpected viewport or renderer: {data}")
+    # Preserve the measured frame times when a comparison build leaks a
+    # resource during shutdown. Always report a failing exit status as well.
+    if errors:
+        data["engine_errors"] = errors
     print(json.dumps(data, ensure_ascii=False))
+    if result.returncode or errors:
+        print("\n".join(errors + lines[-10:]), file=sys.stderr)
+        raise SystemExit(result.returncode or 1)
 
 
 if __name__ == "__main__":

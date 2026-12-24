@@ -59,4 +59,7 @@ func run():
 	for audio_player in root.find_children("*", "AudioStreamPlayer", true, false):
 		audio_player.stop()
 	await create_timer(.5).timeout
+	unload_current_scene()
+	for i in 6:
+		await process_frame
 	quit()
