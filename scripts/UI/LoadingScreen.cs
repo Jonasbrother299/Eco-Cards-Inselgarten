@@ -15,6 +15,7 @@ public partial class LoadingScreen : Control
 		"Wähle mit 1–3 eine Karte und mit den Pfeiltasten ein Feld. Enter pflanzt.",
 		"Mit Strg+Z holst du die letzte Pflanze des Tages zurück auf die Hand.",
 		"Mit Tab öffnest du das Waldtagebuch und siehst die Wasserbilanz.",
+		"Mit R siehst du im Verlauf, was dir Wasser gebracht hat.",
 		"Die Leertaste beendet den Tag. Drücke sie erneut, um die Nacht zu überspringen.",
 		"Mit Pos1 kehrst du zur Übersicht über die Insel zurück.",
 		"Mit Esc brichst du eine Auswahl ab oder öffnest die Pause.",

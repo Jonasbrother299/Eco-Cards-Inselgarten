@@ -17,6 +17,8 @@ public partial class EndGameScreen : Control
 	private ColorRect _shade;
 	private Tween _entrance;
 	private bool _inspecting;
+	private Control _historyPage;
+	private WaterHistory _history;
 	private bool _changingScene;
 
 	public override void _Ready()
@@ -103,9 +105,10 @@ public partial class EndGameScreen : Control
 		else
 			_primary = Action(_result, "RestartButton", "Erneut versuchen", 464, 543, 350, 68, 26, RestartGame, true);
 		Action(_result, "ViewBoardButton", "Wald ansehen", 836, 543, 350, 68, 26, ShowBoard);
+		Action(_result, "HistoryButton", "Verlauf  ·  R", 464, 628, won ? 219 : 350, 55, 23, ShowHistory);
 		if (won)
-			Action(_result, "RestartButton", "Neu beginnen", 464, 628, 350, 55, 24, RestartGame);
-		Action(_result, "MainMenuButton", "Hauptmenü", won ? 836 : 464, 628, won ? 350 : 722, 55, 24, OpenMainMenu);
+			Action(_result, "RestartButton", "Neu beginnen", 697, 628, 239, 55, 23, RestartGame);
+		Action(_result, "MainMenuButton", "Hauptmenü", won ? 950 : 836, 628, won ? 236 : 350, 55, 23, OpenMainMenu);
 
 		Show();
 		ShowPage();
@@ -163,8 +166,26 @@ public partial class EndGameScreen : Control
 		_return.GrabFocus();
 	}
 
+	private void ShowHistory()
+	{
+		if (_inspecting || _history != null)
+			return;
+		_result.Hide();
+		_historyPage = Panel(_sheet, 20, 22, 1260, 756, Ink, 26, 2);
+		Text(_historyPage, "Wasserverlauf", 47, 21, 850, 77, 56, Paper)
+			.AddThemeFontOverride("font", Display);
+		_history = WaterHistory.Open(_historyPage, _turn);
+		Action(_historyPage, "BackToResult", "Zur Auswertung", 895, 661, 320, 66, 24, ShowPage, true).GrabFocus();
+	}
+
 	private void ShowPage()
 	{
+		if (_history != null)
+		{
+			_historyPage.QueueFree();
+			_historyPage = null;
+			_history = null;
+		}
 		_inspecting = false;
 		_shade.Show();
 		_result.Show();
@@ -175,9 +196,28 @@ public partial class EndGameScreen : Control
 
 	public override void _Input(InputEvent inputEvent)
 	{
-		if (!Visible || !inputEvent.IsActionPressed("ui_cancel"))
+		if (!Visible || _changingScene)
 			return;
-		if (_inspecting)
+		if (!_inspecting && inputEvent is InputEventKey { Pressed: true, Echo: false } key)
+		{
+			if (key.Keycode == Key.R)
+			{
+				if (_history == null)
+					ShowHistory();
+				else
+					ShowPage();
+				GetViewport().SetInputAsHandled();
+				return;
+			}
+			if (_history != null && _history.Navigate(key.Keycode))
+			{
+				GetViewport().SetInputAsHandled();
+				return;
+			}
+		}
+		if (!inputEvent.IsActionPressed("ui_cancel"))
+			return;
+		if (_inspecting || _history != null)
 			ShowPage();
 		else
 			_primary.GrabFocus();

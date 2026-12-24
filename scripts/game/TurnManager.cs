@@ -143,6 +143,7 @@ public partial class TurnManager : Node
 
 		EndTurnRequested?.Invoke(resolvedRound);
 
+		var weather = State.ActiveEvents.Count == 0 ? GameEventType.None : State.ActiveEvents[0].Definition.Type;
 		WaterPhaseResult waterResult = _waterPhase.Resolve(
 			context,
 			resolvedRound,
@@ -171,7 +172,9 @@ public partial class TurnManager : Node
 		State.PlantsDiedTotal += eventResult.PlantDeaths.Count;
 		RoundStatisticsEntry statisticsEntry = RecordRoundStatistics(
 			resolvedRound,
-			eventResult.PlantDeaths.Count);
+			eventResult.PlantDeaths.Count,
+			new DayBalance(waterResult.StartingWater, waterResult.PlantWaterProduction,
+				waterResult.PlantWaterConsumption, waterResult.EventWaterModifier, weather));
 
 		if (State.IsGameOver)
 		{
@@ -660,13 +663,12 @@ public partial class TurnManager : Node
 
 	private RoundStatisticsEntry RecordRoundStatistics(
 		int roundNumber,
-		int plantsDiedThisRound)
+		int plantsDiedThisRound,
+		DayBalance balance)
 	{
-		foreach (RoundStatisticsEntry existingEntry in State.RoundHistory)
-		{
-			if (existingEntry.RoundNumber == roundNumber)
-				return existingEntry;
-		}
+		// A resolved round can only be appended or already be the newest one.
+		if (State.RoundHistory.Count > 0 && State.RoundHistory[^1].RoundNumber == roundNumber)
+			return State.RoundHistory[^1];
 
 		HexCoord mainTreeCoord = FindMainTreeCoord();
 		RoundStatisticsEntry entry = new()
@@ -674,6 +676,7 @@ public partial class TurnManager : Node
 			RoundNumber = roundNumber,
 			CompletedAt = DateTimeOffset.UtcNow,
 			WaterAtRoundEnd = State.Water,
+			Balance = balance,
 			LivingPlantCount = CountLivingPlants(),
 			PlantsDiedThisRound = plantsDiedThisRound,
 			DeadPlantCountTotal = State.PlantsDiedTotal,

@@ -109,7 +109,7 @@ public partial class GameManager
 			UndoLastPlacement();
 			return true;
 		}
-		if (key.Keycode is Key.Tab or Key.L || (key.Keycode == Key.T && _turnManager.Plan.Habitat != null))
+		if (key.Keycode is Key.Tab or Key.L or Key.R || (key.Keycode == Key.T && _turnManager.Plan.Habitat != null))
 		{
 			_gameHub.OpenJournalAt(key.Keycode);
 			return true;

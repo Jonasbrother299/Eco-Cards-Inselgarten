@@ -84,10 +84,19 @@ public sealed class ForestSave
 			Missed == null || Plots == null || History == null || History.Count != Round - 1)
 			return false;
 
+		int target = Plan.Habitat?.TargetWater ?? config.WinWaterLimit;
 		for (int i = 0; i < History.Count; i++)
-			if (History[i]?.RoundNumber != i + 1 || !double.IsFinite(History[i].PlayTimeSeconds) ||
-				History[i].PlayTimeSeconds < 0)
+		{
+			var day = History[i];
+			if (day?.RoundNumber != i + 1 || !double.IsFinite(day.PlayTimeSeconds) || day.PlayTimeSeconds < 0 ||
+				day.WaterAtRoundEnd <= config.LoseWaterLimit || day.WaterAtRoundEnd > target)
 				return false;
+			// Earlier versions stored only the total. Do not invent a breakdown for them.
+			if (day.Balance is { } b && (!Enum.IsDefined(b.Weather) || b.Supply <= config.LoseWaterLimit ||
+				b.Supply > target || b.Production < 0 || b.Consumption < 0 ||
+				Math.Min((long)b.Supply + b.Production - b.Consumption + b.Modifier, target) != day.WaterAtRoundEnd))
+				return false;
+		}
 		foreach (var pair in Missed)
 			if (!IsCard(pair.Key) || pair.Value < 0 || pair.Value > TurnManager.SecondCardDrawPityRound)
 				return false;

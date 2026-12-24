@@ -14,6 +14,7 @@ public partial class ForestJournal : ColorRect
 	private Key _page;
 	private Control _book;
 	private LightMap _map;
+	private WaterHistory _history;
 	private HexTileData _field;
 	private Button[] _handButtons;
 
@@ -50,6 +51,7 @@ public partial class ForestJournal : ColorRect
 			return;
 		_page = page;
 		_map = null;
+		_history = null;
 		_handButtons = null;
 		_field = null;
 		if (_book != null)
@@ -59,7 +61,10 @@ public partial class ForestJournal : ColorRect
 		}
 		_book = Panel(_sheet, 30, 24, 1260, 756, Ink, 30, 2);
 		var plan = _turn.Plan;
-		string title = page == Key.L ? "Lichtkarte" : page == Key.T ? "Saatguttausch" : "Waldtagebuch";
+		string title = page switch
+		{
+			Key.L => "Lichtkarte", Key.T => "Saatguttausch", Key.R => "Wasserverlauf", _ => "Waldtagebuch"
+		};
 		Text(_book, title, 50, 23, 720, 74, 56, Paper).AddThemeFontOverride("font", Display);
 		Text(_book, $"Tag {_turn.State.CurrentRound}   ·   {plan.Title}  {plan.DateLabel}", 600, 28, 610, 60,
 			25, Gold, true).HorizontalAlignment = HorizontalAlignment.Right;
@@ -67,13 +72,17 @@ public partial class ForestJournal : ColorRect
 			MapPage();
 		else if (page == Key.T)
 			TradePage();
+		else if (page == Key.R)
+			_history = WaterHistory.Open(_book, _turn);
 		else
 			BalancePage(_book, _turn, _balance);
 
-		Action(_book, "Balance", "Bilanz  ·  Tab", 45, 661, 231, 66, 23, () => ShowPage(Key.Tab), page == Key.Tab);
-		Action(_book, "Map", "Lichtkarte  ·  L", 295, 661, 256, 66, 23, () => ShowPage(Key.L), page == Key.L);
+		Action(_book, "Balance", "Bilanz  ·  Tab", 45, 661, 183, 66, 22, () => ShowPage(Key.Tab), page == Key.Tab);
+		Action(_book, "Map", "Lichtkarte  ·  L", 246, 661, 210, 66, 22, () => ShowPage(Key.L), page == Key.L);
 		if (plan.Habitat != null)
-			Action(_book, "Trade", "Saatguttausch  ·  T", 570, 661, 329, 66, 23, () => ShowPage(Key.T), page == Key.T);
+			Action(_book, "Trade", "Saatguttausch  ·  T", 474, 661, 264, 66, 22, () => ShowPage(Key.T), page == Key.T);
+		Action(_book, "History", "Verlauf  ·  R", plan.Habitat == null ? 474 : 756, 661, 199, 66, 22,
+			() => ShowPage(Key.R), page == Key.R);
 		Action(_book, "Close", "Zurück", 996, 661, 219, 66, 25, Close).GrabFocus();
 	}
 
@@ -162,6 +171,7 @@ public partial class ForestJournal : ColorRect
 		_sheet = null;
 		_book = null;
 		_map = null;
+		_history = null;
 		_field = null;
 		_handButtons = null;
 		GetTree().Paused = false;
@@ -173,8 +183,13 @@ public partial class ForestJournal : ColorRect
 			return;
 		if (key.Keycode == _page)
 			Close();
-		else if (key.Keycode is Key.Tab or Key.L or Key.T)
+		else if (key.Keycode is Key.Tab or Key.L or Key.T or Key.R)
 			ShowPage(key.Keycode);
+		else if (_history != null && _history.Navigate(key.Keycode))
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		else if (_map != null && key.Keycode is Key.Key1 or Key.Key2 or Key.Key3)
 			Plant((int)key.Keycode - (int)Key.Key1);
 		else if (_map != null && key.Keycode is Key.Left or Key.Right or Key.Up or Key.Down)

@@ -219,6 +219,17 @@ public partial class WoodlandTests : Node
 		string json = JsonSerializer.Serialize(save, new JsonSerializerOptions { IgnoreReadOnlyProperties = true });
 		save = JsonSerializer.Deserialize<ForestSave>(json);
 		Check(save.IsValid(GameConfig.LoadDefault()), "Spielstand verifizieren");
+		var day = save.History.Single();
+		var balance = day.Balance;
+		Check(balance.Weather == GameEventType.HeavyRain &&
+			balance.Modifier == EventDatabase.Get(GameEventType.HeavyRain).WaterModifierPerRound &&
+			balance.Production + balance.Supply + balance.Modifier - balance.Consumption == day.WaterAtRoundEnd,
+			"Wasser und Wetter des abgerechneten Tages");
+		day.Balance = null;
+		Check(save.IsValid(GameConfig.LoadDefault()), "Älteren Stand ohne Detailbilanz laden");
+		day.Balance = balance with { Consumption = balance.Consumption + 1 };
+		Check(!save.IsValid(GameConfig.LoadDefault()), "Ungültige Wasserbilanz verwerfen");
+		day.Balance = balance;
 		using var loaded = new Match(save: save);
 		Check(loaded.Turn.Plan == match.Turn.Plan && loaded.State.ActiveEvents.Single().RemainingRounds == 1, "Wetter");
 		Check(loaded.Board.GetTileData(new(3, 0)).BlockedRounds == 2, "Gesperrtes Feld");
@@ -325,6 +336,9 @@ public partial class WoodlandTests : Node
 		for (int i = 0; i < TurnManager.TradeInterval; i++)
 			loaded.Turn.EndTurn();
 		Check(loaded.Turn.CanTrade, "Tausch nach drei Tagen wieder verfügbar");
+		var history = loaded.State.RoundHistory;
+		Check(history[2].Balance.Supply == history[1].WaterAtRoundEnd - TurnManager.TradeCost,
+			"Tauschkosten genau am richtigen Tag erfassen");
 		save.NextTradeDay += 1;
 		Check(!save.IsValid(GameConfig.LoadDefault()), "Manipulierten Tauschzeitpunkt verwerfen");
 	}
