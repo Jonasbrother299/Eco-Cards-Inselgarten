@@ -2538,7 +2538,10 @@ public partial class BoardManager : Node3D, ISerializationListener
 			EnableVisibilityRanges,
 			VegetationVisibilityRange,
 			VisibilityRangeMargin,
-			FrustumCullMargin);
+			FrustumCullMargin,
+			// At low pitch some of the decorative trees would stand between
+			// the player and the hand. The playable trees are never culled here.
+			nearDistance: visualGroup == OuterRingVisualGroup.CommonTree ? 11.5f : 0);
 	}
 
 	private void ThinCanopy(Node3D tree)

@@ -216,6 +216,7 @@ public partial class DroughtWorldEffect : WorldEnvironment
 	private float _cycleDayFogDensity;
 	private bool _chapterReady;
 	private float _dusk;
+	private StandardMaterial3D _horizon;
 	private WorldLook _currentLook = WorldLook.Normal;
 	private WorldLook _requestedLook = WorldLook.Normal;
 	private bool _isDayNightCycleActive;
@@ -501,6 +502,8 @@ public partial class DroughtWorldEffect : WorldEnvironment
 	// still use the same path and can always restore the chapter palette.
 	private void EnterChapter(Chapter chapter)
 	{
+		if (_boardManager?.ShowDecorativeOuterRing == true)
+			_horizon = ForestHorizon.Build(_boardManager);
 		if (chapter == Chapter.Classic || _stylizedWater == null || _boardManager == null)
 			return;
 		switch (chapter)
@@ -999,6 +1002,8 @@ public partial class DroughtWorldEffect : WorldEnvironment
 		_skyNightAmount = Mathf.Clamp(amount, 0.0f, 1.0f);
 		float darkness = Mathf.Lerp(_dusk, 1, _skyNightAmount);
 		_skyMaterial?.SetShaderParameter("night_amount", darkness);
+		if (_horizon != null)
+			_horizon.AlbedoColor = Colors.White.Lerp(new Color("375887"), darkness);
 		_nightFireflies?.SetNightAmount(darkness);
 		_stylizedWater?.SetNightAmount(darkness);
 	}
