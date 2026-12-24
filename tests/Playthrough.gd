@@ -47,6 +47,13 @@ func run():
 	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Hauptmenü laden")
 	await scene_ready("MainMenu")
 	check(not current_scene.get_node("%ResumeButton").visible, "Neuer Spieler")
+	var music = AudioServer.get_bus_index("Music")
+	current_scene.get_node("MenuMusicPlayer/%MuteButton").pressed.emit()
+	check(AudioServer.is_bus_mute(music) and current_scene.get_node("%MusicToggle").button_pressed,
+			"Musikschalter im Hauptmenü synchronisieren")
+	var audio = ConfigFile.new()
+	check(audio.load("user://settings.cfg") == OK and audio.get_value("audio", "music_muted", false),
+			"Musikstummschaltung speichern")
 	current_scene.get_node("%ChronicleButton").pressed.emit()
 	await process_frame
 	current_scene.find_child("Fox", true, false).pressed.emit()
@@ -56,6 +63,7 @@ func run():
 	current_scene.get_node("TurnManager").Config.EventChanceDenominator = 0
 	var hud = current_scene.get_node("UI/CanvasLayer/GameHub")
 	var journal = hud.get_node("Journal")
+	check(AudioServer.is_bus_mute(music), "Musik bleibt auf der Insel aus")
 	check(save().Plan.Chapter == 1 and save().Hand.size() == 3, "Moosgrund starten")
 	await key(KEY_P)
 	var photo = current_scene.get_node("PostcardCamera")
@@ -118,6 +126,11 @@ func run():
 	var pause_menu = current_scene.get_node("UI/PauseMenuLayer/PauseMenu")
 	check(paused and pause_menu.visible and root.disable_3d, "Pausieren")
 	var panel = pause_menu.find_child("PausePanel", true, false)
+	var music_toggle = panel.get_node("MusicToggle")
+	check(music_toggle.button_pressed, "Pausenmenü kennt Musikzustand")
+	music_toggle.set_pressed_no_signal(false)
+	music_toggle.pressed.emit()
+	check(not AudioServer.is_bus_mute(music), "Musik aus Pause wieder einschalten")
 	panel.get_node("PhotoButton").pressed.emit()
 	await process_frame
 	check(paused and not pause_menu.visible and not root.disable_3d and
@@ -130,6 +143,7 @@ func run():
 		await process_frame
 		check(not panel.visible and paused, "Untermenü öffnen " + item)
 		if item == "Settings":
+			pause_menu.get_node("SettingsMenu/%MasterVolumeSlider").value = 0
 			for i in 3:
 				await key(KEY_TAB, true)
 			check(not root.disable_3d, "Renderdiagnose zählt echte Insel")
@@ -140,6 +154,8 @@ func run():
 	panel.get_node("MainMenuButton").pressed.emit()
 	pause_menu.find_child("ConfirmButton", true, false).pressed.emit()
 	await scene_ready("MainMenu")
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")) and
+			not AudioServer.is_bus_mute(music), "Gesamtlautstärke null bleibt stumm, Musikschalter bleibt an")
 	check(current_scene.get_node("%ResumeButton").visible and not root.disable_3d, "Fortsetzen anbieten")
 	# A puzzle must never replace a saved match, even after earning a reward.
 	var saved_bytes = FileAccess.get_file_as_string(SLOT)

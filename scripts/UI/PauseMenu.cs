@@ -102,9 +102,7 @@ public partial class PauseMenu : Control
 
 	private void OnMusicMuteToggled(bool muted)
 	{
-		int busIndex = AudioServer.GetBusIndex("Music");
-		if (busIndex >= 0)
-			AudioServer.SetBusMute(busIndex, muted);
+		_settingsMenu.SetMusicMuted(muted);
 		UpdateAudioShortcuts();
 	}
 

@@ -94,7 +94,7 @@ public partial class MainMenu : Control
 		MoveChild(_fireflies, 2);
 		GetViewport().SizeChanged += UpdateMenuLayout;
 		UpdateMenuLayout();
-		_player.MuteChanged += UpdateAudioShortcuts;
+		_player.MuteRequested += OnMusicMuteToggled;
 		_musicToggle.Toggled += OnMusicMuteToggled;
 		_soundToggle.Toggled += OnSoundMuteToggled;
 		UpdateAudioShortcuts();
@@ -125,7 +125,7 @@ public partial class MainMenu : Control
 	{
 		GetViewport().SizeChanged -= UpdateMenuLayout;
 		if (_player != null)
-			_player.MuteChanged -= UpdateAudioShortcuts;
+			_player.MuteRequested -= OnMusicMuteToggled;
 		if (_musicToggle != null)
 			_musicToggle.Toggled -= OnMusicMuteToggled;
 		if (_soundToggle != null)
@@ -181,9 +181,7 @@ public partial class MainMenu : Control
 
 	private void OnMusicMuteToggled(bool muted)
 	{
-		int busIndex = AudioServer.GetBusIndex("Music");
-		if (busIndex >= 0)
-			AudioServer.SetBusMute(busIndex, muted);
+		_settingsMenu.SetMusicMuted(muted);
 		UpdateAudioShortcuts();
 	}
 

@@ -396,6 +396,7 @@ public partial class SettingsMenu : Control
 		float rainAmbienceVolume = GetBusVolume(RainAmbienceBusName);
 		float heavyRainAmbienceVolume = GetBusVolume(HeavyRainAmbienceBusName);
 		bool muted = IsBusMuted("Master");
+		bool musicMuted = IsBusMuted(MusicBusName);
 
 		DisplayServer.WindowMode windowMode = DisplayServer.WindowGetMode();
 		bool fullscreen =
@@ -465,6 +466,7 @@ public partial class SettingsMenu : Control
 					heavyRainAmbienceVolume)
 				.AsSingle();
 			muted = config.GetValue("audio", "muted", muted).AsBool();
+		musicMuted = config.GetValue("audio", "music_muted", musicMuted).AsBool();
 			fullscreen = config
 				.GetValue("display", "fullscreen", fullscreen)
 				.AsBool();
@@ -535,7 +537,9 @@ public partial class SettingsMenu : Control
 		ApplyBusVolume(HeatAmbienceBusName, heatAmbienceVolume);
 		ApplyBusVolume(RainAmbienceBusName, rainAmbienceVolume);
 		ApplyBusVolume(HeavyRainAmbienceBusName, heavyRainAmbienceVolume);
-		ApplyMasterMute(muted);
+		ApplyMasterMute(muted || masterVolume <= .001f);
+		if (musicMuted)
+			AudioServer.SetBusMute(AudioServer.GetBusIndex(MusicBusName), true);
 		ApplyFullscreen(fullscreen);
 		ApplyVsync(vsyncEnabled);
 		ApplyRenderScale(renderScale);
@@ -622,6 +626,7 @@ public partial class SettingsMenu : Control
 			"heavy_rain_ambience_volume",
 			(float)(_heavyRainAmbienceVolumeSlider.Value / 100.0));
 		config.SetValue("audio", "muted", _muteToggle.ButtonPressed);
+		config.SetValue("audio", "music_muted", IsBusMuted(MusicBusName));
 		config.SetValue("display", "fullscreen", _fullscreenToggle.ButtonPressed);
 		config.SetValue("display", "vsync", _vsyncToggle.ButtonPressed);
 		config.SetValue("display", "grass_detail", _graphicsOptions.Selected);
@@ -730,6 +735,16 @@ public partial class SettingsMenu : Control
 	{
 		ApplyBusVolume(busName, (float)(value / 100.0));
 		valueLabel.Text = FormatPercent(value);
+	}
+
+	public void SetMusicMuted(bool enabled)
+	{
+		int busIndex = AudioServer.GetBusIndex(MusicBusName);
+		if (busIndex < 0)
+			return;
+		AudioServer.SetBusMute(busIndex, enabled || _musicVolumeSlider.Value == 0);
+		UpdateVolumeIcons();
+		SaveSettings();
 	}
 
 	public void SetMasterMuted(bool enabled)

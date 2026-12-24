@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public partial class MenuMusicPlayer : PanelContainer
 {
-	public event Action MuteChanged;
+	public event Action<bool> MuteRequested;
 	private double _elapsed;
 	private StyleBox _expandedPanel;
 	private const string MusicBusName = "Music";
@@ -276,10 +276,7 @@ public partial class MenuMusicPlayer : PanelContainer
 		if (_musicBusIndex < 0)
 			return;
 
-		AudioServer.SetBusMute(
-			_musicBusIndex,
-			!AudioServer.IsBusMute(_musicBusIndex));
-		MuteChanged?.Invoke();
+		MuteRequested?.Invoke(!AudioServer.IsBusMute(_musicBusIndex));
 		UpdateMuteButton();
 	}
 
