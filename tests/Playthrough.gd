@@ -1,0 +1,149 @@
+extends SceneTree
+
+# The harness works exclusively in a disposable profile. It drives the actual
+# menus and keyboard bindings and reads back the save that the game wrote.
+const SLOT := "user://waldpartie.json"
+var checks := 0
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		push_error("Spieltest fehlgeschlagen: " + label)
+		quit(1)
+	else:
+		checks += 1
+
+func key(code: Key, ctrl := false):
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.ctrl_pressed = ctrl
+		event.pressed = down
+		root.push_input(event, true)
+	await process_frame
+
+func scene_ready(expected: String):
+	var start := Time.get_ticks_msec()
+	while not current_scene or current_scene.name != expected:
+		if Time.get_ticks_msec() - start > 45000:
+			check(false, "Zeitüberschreitung beim Laden von " + expected)
+			return
+		await process_frame
+	await create_timer(0.9).timeout
+
+func save() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(SLOT))
+
+func run():
+	var temp := OS.get_environment("ECO_TEST_HOME")
+	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp + "/") or \
+			not DirAccess.get_files_at("user://").is_empty():
+		push_error("Dieses Skript benötigt ein leeres Testprofil. Bitte tests/check.py verwenden.")
+		quit(2)
+		return
+
+	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Hauptmenü laden")
+	await scene_ready("MainMenu")
+	check(not current_scene.get_node("%ResumeButton").visible, "Neuer Spieler")
+	current_scene.get_node("%ChronicleButton").pressed.emit()
+	await process_frame
+	current_scene.find_child("Fox", true, false).pressed.emit()
+	await scene_ready("Main")
+	# The rule tests cover random weather and full matches. Here we want a stable
+	# two-day sequence and a surviving pair for the portrait camera.
+	current_scene.get_node("TurnManager").Config.EventChanceDenominator = 0
+	var hud = current_scene.get_node("UI/CanvasLayer/GameHub")
+	var journal = hud.get_node("Journal")
+	check(save().Plan.Chapter == 1 and save().Hand.size() == 3, "Moosgrund starten")
+	await key(KEY_L)
+	check(paused and journal.visible, "Lichtkarte öffnen")
+	await key(KEY_RIGHT)
+	await key(KEY_1)
+	check(not paused and save().CardsPlayed == 1, "Aus der Karte pflanzen")
+	await key(KEY_Z, true)
+	check(save().CardsPlayed == 0 and save().Hand.size() == 3, "Moos zurücknehmen")
+	for button in [KEY_1, KEY_ENTER, KEY_2, KEY_ENTER]:
+		await key(button)
+	check(save().Plots.size() == 3 and save().Hand.size() == 1, "Per Tastatur ein Paar setzen")
+	await key(KEY_TAB)
+	check(paused and journal.visible, "Bilanz")
+	journal.find_child("GrowthGift", true, false).pressed.emit()
+	await process_frame
+	check(not paused and save().DewUsed, "Morgentau")
+	for i in 2:
+		await key(KEY_SPACE)
+		check(hud.get_node("SkipNight").visible, "Nacht beginnt")
+		await key(KEY_SPACE)
+		check(not hud.get_node("SkipNight").visible, "Nacht überspringen")
+	check(save().Round == 3 and save().Found, "Fuchs angekommen")
+	await key(KEY_V)
+	check(paused and not hud.is_visible_in_tree(), "Tier aus der Nähe ansehen")
+	await key(KEY_ESCAPE)
+	check(not paused and hud.is_visible_in_tree(), "Insel wiederherstellen")
+	await key(KEY_T)
+	var before = save()
+	var take = journal.find_child("TakeBirch", true, false)
+	if take.disabled:
+		take = journal.find_child("TakeMoss", true, false)
+	take.pressed.emit()
+	var confirm = journal.find_child("ConfirmTrade", true, false)
+	check(not confirm.disabled, "Tausch bestätigen")
+	confirm.pressed.emit()
+	await process_frame
+	var after = save()
+	check(not paused and after.Water == before.Water - 2 and after.NextTradeDay == 6, "Tausch verbuchen")
+	await key(KEY_ESCAPE)
+	var pause_menu = current_scene.get_node("UI/PauseMenuLayer/PauseMenu")
+	check(paused and pause_menu.visible, "Pausieren")
+	var panel = pause_menu.find_child("PausePanel", true, false)
+	for item in ["Encyclopedia", "Settings", "Restart", "Tutorial", "Quit", "MainMenu"]:
+		panel.get_node(item + "Button").pressed.emit()
+		await process_frame
+		check(not panel.visible and paused, "Untermenü öffnen " + item)
+		await key(KEY_ESCAPE)
+		check(panel.is_visible_in_tree() and paused, "Zurück zu Pause " + item)
+	panel.get_node("MainMenuButton").pressed.emit()
+	pause_menu.find_child("ConfirmButton", true, false).pressed.emit()
+	await scene_ready("MainMenu")
+	check(current_scene.get_node("%ResumeButton").visible, "Fortsetzen anbieten")
+	current_scene.get_node("%ResumeButton").pressed.emit()
+	await scene_ready("Main")
+	var loaded = save()
+	check(loaded.Hand == after.Hand and loaded.Plots == after.Plots and loaded.Water == after.Water,
+			"Hand, Insel und Wasser nach Neustart")
+	await key(KEY_T)
+	var restored = current_scene.get_node("UI/CanvasLayer/GameHub/Journal")
+	var request = restored.find_child("TakeBirch", true, false)
+	if request.disabled:
+		request = restored.find_child("TakeMoss", true, false)
+	request.pressed.emit()
+	check(restored.visible and restored.find_child("ConfirmTrade", true, false).disabled, "Wartezeit nach Laden")
+	await key(KEY_ESCAPE)
+	check(not paused, "Wieder im Spiel")
+	await key(KEY_V)
+	check(paused, "Tierbesuch nach Laden")
+	await key(KEY_V)
+	check(not paused, "Besuch beendet")
+	current_scene.get_node("TurnManager").Config.EventChanceDenominator = 0
+	var result = current_scene.get_node("UI/EndGameLayer/EndGameScreen")
+	for day in 18:
+		await key(KEY_SPACE)
+		if result.visible:
+			break
+		await key(KEY_SPACE)
+	check(paused and result.visible and not FileAccess.file_exists(SLOT) and
+			not FileAccess.file_exists(SLOT + ".bak"), "Am Ende beide Spielstanddateien entfernen")
+	result.find_child("ViewBoardButton", true, false).pressed.emit()
+	await process_frame
+	check(result.find_child("RestoreResultButton", true, false).is_visible_in_tree(), "Abschlussbild")
+	await key(KEY_ESCAPE)
+	var resume = result.find_child("ContinueButton", true, false)
+	check(resume.is_visible_in_tree(), "Sieg und Auswertung")
+	resume.pressed.emit()
+	await process_frame
+	check(not paused and save().Continuing and save().Found, "Nach dem Sieg weiterspielen")
+	await process_frame
+	print("PASS ", checks, " Spielablaufprüfungen")
+	quit()

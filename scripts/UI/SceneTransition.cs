@@ -85,7 +85,8 @@ public partial class SceneTransition : CanvasLayer
 		_cover.MouseFilter = Control.MouseFilterEnum.Stop;
 
 		await FadeCoverTo(1.0f);
-		await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+		if (DisplayServer.GetName() != "headless")
+			await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 
 		SceneTree tree = GetTree();
 		Error error = tree.ChangeSceneToFile(scenePath);
@@ -104,7 +105,8 @@ public partial class SceneTransition : CanvasLayer
 		for (int frame = 0; frame < frameCount; frame++)
 		{
 			await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-			await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+			if (DisplayServer.GetName() != "headless")
+				await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		}
 
 		await FadeCoverTo(0.0f);

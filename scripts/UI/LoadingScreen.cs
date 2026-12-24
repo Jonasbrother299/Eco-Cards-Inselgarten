@@ -12,15 +12,16 @@ public partial class LoadingScreen : Control
 	private const float TipDisplayDuration = 6.0f;
 	private static readonly string[] LoadingTips =
 	{
-		"Drücke 1, 2 oder 3 und klicke auf ein markiertes Feld, um eine Karte zu spielen.",
+		"Wähle mit 1–3 eine Karte und mit den Pfeiltasten ein Feld. Enter pflanzt.",
 		"Mit Strg+Z holst du die letzte Pflanze des Tages zurück auf die Hand.",
 		"Mit Tab öffnest du das Waldtagebuch und siehst die Wasserbilanz.",
 		"Die Leertaste beendet den Tag. Drücke sie erneut, um die Nacht zu überspringen.",
 		"Mit Pos1 kehrst du zur Übersicht über die Insel zurück.",
 		"Mit Esc brichst du eine Auswahl ab oder öffnest die Pause.",
+		"In der Chronik kannst du ab Tag 3 mit T eine Handkarte tauschen.",
 		"Mit der Schaufel holst du falsch platzierte Pflanzen als Karte zurück.",
-		"Im Lexikon stehen die Werte und Effekte entdeckter Karten.",
-		"Blau zeigt die Wasserproduktion, Rot den Wasserverbrauch.",
+		"Im Lexikon findest du alle Pflanzen, Wetterereignisse und Tiere.",
+		"Mit L wählst du auf der Lichtkarte auch Felder unter dem Blätterdach.",
 		"Moos sammelt Wasser, sobald es ausgewachsen ist.",
 		"Ausgewachsene Blumen fördern die Ausbreitung ihrer Nachbarn.",
 		"Pilze können die Wasserproduktion benachbarter Pflanzen erhöhen."
@@ -233,7 +234,8 @@ public partial class LoadingScreen : Control
 		for (int frame = 0; frame < SceneRenderFramesBeforeReveal; frame++)
 		{
 			await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-			await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+			if (DisplayServer.GetName() != "headless")
+				await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		}
 		LoadProfiler.EndPhase(
 			"Erste gerenderte Bilder der Spielwelt",
