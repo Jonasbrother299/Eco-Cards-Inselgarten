@@ -719,29 +719,29 @@ text = "100 %"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="GrassRow" type="HBoxContainer" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows"]
+[node name="GraphicsRow" type="HBoxContainer" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows"]
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 
-[node name="Labels" type="VBoxContainer" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow"]
+[node name="Labels" type="VBoxContainer" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GraphicsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Title" type="Label" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow/Labels"]
+[node name="Title" type="Label" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GraphicsRow/Labels"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 0.16, 0.09, 1)
 theme_override_font_sizes/font_size = 30
 text = "Grafikdetails"
 autowrap_mode = 3
 
-[node name="Hint" type="Label" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow/Labels"]
+[node name="Hint" type="Label" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GraphicsRow/Labels"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.48, 0.36, 0.24, 1)
 theme_override_font_sizes/font_size = 20
 text = "Gras, Baumkronen und Kantenglättung ab der nächsten Partie."
 autowrap_mode = 3
 
-[node name="GrassOptions" type="OptionButton" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow"]
+[node name="GraphicsOptions" type="OptionButton" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GraphicsRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(310, 54)
 layout_mode = 2
@@ -1172,7 +1172,7 @@ size_flags_horizontal = 3
 min_value = 15.0
 max_value = 75.0
 step = 1.0
-value = 15.0
+value = 37.0
 
 [node name="CameraPitchValue" type="Label" parent="CenterContainer/SettingsPanel/Content/DeveloperPage/ContentMargin/PageContent/Rows/CameraPitchRow"]
 unique_name_in_owner = true

@@ -476,12 +476,12 @@ public partial class BoardManager : Node3D, ISerializationListener
 	private OuterRingVisualGroup _outerRingVisibleGroups = (OuterRingVisualGroup)(-1);
 	private bool _hasAppliedGrassAppearance;
 	private bool _showEditorPreview;
-	private GrassDetail _grassDetail = GrassDetail.Full;
+	private GraphicsDetail _graphicsDetail = GraphicsDetail.Full;
 	private MultiMesh _outerCanopy;
-	private int GrassCount => _grassDetail switch
+	private int GrassCount => _graphicsDetail switch
 	{
-		GrassDetail.Economy => GrassInstancesPerTile / 3,
-		GrassDetail.Balanced => GrassInstancesPerTile * 3 / 4,
+		GraphicsDetail.Economy => GrassInstancesPerTile / 3,
+		GraphicsDetail.Balanced => GrassInstancesPerTile * 3 / 4,
 		_ => GrassInstancesPerTile
 	};
 	private bool _editorPreviewRefreshQueued;
@@ -496,11 +496,11 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 		if (!Engine.IsEditorHint())
 		{
-			_grassDetail = SettingsMenu.LoadGrassDetail();
-			GetViewport().ScreenSpaceAA = _grassDetail switch
+			_graphicsDetail = SettingsMenu.LoadGraphicsDetail();
+			GetViewport().ScreenSpaceAA = _graphicsDetail switch
 			{
-				GrassDetail.Economy => Viewport.ScreenSpaceAAEnum.Disabled,
-				GrassDetail.Full => Viewport.ScreenSpaceAAEnum.Smaa,
+				GraphicsDetail.Economy => Viewport.ScreenSpaceAAEnum.Disabled,
+				GraphicsDetail.Full => Viewport.ScreenSpaceAAEnum.Smaa,
 				_ => Viewport.ScreenSpaceAAEnum.Fxaa
 			};
 		}
@@ -1406,7 +1406,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			SunTileTint,
 			PartialShadeTileTint,
 			ShadeTileTint);
-		tileView.GrassDetailLevel = _grassDetail;
+		tileView.GraphicsDetailLevel = _graphicsDetail;
 		tileView.ConfigureGrassVisual(
 			GrassBaseDensity,
 			GrassCount,
@@ -2097,7 +2097,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			: source.InstanceCount;
 		if (sourceCount <= 0)
 			return;
-		Mesh grassPieceMesh = _grassDetail == GrassDetail.Full
+		Mesh grassPieceMesh = _graphicsDetail == GraphicsDetail.Full
 			? HexTile.GetAnimeGrassPieceMesh()
 			: MeadowMesh.Get(simple: true);
 
@@ -2129,7 +2129,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		int selectedCount = Mathf.Clamp(
 			Mathf.RoundToInt(
 				sourceCount * Mathf.Clamp(OuterGrassDensity, 0.0f, 1.0f) *
-				(_grassDetail == GrassDetail.Full ? 1f : 0.65f)),
+				(_graphicsDetail == GraphicsDetail.Full ? 1f : 0.65f)),
 			1,
 			sourceCount);
 		int sourceOffset = (int)(visualHash % (uint)sourceCount);
@@ -2528,7 +2528,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			$"DecorativeTile_OuterVegetation_{coord.Q}_{coord.R}";
 		vegetation.Transform = vegetationTransform;
 		vegetation.ProcessMode = ProcessModeEnum.Disabled;
-		if (visualGroup == OuterRingVisualGroup.CommonTree && _grassDetail != GrassDetail.Full)
+		if (visualGroup == OuterRingVisualGroup.CommonTree && _graphicsDetail != GraphicsDetail.Full)
 			ThinCanopy(vegetation);
 		AddChild(vegetation);
 		RegisterOuterVegetation(createTree, vegetationTransform.Origin);
@@ -2550,7 +2550,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			return;
 		if (_outerCanopy == null)
 		{
-			int count = _grassDetail == GrassDetail.Economy ? 16 : 34;
+			int count = _graphicsDetail == GraphicsDetail.Economy ? 16 : 34;
 			_outerCanopy = new MultiMesh
 			{
 				TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,

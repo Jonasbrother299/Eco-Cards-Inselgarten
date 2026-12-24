@@ -20,6 +20,14 @@ public partial class SceneTransition : CanvasLayer
 	public override void _EnterTree()
 	{
 		Instance = this;
+		// During the very first editor import the font files have no loaders
+		// yet. Apply the typeface once on game startup, after import.
+		var typeface = GD.Load<Theme>("res://assets/ui/themes/lora_font_theme.tres");
+		if (typeface != null)
+		{
+			ThemeDB.GetDefaultTheme().MergeWith(typeface);
+			GetTree().Root.Theme = typeface;
+		}
 	}
 
 	public override void _Ready()

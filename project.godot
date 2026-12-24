@@ -10,7 +10,8 @@ config_version=5
 
 [application]
 
-config/name="GameDesign-Prototyp"
+config/name="Eco Cards - Waldchronik"
+config/version="1.0.0"
 run/main_scene="uid://ifs463km2wex"
 config/features=PackedStringArray("4.6", "C#", "Forward Plus")
 boot_splash/bg_color=Color(0.063, 0.176, 0.169, 1)
@@ -29,11 +30,6 @@ window/size/borderless=true
 [dotnet]
 
 project/assembly_name="GameDesign-Prototyp"
-
-[gui]
-
-theme/custom="res://assets/ui/themes/lora_font_theme.tres"
-theme/custom_font="res://assets/ui/fonts/lora/Lora-Regular.otf"
 
 [physics]
 

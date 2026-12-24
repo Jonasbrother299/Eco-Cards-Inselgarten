@@ -82,7 +82,7 @@ public partial class HexTile : Node3D
 	private const float GrassBlockerEdgeMinimum = 0.55f;
 	private const float GrassBlockerEdgeMaximum = 1.20f;
 	private static Mesh _animeGrassPieceMesh;
-	internal GrassDetail GrassDetailLevel { get; set; } = GrassDetail.Full;
+	internal GraphicsDetail GraphicsDetailLevel { get; set; } = GraphicsDetail.Full;
 	private static bool _grassPieceLoadAttempted;
 	private float _grassBaseDensity = 1.0f;
 	private int _grassInstancesPerTile = 320;
@@ -1945,9 +1945,9 @@ public partial class HexTile : Node3D
 		MultiMesh expanded = new MultiMesh();
 		expanded.TransformFormat = MultiMesh.TransformFormatEnum.Transform3D;
 		expanded.UseCustomData = true;
-		expanded.Mesh = GrassDetailLevel == GrassDetail.Full
+		expanded.Mesh = GraphicsDetailLevel == GraphicsDetail.Full
 			? GetAnimeGrassPieceMesh() ?? source.Mesh
-			: MeadowMesh.Get(GrassDetailLevel == GrassDetail.Economy);
+			: MeadowMesh.Get(GraphicsDetailLevel == GraphicsDetail.Economy);
 		expanded.InstanceCount = _grassPlacementCandidates.Count;
 		expanded.VisibleInstanceCount = -1;
 		_grassBlockerTween?.Kill();
