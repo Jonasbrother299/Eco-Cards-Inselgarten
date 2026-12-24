@@ -1,6 +1,6 @@
 [gd_resource type="VisualShader" format=3 uid="uid://csnm1i1k0eshk"]
 
-[ext_resource type="Texture2D" uid="uid://b1uhljqahla82" path="res://assets/models/plants/grass/grass_DefaultMaterial_AlbedoTransparency.png" id="1_kgka3"]
+[ext_resource type="Texture2D" path="res://assets/models/plants/grass/grass_DefaultMaterial_AlbedoTransparency.png" id="1_kgka3"]
 [ext_resource type="Texture2D" uid="uid://dxslg4tew3fmu" path="res://shaders/leaves/windnoise.tres" id="2_kghr4"]
 
 [sub_resource type="VisualShaderNodeTexture" id="VisualShaderNodeTexture_hw6rg"]
