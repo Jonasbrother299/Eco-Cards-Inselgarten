@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://dbeuslydoe41t"]
 
 [ext_resource type="PackedScene" uid="uid://ccnrnc7ds03h3" path="res://assets/models/plants/Moss/Moss.fbx" id="1_uej0n"]
-[ext_resource type="Texture2D" uid="uid://bnlp8ddi5hbme" path="res://assets/models/plants/Moss/textures/Moss_Ground_AlbedoTransparency.png" id="2_dxob2"]
-[ext_resource type="Texture2D" uid="uid://gckim386p0ne" path="res://assets/models/plants/Moss/textures/Moss_Ground_Normal.png" id="3_rq4l1"]
+[ext_resource type="Texture2D" path="res://assets/models/plants/Moss/textures/Moss_Ground_AlbedoTransparency.png" id="2_dxob2"]
+[ext_resource type="Texture2D" path="res://assets/models/plants/Moss/textures/Moss_Ground_Normal.png" id="3_rq4l1"]
 [ext_resource type="Material" uid="uid://v0fgmrlyoypy" path="res://assets/models/plants/Moss/textures/mossmaterial.tres" id="4_qmn5a"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vsu6i"]

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="PlantDefinition" format=3 uid="uid://072530l8561r"]
 
 [ext_resource type="Script" uid="uid://cx0mxdvhm3vok" path="res://scripts/plants/PlantDefinition.cs" id="1_plant"]
-[ext_resource type="Texture2D" uid="uid://d3g3kemma33bb" path="res://assets/cards/card_pilz.png" id="2_card"]
+[ext_resource type="Texture2D" path="res://assets/cards/card_pilz.png" id="2_card"]
 [ext_resource type="PackedScene" uid="uid://bspdcpu85m8u8" path="res://scenes/board/plants/Mushroom.tscn" id="6_model"]
 
 [resource]

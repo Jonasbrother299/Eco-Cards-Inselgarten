@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wood" x1="0" x2="0.7" y1="0" y2="1">
+      <stop stop-color="#ffe4a0"/><stop offset="1" stop-color="#eb9240"/>
+    </linearGradient>
+    <radialGradient id="moss" cy="0.38">
+      <stop stop-color="#2a6955"/><stop offset="1" stop-color="#102d2b"/>
+    </radialGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="62" fill="url(#moss)" stroke="#d6b679" stroke-width="8"/>
+  <g transform="rotate(18 128 128)">
+    <path d="M124 78C110 52 117 28 142 19C144 32 118 41 140 74Z" fill="#ffdf91"/>
+    <path d="M128 54C156 12 197 31 200 20C192 60 163 66 128 54" fill="#b9dda0"/>
+    <path d="M126 54Q165 50 196 23" stroke="#438164" stroke-width="4" fill="none"/>
+    <path d="M63 120C53 71 96 65 129 65C163 65 203 77 193 120C155 108 105 109 63 120Z" fill="#e1a354" stroke="#ffe0a2" stroke-width="6"/>
+    <path d="M75 100L97 76L124 103L154 75L182 103M112 72L143 102L166 80M86 89L101 104L131 72" fill="none" stroke="#996130" stroke-width="5"/>
+    <path d="M70 130Q128 115 186 130C181 201 138 201 128 225C116 202 75 199 70 130" fill="url(#wood)"/>
+    <path d="M91 141Q92 162 108 178" stroke="#fff1cd" stroke-linecap="round" stroke-width="12" fill="none"/>
+    <path d="M156 180L161 173" stroke="#ae5527" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M54 43L59 59L75 64L59 69L54 85L49 69L33 64L49 59ZM201 159L205 170L216 174L205 178L201 189L197 178L186 174L197 170Z" fill="#ffedbb"/>
+</svg>

@@ -13,8 +13,9 @@ config_version=5
 config/name="GameDesign-Prototyp"
 run/main_scene="uid://ifs463km2wex"
 config/features=PackedStringArray("4.6", "C#", "Forward Plus")
-boot_splash/bg_color=Color(0.09813399, 0.16490671, 0.0042184438, 1)
+boot_splash/bg_color=Color(0.063, 0.176, 0.169, 1)
 boot_splash/show_image=false
+config/icon="res://assets/ui/decor/Emblem.svg"
 
 [autoload]
 

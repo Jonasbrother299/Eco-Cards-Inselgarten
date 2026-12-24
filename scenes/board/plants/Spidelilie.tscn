@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dcvamy8m5xu37"]
 
-[ext_resource type="PackedScene" uid="uid://b5w5jfsbhydt" path="res://assets/models/plants/SpiderliliFlower/Spidelilie.fbx" id="1_n5eok"]
+[ext_resource type="PackedScene" path="res://assets/models/plants/SpiderliliFlower/Spidelilie.fbx" id="1_n5eok"]
 [ext_resource type="Texture2D" uid="uid://cuotg0ar1ilfo" path="res://assets/models/plants/SpiderliliFlower/textures/Spidelilie_Material.001_AlbedoTransparency.png" id="2_kqu8o"]
 [ext_resource type="Texture2D" uid="uid://cg3q4yqeyb0ew" path="res://assets/models/plants/SpiderliliFlower/textures/Spidelilie_Material_AlbedoTransparency.png" id="3_pksuv"]
 

@@ -1,6 +1,6 @@
 using Godot;
 
-[GlobalClass]
+[GlobalClass, Tool]
 public partial class GameConfig : Resource
 {
 	public const string DefaultResourcePath =
