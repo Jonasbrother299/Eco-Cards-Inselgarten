@@ -1,4 +1,5 @@
 using Godot;
+using static ForestUI;
 
 public partial class PlantInspectionController : CanvasLayer
 {
@@ -43,16 +44,14 @@ public partial class PlantInspectionController : CanvasLayer
 	private ColorRect _darkOverlay;
 	private SubViewport _plantForegroundViewport;
 	private Camera3D _plantForegroundCamera;
-	private Control _badgeGroup;
-	private readonly Panel[] _badges = new Panel[3];
-	private readonly Line2D[] _badgePointers = new Line2D[3];
-	private Rect2 _badgeBounds;
+	private Control _sheet;
+	private Label _name;
+	private Label _location;
+	private Label _explanation;
+	private Label _consumption;
+	private Label _production;
+	private Label _growth;
 	private ShaderMaterial _overlayMaterial;
-	private ShaderMaterial _inactiveWaterMaterial;
-	private Texture2D _consumptionIcon;
-	private Texture2D _productionIcon;
-	private Texture2D _growthIcon;
-	private Texture2D _inactiveGrowthIcon;
 	private HexTile _selectedTile;
 	private PlantInstance _selectedPlant;
 	private float _selectedHexRadius = 1.0f;
@@ -66,11 +65,6 @@ public partial class PlantInspectionController : CanvasLayer
 		_cameraRig = GetNodeOrNull<CameraRigController>(CameraRigPath);
 		_camera = _cameraRig?.Camera;
 		_gameUi = GetNodeOrNull<CanvasLayer>(GameUiPath);
-		_consumptionIcon = GD.Load<Texture2D>(InspectionIconPath + "water_consumption.png");
-		_productionIcon = GD.Load<Texture2D>(InspectionIconPath + "water_production.png");
-		_growthIcon = GD.Load<Texture2D>(InspectionIconPath + "growth_active.png");
-		_inactiveGrowthIcon = GD.Load<Texture2D>(InspectionIconPath + "growth_inactive.png");
-
 		BuildInterface();
 		SetProcess(false);
 		SetProcessInput(false);
@@ -110,7 +104,6 @@ public partial class PlantInspectionController : CanvasLayer
 
 		SyncPlantForegroundView();
 		UpdateHexMask();
-		UpdateBadgePositions();
 	}
 
 	public override void _Input(InputEvent inputEvent)
@@ -164,7 +157,7 @@ public partial class PlantInspectionController : CanvasLayer
 		}
 
 		_transitionTween.TweenProperty(
-			_badgeGroup,
+			_sheet,
 			"modulate:a",
 			0.0f,
 			FadeDuration * 0.7f);
@@ -207,12 +200,11 @@ public partial class PlantInspectionController : CanvasLayer
 		_root.Visible = true;
 		_plantForegroundViewport.RenderTargetUpdateMode =
 			SubViewport.UpdateMode.Always;
-		_badgeGroup.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f);
+		_sheet.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f);
 		SetProcess(true);
 		SetProcessInput(true);
 		SyncPlantForegroundView();
 		UpdateHexMask();
-		UpdateBadgePositions();
 
 		_transitionTween?.Kill();
 		_transitionTween = CreateTween();
@@ -229,7 +221,7 @@ public partial class PlantInspectionController : CanvasLayer
 		}
 
 		_transitionTween.TweenProperty(
-			_badgeGroup,
+			_sheet,
 			"modulate:a",
 			1.0f,
 			FadeDuration * 0.8f);
@@ -260,6 +252,7 @@ public partial class PlantInspectionController : CanvasLayer
 		{
 			_plantForegroundViewport.RenderTargetUpdateMode =
 				SubViewport.UpdateMode.Disabled;
+			_plantForegroundViewport.Size = new Vector2I(2, 2);
 		}
 	}
 
@@ -346,141 +339,70 @@ public partial class PlantInspectionController : CanvasLayer
 
 	private void RefreshInformation(PlantInstance plant)
 	{
-		PlantDefinition definition = plant.Definition;
+		var definition = plant.Definition;
 		int production = plant.GetWaterProduction();
-		if (_selectedTile.GetParent() is BoardManager boardManager)
+		int consumption = plant.GetWaterConsumption();
+		int bonus = 0;
+		if (_selectedTile.GetParent() is BoardManager board)
 		{
-			WaterBalanceCalculation balance = WaterBalanceCalculator.Calculate(
-				boardManager, activeEvents: null);
-			foreach (PlantWaterResult result in balance.Plants)
+			var mode = GetNodeOrNull<TurnManager>("../TurnManager")?.WaterManagement ??
+				WaterManagementMode.CurrentAllPlants;
+			var balance = WaterBalanceCalculator.Calculate(board, null, mode);
+			foreach (var result in balance.Plants)
 			{
 				if (!result.Coord.Equals(_selectedTile.Data.Coord))
 					continue;
-
-				production = result.Production + result.AdjacentProductionBonus;
+				bonus = result.AdjacentProductionBonus;
+				production = result.Production + bonus;
+				consumption = result.Consumption;
 				break;
 			}
 		}
 
-		int consumption = plant.GetWaterConsumption();
-		SetBadgeIcons(
-			_badges[0], definition.WaterConsumption, consumption,
-			_consumptionIcon, _productionIcon, false);
-		bool showConsumption = consumption > 0;
-		_badges[0].Visible = showConsumption;
-		_badgePointers[0].Visible = showConsumption;
-		SetBadgeIcons(
-			_badges[1], definition.WaterProduction, production,
-			_productionIcon, _productionIcon, false);
-		bool showProduction = definition.WaterProduction > 0 || production > 0;
-		_badges[1].Visible = showProduction;
-		_badgePointers[1].Visible = showProduction;
-		SetBadgeIcons(
-			_badges[2], Mathf.Max(definition.GrowthStageCount, 2),
-			plant.VisualGrowthStage, _growthIcon, _inactiveGrowthIcon, true);
-
-		Vector2[] centers =
+		string light = _selectedTile.Data.LightLevel switch
 		{
-			new Vector2(-200.0f, -90.0f),
-			new Vector2(0.0f, -188.0f),
-			new Vector2(252.0f, -38.0f)
+			LightLevel.PartialShade => "Halbschatten",
+			LightLevel.Shade => "Schatten",
+			_ => "Sonne"
 		};
-		bool hasBadgeBounds = false;
-		for (int index = 0; index < _badges.Length; index++)
+		_name.Text = definition.DisplayName;
+		_location.Text = light + (plant.WasCreatedBySpread ? "   ·   Wild gewachsen" : "   ·   Gepflanzt");
+		_consumption.Text = consumption == 0 ? "Kein Verbrauch" : $"−{consumption} Wasser";
+		_production.Text = production == 0 ? "Noch kein Ertrag" : $"+{production} Wasser";
+		if (definition.WaterProduction == 0 && production == 0)
+			_production.Text = "Kein Ertrag";
+		_growth.Text = plant.RemainingGrowthRounds switch
 		{
-			Panel badge = _badges[index];
-			if (!badge.Visible)
-				continue;
-
-			badge.Position = centers[index] - badge.Size * 0.5f;
-			Rect2 bounds = new Rect2(badge.Position, badge.Size);
-			_badgeBounds = hasBadgeBounds ? _badgeBounds.Merge(bounds) : bounds;
-			hasBadgeBounds = true;
-
-			Vector2 direction = -centers[index].Normalized();
-			Vector2 halfSize = badge.Size * 0.5f;
-			float edgeDistance = Mathf.Min(
-				halfSize.X / Mathf.Max(Mathf.Abs(direction.X), 0.001f),
-				halfSize.Y / Mathf.Max(Mathf.Abs(direction.Y), 0.001f));
-			Vector2 start = centers[index] + direction * edgeDistance;
-			_badgePointers[index].Points = new[]
+			0 => "Ausgewachsen",
+			1 => "Noch 1 Tag",
+			_ => $"Noch {plant.RemainingGrowthRounds} Tage"
+		};
+		_explanation.Text = bonus > 0
+			? $"Ein reifer Pilz in der Nachbarschaft liefert bereits +{bonus} Wasser im Ertrag dieser Pflanze."
+			: definition.Type switch
 			{
-				start,
-				start + direction * 54.0f
+				PlantType.Moss => $"Reifes Moos gewinnt täglich {definition.WaterProduction} Wasser. Ein reifer Pilz daneben erhöht den Ertrag.",
+				PlantType.Flower => "Eine reife Blume hilft ihren Nachbarn, sich auf freie Felder auszubreiten.",
+				PlantType.Birch => "Eine ausgewachsene Birke spendet Schatten. So entstehen neue Plätze für Moos und Pilze.",
+				PlantType.Mushroom => "Ein reifer Pilz erhöht den Ertrag benachbarter reifer Pflanzen. Bäume sind ausgenommen.",
+				_ => definition.Description
 			};
-		}
 	}
 
-	private void SetBadgeIcons(
-		Panel badge,
-		int total,
-		int active,
-		Texture2D activeIcon,
-		Texture2D inactiveIcon,
-		bool isGrowth)
+	private void Arrange() => Fit(_sheet, _root.Size, new(1500, 900));
+
+	private Label Metric(Control parent, int x, string title, string icon, Color color)
 	{
-		foreach (Node child in badge.GetChildren())
+		var panel = Panel(parent, x, 20, 350, 105, Spruce, 16, 0);
+		Add(panel, new TextureRect
 		{
-			badge.RemoveChild(child);
-			child.QueueFree();
-		}
-
-		int count = Mathf.Max(Mathf.Max(total, active), 0);
-		float iconHeight = isGrowth ? 96.0f : 112.0f;
-		Texture2D texture = activeIcon ?? inactiveIcon;
-		float aspect = texture == null
-			? 0.625f
-			: (float)texture.GetWidth() / Mathf.Max(texture.GetHeight(), 1);
-		float iconWidth = iconHeight * aspect;
-		float advance = isGrowth ? 40.0f : 44.0f;
-		float contentWidth = count > 0 ? iconWidth + (count - 1) * advance : 0.0f;
-		float width = Mathf.Max(contentWidth + 32.0f, 144.0f);
-		badge.Size = new Vector2(width, 144.0f);
-
-		for (int index = 0; index < count; index++)
-		{
-			bool isActive = index < active;
-			TextureRect icon = new TextureRect
-			{
-				Texture = isActive ? activeIcon : inactiveIcon,
-				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-				StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-				MouseFilter = Control.MouseFilterEnum.Ignore,
-				TextureFilter = CanvasItem.TextureFilterEnum.Linear,
-				Size = new Vector2(iconWidth, iconHeight),
-				Position = new Vector2(
-					(width - contentWidth) * 0.5f + index * advance,
-					(144.0f - iconHeight) * 0.5f)
-			};
-			if (!isActive && !isGrowth)
-				icon.Material = _inactiveWaterMaterial;
-			badge.AddChild(icon);
-		}
-	}
-
-	private void UpdateBadgePositions()
-	{
-		Vector2 viewportSize = GetViewport().GetVisibleRect().Size;
-		if (viewportSize.X <= 0.0f || viewportSize.Y <= 0.0f)
-			return;
-
-		Vector3 anchor = _selectedTile.ToGlobal(
-			new Vector3(0.0f, HexMaskWorldHeight, 0.0f));
-		_badgeGroup.Visible = !_camera.IsPositionBehind(anchor);
-		float scale = Mathf.Min(viewportSize.Y / 720.0f, 1.5f);
-		float margin = Mathf.Min(18.0f, Mathf.Min(viewportSize.X, viewportSize.Y) * 0.05f);
-		scale = Mathf.Min(scale,
-			(viewportSize.X - margin * 2.0f) / _badgeBounds.Size.X);
-		scale = Mathf.Min(scale,
-			(viewportSize.Y - margin * 2.0f) / _badgeBounds.Size.Y);
-		_badgeGroup.Scale = Vector2.One * scale;
-
-		Vector2 position = _camera.UnprojectPosition(anchor);
-		Vector2 minPosition = Vector2.One * margin - _badgeBounds.Position * scale;
-		Vector2 maxPosition = viewportSize - Vector2.One * margin - _badgeBounds.End * scale;
-		_badgeGroup.Position = new Vector2(
-			Mathf.Clamp(position.X, minPosition.X, maxPosition.X),
-			Mathf.Clamp(position.Y, minPosition.Y, maxPosition.Y));
+			Texture = GD.Load<Texture2D>(InspectionIconPath + icon + ".png"),
+			MouseFilter = Control.MouseFilterEnum.Ignore,
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+		}, 19, 17, 58, 71);
+		Text(panel, title, 93, 10, 248, 36, 21, Fog);
+		return Text(panel, "", 93, 44, 248, 48, 27, color, true);
 	}
 
 	private void BuildInterface()
@@ -546,63 +468,18 @@ public partial class PlantInspectionController : CanvasLayer
 			"plant_foreground_mask",
 			_plantForegroundViewport.GetTexture());
 
-		_inactiveWaterMaterial = new ShaderMaterial
-		{
-			Shader = new Shader
-			{
-				Code = @"shader_type canvas_item;
-void fragment() {
-	float gray = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
-	float blue_fill = smoothstep(0.0, 0.12, COLOR.b - COLOR.r);
-	COLOR.rgb = mix(COLOR.rgb, vec3(gray), blue_fill);
-}"
-			}
-		};
-		_badgeGroup = new Control
-		{
-			Name = "PlantStatusBadges",
-			MouseFilter = Control.MouseFilterEnum.Ignore
-		};
-		_root.AddChild(_badgeGroup);
-
-		for (int index = 0; index < _badgePointers.Length; index++)
-		{
-			_badgePointers[index] = new Line2D
-			{
-				Width = 4.0f,
-				DefaultColor = new Color("775139"),
-				Antialiased = true
-			};
-			_badgeGroup.AddChild(_badgePointers[index]);
-		}
-
-		string[] names = { "WaterConsumption", "WaterProduction", "Growth" };
-		for (int index = 0; index < _badges.Length; index++)
-		{
-			_badges[index] = new Panel
-			{
-				Name = names[index],
-				MouseFilter = Control.MouseFilterEnum.Ignore
-			};
-			_badges[index].AddThemeStyleboxOverride("panel", CreateBadgeStyle());
-			_badgeGroup.AddChild(_badges[index]);
-		}
-	}
-
-	private static StyleBoxFlat CreateBadgeStyle()
-	{
-		return new StyleBoxFlat
-		{
-			BgColor = new Color("d8bc94"),
-			BorderColor = new Color("775139"),
-			BorderWidthLeft = 5,
-			BorderWidthTop = 5,
-			BorderWidthRight = 5,
-			BorderWidthBottom = 5,
-			CornerRadiusTopLeft = 18,
-			CornerRadiusTopRight = 18,
-			CornerRadiusBottomRight = 18,
-			CornerRadiusBottomLeft = 18
-		};
+		_sheet = new Control { Name = "FieldNotes", MouseFilter = Control.MouseFilterEnum.Ignore };
+		_root.AddChild(_sheet);
+		_root.Resized += Arrange;
+		Arrange();
+		var header = Panel(_sheet, 30, 25, 502, 118, Ink, 22, 2);
+		_name = Text(header, "", 24, 8, 456, 58, 40, Gold, true);
+		_location = Text(header, "", 24, 66, 456, 39, 23, Mint);
+		Action(_sheet, "Back", "Zur Insel   ·   Esc", 1212, 25, 258, 70, 24, CloseInspection, true);
+		var footer = Panel(_sheet, 185, 680, 1130, 195, Ink, 24, 2);
+		_consumption = Metric(footer, 20, "Verbrauch pro Tag", "water_consumption", Gold);
+		_production = Metric(footer, 390, "Ertrag pro Tag", "water_production", Water);
+		_growth = Metric(footer, 760, "Wachstum", "growth_active", Mint);
+		_explanation = Text(footer, "", 24, 130, 1082, 61, 21, Paper, wrap: true, center: true);
 	}
 }

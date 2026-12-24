@@ -1,4 +1,5 @@
 using Godot;
+using System.Runtime.InteropServices;
 using System;
 using System.Collections.Generic;
 
@@ -9,8 +10,12 @@ public partial class PlacementGuide : Control
 	private readonly record struct Target(HexTile Tile, Vector3 Position, bool Helpful);
 	private readonly List<Target> _targets = new();
 	private readonly Vector3[] _corners = new Vector3[6];
-	private readonly Vector2[] _outline = new Vector2[7];
-	private readonly Vector2[] _star = new Vector2[8];
+	private readonly Vector2[] _outline = new Vector2[6];
+	private readonly Vector2[] _normals = new Vector2[6];
+	private readonly Vector2[] _marker = new Vector2[16];
+	private readonly List<int> _indices = new();
+	private readonly List<Vector2> _vertices = new();
+	private readonly List<Color> _colors = new();
 	private Transform3D _cameraTransform;
 	private Vector2 _viewportSize;
 	private float _fov;
@@ -111,6 +116,9 @@ public partial class PlacementGuide : Control
 		if (camera == null)
 			return;
 		Transform2D canvas = GetGlobalTransformWithCanvas().AffineInverse();
+		_indices.Clear();
+		_vertices.Clear();
+		_colors.Clear();
 		foreach (var target in _targets)
 		{
 			Vector3 position = target.Position;
@@ -121,21 +129,79 @@ public partial class PlacementGuide : Control
 			Vector2 center = canvas * camera.UnprojectPosition(position);
 			for (int i = 0; i < 6; i++)
 				_outline[i] = canvas * camera.UnprojectPosition(position + _corners[i]);
-			_outline[6] = _outline[0];
 			if (selected)
-				DrawColoredPolygon(_outline, new Color(accent, 0.27f));
-			DrawPolyline(_outline, new Color("173925bb"), selected ? 8 : 4, true);
-			DrawPolyline(_outline, new Color(accent, selected || target.Helpful ? 1f : 0.72f),
-				selected ? 4 : 2, true);
-			DrawCircle(center, target.Helpful ? 14 : 6, new Color("18372ae6"), true, -1, true);
+				Fill(center, _outline, new Color(accent, 0.26f));
+			for (int i = 0; i < 6; i++)
+				_normals[i] = (_outline[(i + 1) % 6] - _outline[(i + 5) % 6]).Orthogonal().Normalized();
+
+			float w = selected ? 2.5f : 1.1f;
+			Color edge = new("15392bc9");
+			Color line = new(accent, selected || target.Helpful ? 1f : 0.75f);
+			// A feathered border reads against sunlit rocks and dark foliage.
+			Ring(-w - 2, new Color(edge, 0), false);
+			Ring(-w - 0.6f, edge);
+			Ring(-w, line);
+			Ring(w, line);
+			Ring(w + 0.6f, edge);
+			Ring(w + 2, new Color(edge, 0));
+
+			Circle(center, target.Helpful ? 14 : 6, new Color("18372ae6"));
 			if (target.Helpful)
 			{
-				for (int i = 0; i < _star.Length; i++)
-					_star[i] = center + Vector2.FromAngle(i * Mathf.Tau / 8) * (i % 2 == 0 ? 11 : 4);
-				DrawColoredPolygon(_star, accent);
+				for (int i = 0; i < 8; i++)
+					_marker[i] = center + Vector2.FromAngle(i * Mathf.Tau / 8) * (i % 2 == 0 ? 11 : 4);
+				Fill(center, _marker.AsSpan(0, 8), accent);
 			}
 			else
-				DrawCircle(center, 3.5f, accent, true, -1, true);
+				Circle(center, 3.5f, accent);
 		}
+
+		// All lit cells, markers and outlines share one draw call. Reuse storage as the camera moves.
+		if (_indices.Count > 0)
+			RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), CollectionsMarshal.AsSpan(_indices),
+				CollectionsMarshal.AsSpan(_vertices), CollectionsMarshal.AsSpan(_colors), default, default, default, default, -1);
+	}
+
+	private void Ring(float offset, Color color, bool connect = true)
+	{
+		int start = _vertices.Count;
+		for (int i = 0; i < 6; i++)
+		{
+			_vertices.Add(_outline[i] + offset * _normals[i]);
+			_colors.Add(color);
+			if (!connect)
+				continue;
+			int a = start + i;
+			int b = start + (i + 1) % 6;
+			Triangle(a, b, b - 6);
+			Triangle(a, b - 6, a - 6);
+		}
+	}
+
+	private void Circle(Vector2 center, float radius, Color color)
+	{
+		for (int i = 0; i < _marker.Length; i++)
+			_marker[i] = center + Vector2.FromAngle(i * Mathf.Tau / _marker.Length) * radius;
+		Fill(center, _marker, color);
+	}
+
+	private void Fill(Vector2 center, ReadOnlySpan<Vector2> outline, Color color)
+	{
+		int first = _vertices.Count;
+		_vertices.Add(center);
+		_colors.Add(color);
+		for (int i = 0; i < outline.Length; i++)
+		{
+			_vertices.Add(outline[i]);
+			_colors.Add(color);
+			Triangle(first, first + i + 1, first + (i + 1) % outline.Length + 1);
+		}
+	}
+
+	private void Triangle(int a, int b, int c)
+	{
+		_indices.Add(a);
+		_indices.Add(b);
+		_indices.Add(c);
 	}
 }
