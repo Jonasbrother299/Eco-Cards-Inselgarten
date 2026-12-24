@@ -477,6 +477,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 	private bool _hasAppliedGrassAppearance;
 	private bool _showEditorPreview;
 	private GrassDetail _grassDetail = GrassDetail.Full;
+	private MultiMesh _outerCanopy;
 	private int GrassCount => _grassDetail switch
 	{
 		GrassDetail.Economy => GrassInstancesPerTile / 3,
@@ -494,7 +495,15 @@ public partial class BoardManager : Node3D, ISerializationListener
 		}
 
 		if (!Engine.IsEditorHint())
+		{
 			_grassDetail = SettingsMenu.LoadGrassDetail();
+			GetViewport().ScreenSpaceAA = _grassDetail switch
+			{
+				GrassDetail.Economy => Viewport.ScreenSpaceAAEnum.Disabled,
+				GrassDetail.Full => Viewport.ScreenSpaceAAEnum.Smaa,
+				_ => Viewport.ScreenSpaceAAEnum.Fxaa
+			};
+		}
 		InitializeBoardVisuals();
 		// Inspector polling is only needed for live editor previews.
 		SetProcess(Engine.IsEditorHint());
@@ -2519,6 +2528,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 			$"DecorativeTile_OuterVegetation_{coord.Q}_{coord.R}";
 		vegetation.Transform = vegetationTransform;
 		vegetation.ProcessMode = ProcessModeEnum.Disabled;
+		if (visualGroup == OuterRingVisualGroup.CommonTree && _grassDetail != GrassDetail.Full)
+			ThinCanopy(vegetation);
 		AddChild(vegetation);
 		RegisterOuterVegetation(createTree, vegetationTransform.Origin);
 		RegisterOuterVegetationNode(vegetation, visualGroup);
@@ -2528,6 +2539,28 @@ public partial class BoardManager : Node3D, ISerializationListener
 			VegetationVisibilityRange,
 			VisibilityRangeMargin,
 			FrustumCullMargin);
+	}
+
+	private void ThinCanopy(Node3D tree)
+	{
+		// The distant broadleaf trees share an 80-instance leaf cloud. Sample
+		// the entire crown, and never modify the source or the playable oak.
+		var leaves = tree.GetNodeOrNull<MultiMeshInstance3D>("Leaves_001/MultiMeshInstance3D");
+		if (leaves?.Multimesh is not { InstanceCount: > 32 } source)
+			return;
+		if (_outerCanopy == null)
+		{
+			int count = _grassDetail == GrassDetail.Economy ? 16 : 34;
+			_outerCanopy = new MultiMesh
+			{
+				TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+				Mesh = source.Mesh, InstanceCount = count
+			};
+			for (int i = 0; i < count; i++)
+				_outerCanopy.SetInstanceTransform(i,
+					source.GetInstanceTransform(i * source.InstanceCount / count));
+		}
+		leaves.Multimesh = _outerCanopy;
 	}
 
 	private bool IsOuterVegetationPositionAllowed(
