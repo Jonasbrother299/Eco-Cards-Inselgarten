@@ -61,10 +61,10 @@ func run():
 	check(paused and journal.find_child("PreviousDay", true, false).disabled and
 			journal.find_child("NextDay", true, false).disabled, "Startmarke im Wasserverlauf")
 	await key(KEY_L)
-	check(paused and journal.visible, "Lichtkarte öffnen")
+	check(paused and journal.visible and root.disable_3d, "Lichtkarte öffnen, 3D pausieren")
 	await key(KEY_RIGHT)
 	await key(KEY_1)
-	check(not paused and save().CardsPlayed == 1, "Aus der Karte pflanzen")
+	check(not paused and not root.disable_3d and save().CardsPlayed == 1, "Aus der Karte pflanzen")
 	await key(KEY_Z, true)
 	check(save().CardsPlayed == 0 and save().Hand.size() == 3, "Moos zurücknehmen")
 	for button in [KEY_1, KEY_ENTER, KEY_2, KEY_ENTER]:
@@ -88,7 +88,7 @@ func run():
 	check(journal.find_child("PreviousDay", true, false).disabled, "Zum Anfang des Verlaufs")
 	await key(KEY_R)
 	await key(KEY_V)
-	check(paused and not hud.is_visible_in_tree(), "Tier aus der Nähe ansehen")
+	check(paused and not root.disable_3d and not hud.is_visible_in_tree(), "Tier aus der Nähe ansehen")
 	await key(KEY_ESCAPE)
 	check(not paused and hud.is_visible_in_tree(), "Insel wiederherstellen")
 	await key(KEY_T)
@@ -105,7 +105,7 @@ func run():
 	check(not paused and after.Water == before.Water - 2 and after.NextTradeDay == 6, "Tausch verbuchen")
 	await key(KEY_ESCAPE)
 	var pause_menu = current_scene.get_node("UI/PauseMenuLayer/PauseMenu")
-	check(paused and pause_menu.visible, "Pausieren")
+	check(paused and pause_menu.visible and root.disable_3d, "Pausieren")
 	var panel = pause_menu.find_child("PausePanel", true, false)
 	for item in ["Encyclopedia", "Settings", "Restart", "Tutorial", "Quit", "MainMenu"]:
 		panel.get_node(item + "Button").pressed.emit()
@@ -116,7 +116,7 @@ func run():
 	panel.get_node("MainMenuButton").pressed.emit()
 	pause_menu.find_child("ConfirmButton", true, false).pressed.emit()
 	await scene_ready("MainMenu")
-	check(current_scene.get_node("%ResumeButton").visible, "Fortsetzen anbieten")
+	check(current_scene.get_node("%ResumeButton").visible and not root.disable_3d, "Fortsetzen anbieten")
 	# A puzzle must never replace a saved match, even after earning a reward.
 	var saved_bytes = FileAccess.get_file_as_string(SLOT)
 	current_scene.get_node("%ChronicleButton").pressed.emit()
@@ -171,7 +171,7 @@ func run():
 		if result.visible:
 			break
 		await key(KEY_SPACE)
-	check(paused and result.visible and not FileAccess.file_exists(SLOT) and
+	check(paused and root.disable_3d and result.visible and not FileAccess.file_exists(SLOT) and
 			not FileAccess.file_exists(SLOT + ".bak"), "Am Ende beide Spielstanddateien entfernen")
 	await key(KEY_R)
 	check(result.find_child("WaterPlot", true, false).is_visible_in_tree(), "Verlauf nach Sieg")
@@ -180,13 +180,13 @@ func run():
 	await key(KEY_ESCAPE)
 	result.find_child("ViewBoardButton", true, false).pressed.emit()
 	await process_frame
-	check(result.find_child("RestoreResultButton", true, false).is_visible_in_tree(), "Abschlussbild")
+	check(not root.disable_3d and result.find_child("RestoreResultButton", true, false).is_visible_in_tree(), "Abschlussbild")
 	await key(KEY_ESCAPE)
 	var resume = result.find_child("ContinueButton", true, false)
 	check(resume.is_visible_in_tree(), "Sieg und Auswertung")
 	resume.pressed.emit()
 	await process_frame
-	check(not paused and save().Continuing and save().Found, "Nach dem Sieg weiterspielen")
+	check(not paused and not root.disable_3d and save().Continuing and save().Found, "Nach dem Sieg weiterspielen")
 	await process_frame
 	print("PASS ", checks, " Spielablaufprüfungen")
 	quit()

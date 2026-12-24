@@ -61,6 +61,7 @@ public partial class EndGameScreen : Control
 		_shade = new ColorRect { Color = new("061b1cdb"), MouseFilter = MouseFilterEnum.Stop };
 		AddChild(_shade);
 		_shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		ForestBackdrop.Attach(_shade);
 		_sheet = new Control { Name = "EndSheet", MouseFilter = MouseFilterEnum.Ignore };
 		AddChild(_sheet);
 		Arrange();

@@ -26,6 +26,7 @@ public partial class ForestJournal : ColorRect
 		ZIndex = 240;
 		Resized += Arrange;
 		Hide();
+		ForestBackdrop.Attach(this);
 	}
 
 	public void Open(GameManager game, TurnManager turn, BoardData board, WaterBalanceCalculation balance, Key page)
