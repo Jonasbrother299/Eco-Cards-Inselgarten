@@ -2105,10 +2105,9 @@ public partial class BoardManager : Node3D, ISerializationListener
 		float angle = Mathf.PosMod(
 			Mathf.Atan2(sectorPosition.Z, sectorPosition.X),
 			Mathf.Tau);
-		int sector = Mathf.Clamp(
-			Mathf.FloorToInt(angle / Mathf.Tau * 6.0f),
-			0,
-			5);
+		// Smaller arcs allow the renderer to reject the grass behind the camera.
+		const int arcs = 12;
+		int sector = Mathf.Clamp(Mathf.FloorToInt(angle / Mathf.Tau * arcs), 0, arcs - 1);
 		var batchKey = (Scene: tileScene, Sector: sector);
 
 		if (!_decorativeGrassBatches.TryGetValue(
@@ -2126,12 +2125,17 @@ public partial class BoardManager : Node3D, ISerializationListener
 			_decorativeGrassBatches.Add(batchKey, batch);
 		}
 
+		// Preserve the detailed strip by the water. Towards the perimeter
+		// the painted grass underneath takes over from individual tufts.
+		float depth = Mathf.Clamp((GetHexDistance(coord) - innerRadius) / 4f, 0, 1);
+		float density = _graphicsDetail switch
+		{
+			GraphicsDetail.Economy => Mathf.Lerp(.38f, .08f, depth),
+			GraphicsDetail.Balanced => Mathf.Lerp(.65f, .19f, depth),
+			_ => 1f
+		};
 		int selectedCount = Mathf.Clamp(
-			Mathf.RoundToInt(
-				sourceCount * Mathf.Clamp(OuterGrassDensity, 0.0f, 1.0f) *
-				(_graphicsDetail == GraphicsDetail.Full ? 1f : 0.65f)),
-			1,
-			sourceCount);
+			Mathf.RoundToInt(sourceCount * OuterGrassDensity * density), 1, sourceCount);
 		int sourceOffset = (int)(visualHash % (uint)sourceCount);
 
 		for (int selectedIndex = 0;

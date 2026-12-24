@@ -95,45 +95,19 @@ vec3 state_neighbor_contribution(vec2 neighbor_state, float edge_weight) {
 	return vec3(neighbor_state * edge_weight, edge_weight);
 }
 
-void vertex() {
-	vec3 instance_world_position = MODEL_MATRIX[3].xyz;
-	vec3 undeformed_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float instance_random = hash_position(
-		instance_world_position.xz + vec2(grass_state.w * 7.31, grass_state.w * 3.17)
-	);
-	float shape_random = hash_position(
-		instance_world_position.zx + vec2(19.17, 47.73)
-	);
-	float painted_normal_x = texture(
-		wind_noise,
-		instance_world_position.xz * patch_scale * 1.8 + vec2(0.23, 0.61)
-	).r * 2.0 - 1.0;
-	float painted_normal_z = texture(
-		wind_noise,
-		instance_world_position.xz * patch_scale * 1.8 + vec2(0.79, 0.17)
-	).r * 2.0 - 1.0;
-	vec3 painted_world_normal = normalize(vec3(
-		painted_normal_x * 0.34,
-		1.0,
-		painted_normal_z * 0.34
-	));
-	vec3 painted_local_normal = normalize(
-		transpose(mat3(MODEL_MATRIX)) * painted_world_normal
-	);
-	float height_patch_noise = texture(
-		wind_noise,
-		instance_world_position.xz * height_patch_scale + vec2(0.17, 0.83)
-	).r;
-	float height_patch = mix(
-		height_patch_min,
-		1.0,
-		smoothstep(0.30, 0.72, height_patch_noise)
-	);
-	grass_root_world_position = instance_world_position.xz;
+// Only playable plots need to blend their neighbours and clip the island edge.
+// Distant batches never sample the six surrounding plots.
+vec2 plot_state(vec3 instance_world_position, vec3 undeformed_world_position,
+		out float outside_border, out float dryness) {
+	if (grass_border.z <= 0.0) {
+		outside_border = 0.0;
+		dryness = grass_state.z;
+		return grass_state.xy;
+	}
 
 	vec2 border_position = instance_world_position.xz - grass_border.xy;
 	float border_edge = max(grass_border.z - grass_border.w, 0.0);
-	float outside_border = 0.0;
+	outside_border = 0.0;
 	outside_border = max(outside_border, crosses_border(
 		border_position,
 		grass_border_directions_01.xy,
@@ -246,7 +220,7 @@ void vertex() {
 	dry_blend += dry_neighbor_contribution(
 		grass_neighbor_dry_45.z,
 		dry_neighbor_weight_5);
-	blade_dry_amount = clamp(dry_blend.x / dry_blend.y, 0.0, 1.0);
+	dryness = clamp(dry_blend.x / dry_blend.y, 0.0, 1.0);
 
 	vec3 state_blend = vec3(grass_state.xy, 1.0);
 	state_blend += state_neighbor_contribution(
@@ -267,8 +241,51 @@ void vertex() {
 	state_blend += state_neighbor_contribution(
 		grass_neighbor_state_45.zw,
 		neighbor_weight_5);
-	vec2 blended_grass_state = state_blend.xy / max(state_blend.z, 0.0001);
+	return state_blend.xy / max(state_blend.z, 0.0001);
+}
 
+void vertex() {
+	vec3 instance_world_position = MODEL_MATRIX[3].xyz;
+	vec3 undeformed_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float instance_random = hash_position(
+		instance_world_position.xz + vec2(grass_state.w * 7.31, grass_state.w * 3.17)
+	);
+	float shape_random = hash_position(
+		instance_world_position.zx + vec2(19.17, 47.73)
+	);
+	float painted_normal_x = texture(
+		wind_noise,
+		instance_world_position.xz * patch_scale * 1.8 + vec2(0.23, 0.61)
+	).r * 2.0 - 1.0;
+	float painted_normal_z = texture(
+		wind_noise,
+		instance_world_position.xz * patch_scale * 1.8 + vec2(0.79, 0.17)
+	).r * 2.0 - 1.0;
+	vec3 painted_world_normal = normalize(vec3(
+		painted_normal_x * 0.34,
+		1.0,
+		painted_normal_z * 0.34
+	));
+	vec3 painted_local_normal = normalize(
+		transpose(mat3(MODEL_MATRIX)) * painted_world_normal
+	);
+	float height_patch_noise = texture(
+		wind_noise,
+		instance_world_position.xz * height_patch_scale + vec2(0.17, 0.83)
+	).r;
+	float height_patch = mix(
+		height_patch_min,
+		1.0,
+		smoothstep(0.30, 0.72, height_patch_noise)
+	);
+	grass_root_world_position = instance_world_position.xz;
+
+	float outside_border;
+	float dryness;
+	vec2 blended_grass_state = plot_state(
+		instance_world_position, undeformed_world_position, outside_border, dryness
+	);
+	blade_dry_amount = dryness;
 	float blade_visibility =
 		step(instance_random, clamp(blended_grass_state.x, 0.0, 1.0)) *
 		(1.0 - outside_border);
