@@ -1,315 +1,247 @@
 using Godot;
+using static ForestUI;
 
+// Keep a single result page. Continuing a won game may produce a second,
+// final result, but never a second record.
 public partial class EndGameScreen : Control
 {
-	private const string MainScenePath = "res://scenes/Main.tscn";
-	private const string MainMenuScenePath = "res://scenes/UI/MainMenu.tscn";
-
-	[ExportGroup("Colors")]
-	[Export] public Color VictoryColor = new Color(0.55f, 0.58f, 0.32f);
-	[Export] public Color DefeatColor = new Color(0.84f, 0.48f, 0.34f);
-
-	private PanelContainer _resultPanel;
-	private Label _outcomeLabel;
-	private Label _titleLabel;
-	private Label _messageLabel;
-	private Label _roundValue;
-	private Label _waterValue;
-	private Control _dimmer;
-	private Control _centerContainer;
-	private Button _continueButton;
-	private Button _viewBoardButton;
-	private Button _restoreResultButton;
-	private Button _restartButton;
-	private Button _mainMenuButton;
-	private CameraRigController _cameraRig;
-	private ProcessModeEnum _cameraRigProcessMode;
-	private TurnManager _turnManager;
-	private Tween _entranceTween;
-	private bool _isInspectingBoard;
-	private bool _hasWarnedAboutMissingTurnManager;
+	private TurnManager _turn;
+	private GameManager _game;
+	private CameraRigController _camera;
+	private ProcessModeEnum _cameraMode;
+	private CanvasLayer _hud;
+	private Control _sheet;
+	private Control _result;
+	private Button _primary;
+	private Button _return;
+	private ColorRect _shade;
+	private Tween _entrance;
+	private bool _inspecting;
+	private bool _changingScene;
 
 	public override void _Ready()
 	{
 		ProcessMode = ProcessModeEnum.Always;
-
-		_resultPanel = GetNode<PanelContainer>("%ResultPanel");
-		_outcomeLabel = GetNode<Label>("%OutcomeLabel");
-		_titleLabel = GetNode<Label>("%TitleLabel");
-		_messageLabel = GetNode<Label>("%MessageLabel");
-		_roundValue = GetNode<Label>("%RoundValue");
-		_waterValue = GetNode<Label>("%WaterValue");
-		_dimmer = GetNode<Control>("Dimmer");
-		_centerContainer = GetNode<Control>("CenterContainer");
-		_continueButton = GetNode<Button>("%ContinueButton");
-		_viewBoardButton = GetNode<Button>("%ViewBoardButton");
-		_restoreResultButton = GetNode<Button>("%RestoreResultButton");
-		_restartButton = GetNode<Button>("%RestartButton");
-		_mainMenuButton = GetNode<Button>("%MainMenuButton");
-
-		_continueButton.Pressed += ContinueGame;
-		_viewBoardButton.Pressed += ShowBoard;
-		_restoreResultButton.Pressed += ShowResultPanel;
-		_restartButton.Pressed += RestartGame;
-		_mainMenuButton.Pressed += OpenMainMenu;
-
-		_cameraRig = GetTree().CurrentScene?.GetNodeOrNull<CameraRigController>(
-			"CameraRig");
-
-		if (_cameraRig != null)
-			_cameraRigProcessMode = _cameraRig.ProcessMode;
-
-		EnsureTurnManagerConnection();
-
+		_turn = GetNode<TurnManager>("../../../TurnManager");
+		_game = GetNode<GameManager>("../../../GameManager");
+		_camera = GetNode<CameraRigController>("../../../CameraRig");
+		_cameraMode = _camera.ProcessMode;
+		_hud = GetNode<CanvasLayer>("../../CanvasLayer");
+		_turn.GameEnded += ShowResult;
+		if (SceneTransition.Instance != null)
+			SceneTransition.Instance.SceneChangeFailed += OnTransitionFailed;
+		Resized += Arrange;
 		Hide();
-	}
-
-	public override void _Process(double delta)
-	{
-		EnsureTurnManagerConnection();
-
-		GameState state = _turnManager?.State;
-		if (!Visible && state?.IsGameOver == true)
-			ShowResult(state);
 	}
 
 	public override void _ExitTree()
 	{
-		if (_turnManager != null && IsInstanceValid(_turnManager))
-			_turnManager.GameEnded -= ShowResult;
-
-		if (_continueButton != null)
-			_continueButton.Pressed -= ContinueGame;
-
-		if (_viewBoardButton != null)
-			_viewBoardButton.Pressed -= ShowBoard;
-
-		if (_restoreResultButton != null)
-			_restoreResultButton.Pressed -= ShowResultPanel;
-
-		if (_restartButton != null)
-			_restartButton.Pressed -= RestartGame;
-
-		if (_mainMenuButton != null)
-			_mainMenuButton.Pressed -= OpenMainMenu;
-
-		if (_entranceTween != null && _entranceTween.IsValid())
-			_entranceTween.Kill();
-
-		if (_cameraRig != null && IsInstanceValid(_cameraRig))
-		{
-			_cameraRig.SetInteractionEnabled(true);
-			_cameraRig.ProcessMode = _cameraRigProcessMode;
-		}
+		if (_turn != null)
+			_turn.GameEnded -= ShowResult;
+		if (SceneTransition.Instance != null)
+			SceneTransition.Instance.SceneChangeFailed -= OnTransitionFailed;
+		_entrance?.Kill();
 	}
 
-	private void EnsureTurnManagerConnection()
+	private void Arrange()
 	{
-		if (_turnManager != null && IsInstanceValid(_turnManager))
+		if (_sheet != null)
+			Fit(_sheet, Size, new(1300, 800));
+	}
+
+	private void ShowResult(GameState state)
+	{
+		if (Visible)
 			return;
+		_hud.Visible = false;
+		GetTree().Paused = true;
+		_camera.ProcessMode = ProcessModeEnum.Always;
+		_shade = new ColorRect { Color = new("061b1cdb"), MouseFilter = MouseFilterEnum.Stop };
+		AddChild(_shade);
+		_shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		_sheet = new Control { Name = "EndSheet", MouseFilter = MouseFilterEnum.Ignore };
+		AddChild(_sheet);
+		Arrange();
+		_return = Action(_sheet, "RestoreResultButton", "Zur Auswertung", 496, 29, 308, 66, 26, ShowPage, true);
+		_result = Panel(_sheet, 30, 43, 1240, 714, Ink, 26, 2);
+		_result.Name = "ResultPanel";
 
-		_turnManager = GetNodeOrNull<TurnManager>("../../../TurnManager") ??
-			GetTree().CurrentScene?.GetNodeOrNull<TurnManager>("TurnManager");
-
-		if (_turnManager == null)
-		{
-			if (!_hasWarnedAboutMissingTurnManager)
+		var plan = _turn.Plan;
+		var habitat = plan.Habitat;
+		bool won = state.HasWon;
+		Color accent = won ? Mint : Danger;
+		if (habitat != null)
+			Animal(_result, plan.Chapter, 18, 18, 395, 678);
+		else
+			Add(_result, new TextureRect
 			{
-				GD.PushWarning("EndGameScreen: TurnManager fehlt.");
-				_hasWarnedAboutMissingTurnManager = true;
-			}
+				Texture = new AtlasTexture
+				{
+					Atlas = GD.Load<Texture2D>("res://assets/images/Waldchronik.png"),
+					Region = new Rect2(924, 0, 545, 941)
+				},
+				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+				StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+				MouseFilter = MouseFilterEnum.Ignore
+			}, 18, 18, 395, 678);
 
-			return;
+		string mode = _game.IsPractice ? "Übung" : plan.Title;
+		string outcome = state.IsContinuingAfterVictory ? "Nach dem Sieg" : won ? "Sieg" : "Niederlage";
+		Text(_result, $"{mode}   ·   {outcome}   {plan.DateLabel}", 464, 42, 732, 45, 25, accent, true);
+		string title = won ? "Die Eiche lebt" : "Die Eiche verdorrt";
+		Text(_result, title, 464, 98, 728, 92, 63, Paper)
+			.AddThemeFontOverride("font", Display);
+		Text(_result, ClosingLine(state, habitat), 464, 205, 710, 108, 26, Paper, wrap: true);
+
+		var stats = Panel(_result, 464, 342, 722, 118, Spruce, 16, 1);
+		Stat(stats, "Tag", state.CurrentRound.ToString(), 20);
+		Stat(stats, "Wasser", $"{state.Water} / {_turn.Config.WinWaterLimit}", 172);
+		Stat(stats, "Karten", state.CardsPlayedTotal.ToString(), 366);
+		Stat(stats, "Verluste", state.PlantsDiedTotal.ToString(), 544);
+
+		string hint;
+		if (won)
+		{
+			int record = ForestRecords.Best(plan);
+			int best = record > 0 ? Mathf.Min(record, state.CurrentRound) : state.CurrentRound;
+			hint = _game.IsPractice ? "Übung abgeschlossen. Dein Spielstand bleibt erhalten." :
+				$"Bestzeit   ·   {best} {(best == 1 ? "Tag" : "Tage")}     •     Du kannst den Wald weiter pflegen.";
 		}
+		else
+			hint = "Deine Wasserbilanz für morgen findest du im Tagebuch (Tab).";
+		Text(_result, hint, 464, 473, 722, 49, 21, Fog, wrap: true);
 
-		_hasWarnedAboutMissingTurnManager = false;
-		_turnManager.GameEnded -= ShowResult;
-		_turnManager.GameEnded += ShowResult;
+		if (won)
+			_primary = Action(_result, "ContinueButton", "Weiterspielen", 464, 543, 350, 68, 26, ContinueGame, true);
+		else
+			_primary = Action(_result, "RestartButton", "Erneut versuchen", 464, 543, 350, 68, 26, RestartGame, true);
+		Action(_result, "ViewBoardButton", "Wald ansehen", 836, 543, 350, 68, 26, ShowBoard);
+		if (won)
+			Action(_result, "RestartButton", "Neu beginnen", 464, 628, 350, 55, 24, RestartGame);
+		Action(_result, "MainMenuButton", "Hauptmenü", won ? 836 : 464, 628, won ? 350 : 722, 55, 24, OpenMainMenu);
+
+		Show();
+		ShowPage();
+		CallDeferred(nameof(ShowAchievements));
+		_result.Modulate = new Color(1, 1, 1, 0);
+		_entrance = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+		_entrance.TweenProperty(_result, "modulate:a", 1, 0.22f);
+	}
+
+	private void ShowAchievements()
+	{
+		if (!Visible || _result == null)
+			return;
+		var unlocked = _game.FinalAchievements;
+		if (unlocked.Count == 0 && !_game.StatisticsFailed)
+			return;
+		var panel = Panel(_result, 36, 555, 359, 120, new Color("102d2bf5"), 15, 1);
+		string number = unlocked.Count == 1 ? "Neuer Erfolg" : $"{unlocked.Count} neue Erfolge";
+		string label = _game.StatisticsFailed ? "Speicherfehler" : number;
+		string line = _game.StatisticsFailed ? "Statistik nicht gespeichert." : unlocked[0].DisplayName;
+		if (unlocked.Count > 1)
+			line += $" und {unlocked.Count - 1} weitere";
+		Text(panel, label, 17, 7, 325, 38, 21, Gold, true);
+		Text(panel, line, 17, 40, 325, 71, 22, Paper, wrap: true);
+	}
+
+	private static string ClosingLine(GameState state, Habitat habitat)
+	{
+		if (state.IsContinuingAfterVictory)
+			return $"Dein Wald hat {state.CurrentRound} Tage überstanden. Dein Sieg bleibt in der Chronik erhalten.";
+		if (!state.HasWon)
+			return habitat?.Tip ?? "Das Wasser ist aufgebraucht. Pflanze zuerst Moos und lass es reifen, bevor du weitere Pflanzen setzt.";
+		return habitat?.Id switch
+		{
+			Chapter.Fox => "Im weichen Moos neben den Pilzen hat der Fuchs ein Zuhause gefunden. Die Eiche hat genug Wasser.",
+			Chapter.Butterfly => "Über den Blüten tanzt der erste Falter. Die Eiche hat genug Wasser für einen neuen Sommer.",
+			Chapter.Owl => "Zwischen den Birken ruft der Waldkauz. Auch die alte Eiche hat die Trockenzeit überstanden.",
+			_ => "Der Vorrat ist gefüllt. Unter dem Blätterdach der alten Eiche kann sich dein Wald weiter ausbreiten."
+		};
+	}
+
+	private static void Stat(Control parent, string name, string value, float x)
+	{
+		Text(parent, name, x, 12, 144, 38, 21, Fog);
+		Text(parent, value, x, 52, 164, 52, 33, Gold, true);
+	}
+
+	private void ShowBoard()
+	{
+		_inspecting = true;
+		_shade.Hide();
+		_result.Hide();
+		_return.Show();
+		_camera.SetInteractionEnabled(true);
+		_return.GrabFocus();
+	}
+
+	private void ShowPage()
+	{
+		_inspecting = false;
+		_shade.Show();
+		_result.Show();
+		_return.Hide();
+		_camera.SetInteractionEnabled(false);
+		_primary.GrabFocus();
 	}
 
 	public override void _Input(InputEvent inputEvent)
 	{
 		if (!Visible || !inputEvent.IsActionPressed("ui_cancel"))
 			return;
-
-		if (_isInspectingBoard)
-			ShowResultPanel();
+		if (_inspecting)
+			ShowPage();
 		else
-			(_continueButton.Visible ? _continueButton : _restartButton).GrabFocus();
-
+			_primary.GrabFocus();
 		GetViewport().SetInputAsHandled();
-	}
-
-	private void ShowResult(GameState state)
-	{
-		if (state == null || Visible)
-			return;
-
-		bool hasWon = state.HasWon;
-		int targetWater = _turnManager?.Config?.WinWaterLimit ?? 50;
-
-		_outcomeLabel.Text = hasWon ? "SIEG" : "NIEDERLAGE";
-		_titleLabel.Text = hasWon
-			? "Ökosystem gerettet"
-			: "Die alte Eiche ist verdorrt";
-		_messageLabel.Text = hasWon
-			? $"Der Wasserstand hat {targetWater} erreicht. Die alte Eiche kann weiterleben."
-			: "Der Wasservorrat ist auf 0 gefallen. Das Ökosystem konnte die Eiche nicht versorgen.";
-		if (_turnManager.Plan.Habitat is { } habitat)
-		{
-			_titleLabel.Text = hasWon ? $"{habitat.Title} gerettet" : "Der Hain ist vertrocknet";
-			_messageLabel.Text = hasWon
-				? $"Dein Wald bietet dem {habitat.Animal} ein Zuhause. Die Eiche ist versorgt."
-				: habitat.Tip;
-		}
-		_roundValue.Text = state.CurrentRound.ToString();
-		_waterValue.Text = $"{state.Water} / {targetWater}";
-		_continueButton.Visible = hasWon;
-		_viewBoardButton.Visible = !hasWon;
-
-		Color accentColor = hasWon ? VictoryColor : DefeatColor;
-		ApplyAccentColor(accentColor);
-
-		Show();
-		GetTree().Paused = true;
-		ShowResultPanel();
-		CallDeferred(nameof(AnimateIn));
 	}
 
 	private void ContinueGame()
 	{
-		if (!Visible || _turnManager?.State?.HasWon != true)
+		if (!Visible || !_game.ContinueAfterVictory())
 			return;
-
-		GameManager gameManager = GetTree().CurrentScene?.GetNodeOrNull<GameManager>(
-			"GameManager");
-		if (gameManager?.ContinueAfterVictory() != true)
-			return;
-
-		if (_entranceTween != null && _entranceTween.IsValid())
-			_entranceTween.Kill();
-
-		_isInspectingBoard = false;
-		_restoreResultButton.Hide();
+		_entrance?.Kill();
 		Hide();
-
-		if (_cameraRig != null)
-		{
-			_cameraRig.ProcessMode = _cameraRigProcessMode;
-			_cameraRig.SetInteractionEnabled(true);
-		}
-
+		_sheet.QueueFree();
+		_shade.QueueFree();
+		_sheet = null;
+		_hud.Visible = true;
+		_camera.ProcessMode = _cameraMode;
+		_camera.SetInteractionEnabled(true);
 		GetTree().Paused = false;
-	}
-
-	private void ShowBoard()
-	{
-		if (!Visible)
-			return;
-
-		_isInspectingBoard = true;
-		_dimmer.Hide();
-		_centerContainer.Hide();
-		_restoreResultButton.Show();
-
-		if (_cameraRig != null)
-		{
-			_cameraRig.ProcessMode = ProcessModeEnum.Always;
-			_cameraRig.SetInteractionEnabled(true);
-		}
-
-		_restoreResultButton.GrabFocus();
-	}
-
-	private void ShowResultPanel()
-	{
-		if (!Visible)
-			return;
-
-		_isInspectingBoard = false;
-		_restoreResultButton.Hide();
-		_dimmer.Show();
-		_centerContainer.Show();
-
-		if (_cameraRig != null)
-		{
-			_cameraRig.SetInteractionEnabled(false);
-			_cameraRig.ProcessMode = ProcessModeEnum.Always;
-		}
-
-		(_continueButton.Visible ? _continueButton : _restartButton).GrabFocus();
-	}
-
-	private void ApplyAccentColor(Color accentColor)
-	{
-		_outcomeLabel.AddThemeColorOverride("font_color", accentColor);
-		_titleLabel.AddThemeColorOverride("font_color", accentColor);
-
-		StyleBoxFlat panelStyle =
-			_resultPanel.GetThemeStylebox("panel")?.Duplicate() as StyleBoxFlat;
-
-		if (panelStyle == null)
-			return;
-
-		panelStyle.BorderColor = accentColor;
-		_resultPanel.AddThemeStyleboxOverride("panel", panelStyle);
-	}
-
-	private void AnimateIn()
-	{
-		if (!Visible)
-			return;
-
-		if (_entranceTween != null && _entranceTween.IsValid())
-			_entranceTween.Kill();
-
-		_resultPanel.PivotOffset = _resultPanel.Size * 0.5f;
-		_resultPanel.Scale = new Vector2(0.94f, 0.94f);
-		_resultPanel.Modulate = new Color(1.0f, 1.0f, 1.0f, 0.0f);
-
-		_entranceTween = CreateTween();
-		_entranceTween.SetParallel(true);
-		_entranceTween.TweenProperty(
-			_resultPanel,
-			"scale",
-			Vector2.One,
-			0.22f).SetTrans(Tween.TransitionType.Back);
-		_entranceTween.TweenProperty(
-			_resultPanel,
-			"modulate:a",
-			1.0f,
-			0.16f);
 	}
 
 	private void RestartGame()
 	{
-		GetTree().CurrentScene.GetNode<GameManager>("GameManager").PrepareRestart();
-		ChangeScene(MainScenePath, "Partie");
+		_game.PrepareRestart();
+		ChangeScene("res://scenes/Main.tscn");
 	}
 
 	private void OpenMainMenu()
 	{
 		GameManager.ClearTutorialSkipRequest();
-		ChangeScene(MainMenuScenePath, "Hauptmenü");
+		ChangeScene("res://scenes/UI/MainMenu.tscn");
 	}
 
-	private void ChangeScene(string scenePath, string sceneName)
+	private void ChangeScene(string scene)
 	{
+		_changingScene = true;
 		GetTree().Paused = false;
-
 		if (SceneTransition.Instance != null)
-		{
-			SceneTransition.Instance.ChangeScene(scenePath);
-			return;
-		}
+			SceneTransition.Instance.ChangeScene(scene);
+		else if (GetTree().ChangeSceneToFile(scene) != Error.Ok)
+			OnTransitionFailed(scene, "Die Szene konnte nicht geladen werden.");
+	}
 
-		Error error = GetTree().ChangeSceneToFile(scenePath);
-		if (error == Error.Ok)
+	private void OnTransitionFailed(string path, string reason)
+	{
+		if (!_changingScene)
 			return;
-
-		GD.PushError(
-			$"EndGameScreen: {sceneName} konnte nicht geöffnet werden: {error}");
+		GD.PushError($"EndGameScreen: {path} – {reason}");
+		_changingScene = false;
+		GameManager.ClearTutorialSkipRequest();
 		GetTree().Paused = true;
-		_restartButton.GrabFocus();
+		ShowPage();
 	}
 }

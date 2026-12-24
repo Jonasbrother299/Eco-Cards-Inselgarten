@@ -113,7 +113,7 @@ public partial class MenuMusicPlayer : PanelContainer
 		GetViewport().SizeChanged += UpdateSize;
 		SetCollapsed(StartCollapsed);
 		UpdatePlayerState();
-		if (TryFindPlayableTrack(_currentTrackIndex, 1, out int firstTrackIndex))
+		if (DisplayServer.GetName() != "headless" && TryFindPlayableTrack(_currentTrackIndex, 1, out int firstTrackIndex))
 			PlayTrack(firstTrackIndex);
 	}
 

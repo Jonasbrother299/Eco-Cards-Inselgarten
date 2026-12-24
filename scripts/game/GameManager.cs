@@ -18,6 +18,8 @@ public partial class GameManager : Node
 	private static ForestSave _resume;
 	private bool _tutorialRun;
 	private bool _saveFailed;
+	public List<AchievementDefinition> FinalAchievements { get; } = new();
+	public bool StatisticsFailed { get; private set; }
 
 	public static void PrepareRun(RunPlan plan, ForestSave resume = null)
 	{
@@ -44,7 +46,7 @@ public partial class GameManager : Node
 			return;
 		bool success = _turnManager.Capture().Write();
 		if (!success && !_saveFailed)
-			_gameHub?.ShowSaveFeedback("Speichern fehlgeschlagen", true);
+			_gameHub?.Notice("Speichern fehlgeschlagen", ForestUI.Danger);
 		_saveFailed = !success;
 	}
 
@@ -447,6 +449,7 @@ public partial class GameManager : Node
 	{
 		if (_turnManager?.ContinueAfterVictory() != true)
 			return false;
+		FinalAchievements.Clear();
 
 		RefreshGameInterfaces();
 		SaveRun();
@@ -502,6 +505,8 @@ public partial class GameManager : Node
 
 	private void OnGameEnded(GameState state)
 	{
+		// Stop the night tween before the player inspects the final board.
+		_gameHub.RefreshFromRestoredState();
 		CancelShovelDrag();
 		UpdateShovelButtonState();
 		if (!_tutorialRun)
@@ -529,8 +534,10 @@ public partial class GameManager : Node
 		try
 		{
 			IReadOnlyList<AchievementDefinition> newlyUnlocked = recordStatistics();
-			_gameHub?.ShowSaveFeedback("Statistik gespeichert", isWarning: false);
-			_gameHub?.ShowAchievementFeedback(newlyUnlocked);
+			if (_turnManager.State.IsGameOver)
+				FinalAchievements.AddRange(newlyUnlocked);
+			else if (newlyUnlocked.Count > 0)
+				_gameHub.Notice($"Erfolg freigeschaltet · {newlyUnlocked[0].DisplayName}", ForestUI.Gold, 4);
 			return true;
 		}
 		catch (Exception exception)
@@ -538,9 +545,8 @@ public partial class GameManager : Node
 			GD.PushError(
 				$"GameManager: Die Statistik konnte nicht gespeichert werden: " +
 				$"{exception.Message}");
-			_gameHub?.ShowSaveFeedback(
-				"Statistik konnte nicht gespeichert werden",
-				isWarning: true);
+			StatisticsFailed = true;
+			_gameHub?.Notice("Statistik konnte nicht gespeichert werden.", ForestUI.Danger);
 			return false;
 		}
 	}
