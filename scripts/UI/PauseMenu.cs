@@ -77,7 +77,7 @@ public partial class PauseMenu : Control
 		if (SceneTransition.Instance != null)
 			SceneTransition.Instance.SceneChangeFailed += OnTransitionFailed;
 		Hide();
-		ForestBackdrop.Attach(this);
+		ForestBackdrop.Attach(this, _settingsMenu.RenderDiagnosticsPage);
 	}
 
 	private void UpdateRun()

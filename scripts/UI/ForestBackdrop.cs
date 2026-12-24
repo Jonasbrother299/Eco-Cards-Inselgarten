@@ -5,7 +5,7 @@ using Godot;
 // live. The viewport belongs to the window and can outlive a scene change.
 internal static class ForestBackdrop
 {
-	public static void Attach(Control page)
+	public static void Attach(Control page, Control livePreview = null)
 	{
 		var artwork = new TextureRect
 		{
@@ -34,7 +34,9 @@ internal static class ForestBackdrop
 
 		void SetActive()
 		{
-			if (!page.IsVisibleInTree())
+			// Render diagnostics count actual island draw calls, not the backdrop.
+			artwork.Visible = livePreview?.IsVisibleInTree() != true;
+			if (!page.IsVisibleInTree() || !artwork.Visible)
 			{
 				Release();
 				return;
@@ -53,6 +55,8 @@ internal static class ForestBackdrop
 			}
 		}
 
+		if (livePreview != null)
+			livePreview.VisibilityChanged += SetActive;
 		page.VisibilityChanged += SetActive;
 		page.TreeExiting += Release;
 		SetActive();

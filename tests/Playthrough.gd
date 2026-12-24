@@ -111,6 +111,12 @@ func run():
 		panel.get_node(item + "Button").pressed.emit()
 		await process_frame
 		check(not panel.visible and paused, "Untermenü öffnen " + item)
+		if item == "Settings":
+			for i in 3:
+				await key(KEY_TAB, true)
+			check(not root.disable_3d, "Renderdiagnose zählt echte Insel")
+			await key(KEY_TAB, true)
+			check(root.disable_3d, "3D nach Verlassen der Diagnose pausieren")
 		await key(KEY_ESCAPE)
 		check(panel.is_visible_in_tree() and paused, "Zurück zu Pause " + item)
 	panel.get_node("MainMenuButton").pressed.emit()

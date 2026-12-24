@@ -64,6 +64,7 @@ public partial class SettingsMenu : Control
 	private Control _displayPage;
 	private Control _controlsPage;
 	private Control _developerPage;
+	internal Control RenderDiagnosticsPage => _developerPage;
 	private HSlider _masterVolumeSlider;
 	private Label _masterVolumeValue;
 	private HSlider _musicVolumeSlider;
