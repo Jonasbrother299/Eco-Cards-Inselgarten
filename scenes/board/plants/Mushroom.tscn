@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bspdcpu85m8u8"]
 
-[ext_resource type="PackedScene" uid="uid://l88keubk76g3" path="res://assets/models/plants/mushroom/Mooshroom.fbx" id="1_0nq12"]
-[ext_resource type="Texture2D" uid="uid://bdb1ycwian1ul" path="res://assets/models/plants/mushroom/textures/Mooshroom_Mushroom_AlbedoTransparency.png" id="2_aew2j"]
-[ext_resource type="Texture2D" uid="uid://b62q3s2ubv52v" path="res://assets/models/plants/mushroom/textures/Mooshroom_Mushroom_Normal.png" id="3_u3exs"]
-[ext_resource type="Texture2D" uid="uid://c3q44aomqxljw" path="res://assets/models/plants/mushroom/textures/Mooshroom_Mushroom_Roughness.png" id="4_csvb0"]
+[ext_resource type="PackedScene" path="res://assets/models/plants/mushroom/Mooshroom.fbx" id="1_0nq12"]
+[ext_resource type="Texture2D" path="res://assets/models/plants/mushroom/textures/Mooshroom_Mushroom_AlbedoTransparency.png" id="2_aew2j"]
+[ext_resource type="Texture2D" path="res://assets/models/plants/mushroom/textures/Mooshroom_Mushroom_Normal.png" id="3_u3exs"]
+[ext_resource type="Texture2D" path="res://assets/models/plants/mushroom/textures/Mooshroom_Mushroom_Roughness.png" id="4_csvb0"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flcaa"]
 albedo_texture = ExtResource("2_aew2j")

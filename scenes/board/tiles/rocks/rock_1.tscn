@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://h8hy222wd3bo"]
 
-[ext_resource type="PackedScene" uid="uid://ceaqsg1hw7l4o" path="res://assets/models/tiles/Rocks/Rock1.fbx" id="1_plnnq"]
+[ext_resource type="PackedScene" path="res://assets/models/tiles/Rocks/Rock1.fbx" id="1_plnnq"]
 [ext_resource type="Material" uid="uid://ccp8pwg0ydibs" path="res://scenes/board/tiles/rocks/rockmaterial.tres" id="2_k8rhc"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_k8rhc"]

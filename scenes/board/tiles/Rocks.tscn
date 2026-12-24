@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://h3x7qys77wt2"]
 
-[ext_resource type="PackedScene" uid="uid://bi5vgilqldu0g" path="res://assets/models/tiles/tile1.fbx" id="1_fvta4"]
+[ext_resource type="PackedScene" path="res://assets/models/tiles/tile1.fbx" id="1_fvta4"]
 [ext_resource type="PackedScene" uid="uid://h8hy222wd3bo" path="res://scenes/board/tiles/rocks/rock_1.tscn" id="2_2ocn6"]
 [ext_resource type="PackedScene" uid="uid://c6m4sjrgvlg6e" path="res://scenes/board/tiles/rocks/rock_2.tscn" id="3_exs1v"]
 [ext_resource type="PackedScene" uid="uid://deg3dlw7wxbwh" path="res://scenes/board/tiles/rocks/rock_3.tscn" id="4_ym04c"]
