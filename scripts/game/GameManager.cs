@@ -14,6 +14,35 @@ public partial class GameManager : Node
 	private const float PointerClickThreshold = 6.0f;
 	private const int MassPlantDeathThreshold = 10;
 	private static TutorialStartMode _tutorialStartMode;
+	private static RunPlan _nextPlan;
+	private static ForestSave _resume;
+	private bool _tutorialRun;
+	private bool _saveFailed;
+
+	public static void PrepareRun(RunPlan plan, ForestSave resume = null)
+	{
+		_nextPlan = plan;
+		_resume = resume;
+		SkipTutorialOnNextStart();
+	}
+
+	public void PrepareRestart()
+	{
+		if (_tutorialRun)
+			ReplayTutorialOnNextStart();
+		else
+			PrepareRun(_turnManager.Plan);
+	}
+
+	private void SaveRun()
+	{
+		if (_tutorialRun || _turnManager?.State == null || _turnManager.State.IsGameOver)
+			return;
+		bool success = _turnManager.Capture().Write();
+		if (!success && !_saveFailed)
+			_gameHub?.ShowSaveFeedback("Speichern fehlgeschlagen", true);
+		_saveFailed = !success;
+	}
 
 	public event Action<HexTile> TileInformationRequested;
 
@@ -48,9 +77,6 @@ public partial class GameManager : Node
 
 	public override void _Process(double delta)
 	{
-		if (_isShovelDragActive)
-			UpdateShovelDrag(GetViewport().GetMousePosition());
-
 		if (_turnManager?.State == null ||
 			_turnManager.State.IsGameOver)
 		{
@@ -94,6 +120,9 @@ public partial class GameManager : Node
 		ConnectGameHub();
 		ConnectRoundResolution();
 		ConnectCardHand();
+		_guide = new PlacementGuide { Name = "PlacementGuide" };
+		_gameHub.AddChild(_guide);
+		_gameHub.MoveChild(_guide, 0);
 		ConnectEndTurnButton();
 		ConnectDiscardHandButton();
 		ConnectShovelTool();
@@ -106,6 +135,11 @@ public partial class GameManager : Node
 		_recordedMassPlantDeathRounds.Clear();
 		_hasRecordedCompletedGame = false;
 		bool shouldStartTutorial = ShouldStartTutorial();
+		_tutorialRun = shouldStartTutorial;
+		var plan = _nextPlan;
+		var resume = _resume;
+		_nextPlan = default;
+		_resume = null;
 		_turnManager.ResetProgressStateForNewGame();
 		if (!shouldStartTutorial)
 		{
@@ -117,11 +151,13 @@ public partial class GameManager : Node
 			phaseStartedUsec);
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Spiel starten");
-		_turnManager.StartGame();
+		_turnManager.StartGame(plan, resume);
 		LoadProfiler.EndPhase("Spiel starten", phaseStartedUsec);
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Startbaum platzieren");
 		PlaceStarterOak();
+		if (resume == null)
+			SaveRun();
 		LoadProfiler.EndPhase("Startbaum platzieren", phaseStartedUsec);
 
 		phaseStartedUsec = LoadProfiler.BeginPhase(
@@ -148,11 +184,15 @@ public partial class GameManager : Node
 
 	public static void ReplayTutorialOnNextStart()
 	{
+		_nextPlan = default;
+		_resume = null;
 		_tutorialStartMode = TutorialStartMode.ForceOnce;
 	}
 
 	public static void ClearTutorialSkipRequest()
 	{
+		_nextPlan = default;
+		_resume = null;
 		_tutorialStartMode = TutorialStartMode.ProfileDefault;
 	}
 
@@ -218,6 +258,11 @@ public partial class GameManager : Node
 
 	public override void _Input(InputEvent inputEvent)
 	{
+		if (inputEvent is InputEventKey key && HandleKeys(key))
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (_isPlantInspectionLocked)
 			return;
 
@@ -398,18 +443,17 @@ public partial class GameManager : Node
 			return false;
 
 		RefreshGameInterfaces();
+		SaveRun();
 		return true;
 	}
 
 	private void RefreshGameInterfaces()
 	{
-		ConnectCardHand();
 		_cardHand?.SetCards(_turnManager?.State?.HandCards);
 		UpdateDiscardHandButtonState();
 		UpdateShovelButtonState();
 
 		Node currentScene = GetTree().CurrentScene;
-		ConnectGameHub();
 		_gameHub?.RefreshFromRestoredState();
 
 		DroughtWorldEffect droughtWorldEffect = currentScene?.GetNodeOrNull<
@@ -436,7 +480,7 @@ public partial class GameManager : Node
 
 	private void OnRoundFullyResolved(RoundStatisticsEntry statisticsEntry)
 	{
-		if (statisticsEntry == null ||
+		if (_tutorialRun || statisticsEntry == null ||
 			statisticsEntry.PlantsDiedThisRound < MassPlantDeathThreshold ||
 			_recordedMassPlantDeathRounds.Contains(statisticsEntry.RoundNumber))
 		{
@@ -454,8 +498,14 @@ public partial class GameManager : Node
 	{
 		CancelShovelDrag();
 		UpdateShovelButtonState();
+		if (!_tutorialRun)
+		{
+			ForestSave.Clear();
+			if (state?.HasWon == true)
+				ForestRecords.Record(_turnManager.Plan, state.CurrentRound);
+		}
 
-		if (state == null || _hasRecordedCompletedGame ||
+		if (_tutorialRun || state == null || _hasRecordedCompletedGame ||
 			state.IsContinuingAfterVictory)
 			return;
 
@@ -527,6 +577,8 @@ public partial class GameManager : Node
 		_tutorialManager.Name = "TutorialManager";
 		currentScene.AddChild(_tutorialManager);
 		_tutorialManager.Start(overlay, _boardManager, _cardHand, _turnManager);
+		UpdateDiscardHandButtonState();
+		UpdateShovelButtonState();
 
 		try
 		{
@@ -539,24 +591,6 @@ public partial class GameManager : Node
 		}
 	}
 
-private T FindNodeByName<T>(Node root, string nodeName) where T : Node
-{
-	if (root == null)
-		return null;
-
-	if (root.Name == nodeName && root is T typedNode)
-		return typedNode;
-
-	foreach (Node child in root.GetChildren())
-	{
-		T foundNode = FindNodeByName<T>(child, nodeName);
-
-		if (foundNode != null)
-			return foundNode;
-	}
-
-	return null;
-}
 	public override void _ExitTree()
 	{
 		if (_turnManager != null)
@@ -571,283 +605,299 @@ private T FindNodeByName<T>(Node root, string nodeName) where T : Node
 			_cardHand.PlantCardDragReleased -= OnPlantCardDragReleased;
 			_cardHand.PlantCardDragCanceled -= OnPlantCardDragCanceled;
 		}
-			if (_endTurnButton != null)
-		{
-			_endTurnButton.Pressed -= OnEndTurnButtonPressed;
-		}
-
-		if (_discardHandButton != null)
-		{
-			_discardHandButton.Pressed -= OnDiscardHandButtonPressed;
-		}
-
-		if (_shovelButton != null)
-		{
-			_shovelButton.ButtonDown -= OnShovelButtonDown;
-		}
-	}
-private void ConnectEndTurnButton()
-{
-	BaseButton endTurnButton = FindNodeByName<BaseButton>(
-		GetTree().CurrentScene,
-		"EndTurnButton");
-
-	if (endTurnButton == null)
-	{
-		GD.PrintErr("EndTurnButton not found. Make sure the button node is named EndTurnButton.");
-		return;
-	}
-
-	if (_endTurnButton != endTurnButton)
-	{
 		if (_endTurnButton != null)
+		{
 			_endTurnButton.Pressed -= OnEndTurnButtonPressed;
+		}
 
-		_endTurnButton = endTurnButton;
-		_endTurnButton.Pressed += OnEndTurnButtonPressed;
-	}
-
-	GD.Print("EndTurnButton connected.");
-}
-
-private void ConnectDiscardHandButton()
-{
-	BaseButton discardHandButton = FindNodeByName<BaseButton>(
-		GetTree().CurrentScene,
-		"DiscardHandButton");
-
-	if (discardHandButton == null)
-	{
-		GD.PrintErr(
-			"DiscardHandButton not found. " +
-			"Make sure the button node is named DiscardHandButton.");
-		return;
-	}
-
-	if (_discardHandButton != discardHandButton)
-	{
 		if (_discardHandButton != null)
+		{
 			_discardHandButton.Pressed -= OnDiscardHandButtonPressed;
+		}
 
-		_discardHandButton = discardHandButton;
-		_discardHandButton.Pressed += OnDiscardHandButtonPressed;
-	}
-	UpdateDiscardHandButtonState();
-}
-
-private void ConnectShovelTool()
-{
-	BaseButton shovelButton = FindNodeByName<BaseButton>(
-		GetTree().CurrentScene,
-		"ShovelButton");
-	TextureRect shovelCursor = FindNodeByName<TextureRect>(
-		GetTree().CurrentScene,
-		"ShovelCursor");
-
-	if (shovelButton == null || shovelCursor == null)
-	{
-		GD.PrintErr(
-			"Schaufelwerkzeug nicht gefunden. Erwartet werden ShovelButton und ShovelCursor.");
-		return;
-	}
-
-	if (_shovelButton != shovelButton)
-	{
 		if (_shovelButton != null)
+		{
 			_shovelButton.ButtonDown -= OnShovelButtonDown;
-
-		_shovelButton = shovelButton;
-		_shovelButton.ButtonDown += OnShovelButtonDown;
+		}
 	}
 
-	_shovelCursor = shovelCursor;
-	_shovelCursor.Visible = false;
-	UpdateShovelButtonState();
-}
-
-private void OnShovelButtonDown()
-{
-	if (IsGameplayInputLocked ||
-		_isCardDragActive ||
-		GetTree().Paused ||
-		_turnManager == null ||
-		!_turnManager.CanUseShovel)
+	private void ConnectEndTurnButton()
 	{
-		return;
+		BaseButton endTurnButton = _gameHub.GetNodeOrNull<BaseButton>("EndTurnButton");
+
+		if (endTurnButton == null)
+		{
+			GD.PrintErr("EndTurnButton not found. Make sure the button node is named EndTurnButton.");
+			return;
+		}
+
+		if (_endTurnButton != endTurnButton)
+		{
+			if (_endTurnButton != null)
+				_endTurnButton.Pressed -= OnEndTurnButtonPressed;
+
+			_endTurnButton = endTurnButton;
+			_endTurnButton.Pressed += OnEndTurnButtonPressed;
+		}
+
+		GD.Print("EndTurnButton connected.");
 	}
 
-	_isShovelDragActive = true;
-	_isTileClickCandidate = false;
-	ClearCurrentPreview();
-	_shovelCursor.Visible = true;
-	UpdateShovelDrag(GetViewport().GetMousePosition());
-}
-
-private void UpdateShovelDrag(Vector2 mousePosition)
-{
-	if (!_isShovelDragActive || _shovelCursor == null)
-		return;
-
-	_shovelCursor.GlobalPosition = mousePosition - (_shovelCursor.Size * 0.5f);
-	HexTile hoveredTile = GetHexTileUnderMouse(mousePosition);
-
-	if (hoveredTile != _currentPreviewTile)
+	private void ConnectDiscardHandButton()
 	{
-		ClearCurrentPreview();
-		_currentPreviewTile = hoveredTile;
+		BaseButton discardHandButton = _gameHub.GetNodeOrNull<BaseButton>("DiscardHandButton");
+
+		if (discardHandButton == null)
+		{
+			GD.PrintErr(
+				"DiscardHandButton not found. " +
+				"Make sure the button node is named DiscardHandButton.");
+			return;
+		}
+
+		if (_discardHandButton != discardHandButton)
+		{
+			if (_discardHandButton != null)
+				_discardHandButton.Pressed -= OnDiscardHandButtonPressed;
+
+			_discardHandButton = discardHandButton;
+			_discardHandButton.Pressed += OnDiscardHandButtonPressed;
+		}
+		UpdateDiscardHandButtonState();
 	}
 
-	if (_currentPreviewTile != null)
+	private void ConnectShovelTool()
 	{
-		bool canRemove = _turnManager?.CanRemoveYoungPlant(
-			_currentPreviewTile.Data) == true;
-		_currentPreviewTile.SetPlacementPreview(canRemove);
-	}
-}
+		BaseButton shovelButton = _gameHub.GetNodeOrNull<BaseButton>("ShovelButton");
+		TextureRect shovelCursor = GetNodeOrNull<TextureRect>("../UI/CanvasLayer/ShovelCursor");
 
-private void FinishShovelDrag(Vector2 mousePosition)
-{
-	if (!_isShovelDragActive)
-		return;
+		if (shovelButton == null || shovelCursor == null)
+		{
+			GD.PrintErr(
+				"Schaufelwerkzeug nicht gefunden. Erwartet werden ShovelButton und ShovelCursor.");
+			return;
+		}
 
-	if (_shovelButton != null &&
-		_shovelButton.GetGlobalRect().HasPoint(mousePosition))
-	{
-		CancelShovelDrag();
-		return;
-	}
+		if (_shovelButton != shovelButton)
+		{
+			if (_shovelButton != null)
+				_shovelButton.ButtonDown -= OnShovelButtonDown;
 
-	HexTile releasedTile = GetHexTileUnderMouse(mousePosition);
-	string errorMessage = "";
-	bool wasRemoved =
-		releasedTile != null &&
-		_turnManager != null &&
-		_turnManager.TryRemoveYoungPlant(releasedTile.Data, out errorMessage);
+			_shovelButton = shovelButton;
+			_shovelButton.ButtonDown += OnShovelButtonDown;
+		}
 
-	if (wasRemoved)
-	{
-		RefreshGameInterfaces();
-	}
-	else if (!string.IsNullOrEmpty(errorMessage))
-	{
-		GD.Print($"Schaufel: {errorMessage}");
-	}
-
-	CancelShovelDrag();
-}
-
-private void CancelShovelDrag()
-{
-	_isShovelDragActive = false;
-	ClearCurrentPreview();
-
-	if (_shovelCursor != null)
+		_shovelCursor = shovelCursor;
 		_shovelCursor.Visible = false;
-
-	_tutorialManager?.RefreshTutorialHighlights();
-}
-
-private void UpdateShovelButtonState()
-{
-	if (_shovelButton == null)
-		return;
-
-	_shovelButton.Disabled =
-		IsGameplayInputLocked ||
-		_turnManager == null ||
-		!_turnManager.CanUseShovel;
-}
-
-private void OnEndTurnButtonPressed()
-{
-	if (IsGameplayInputLocked)
-		return;
-
-	if (_turnManager == null)
-		return;
-
-	if (_turnManager.State == null)
-		return;
-
-	if (_turnManager.State.IsGameOver)
-		return;
-
-	if (_tutorialManager != null && !_tutorialManager.CanEndTurn())
-	{
-		GD.Print("Tutorial: Runde beenden ist gerade noch nicht erlaubt.");
-		return;
+		UpdateShovelButtonState();
 	}
 
-	_turnManager.EndTurn();
-	_cardHand?.SetCards(_turnManager.State.HandCards);
-	UpdateDiscardHandButtonState();
-	UpdateShovelButtonState();
-}
+	private void OnShovelButtonDown()
+	{
+		if (IsGameplayInputLocked || TutorialVisible ||
+			_isCardDragActive ||
+			GetTree().Paused ||
+			_turnManager == null ||
+			!_turnManager.CanUseShovel)
+		{
+			return;
+		}
 
-private void OnDiscardHandButtonPressed()
-{
-	if (IsGameplayInputLocked)
-		return;
+		_isShovelDragActive = true;
+		_isTileClickCandidate = false;
+		ClearCurrentPreview();
+		_shovelCursor.Visible = true;
+		UpdateShovelDrag(GetViewport().GetMousePosition());
+	}
 
-	if (_turnManager == null || !_turnManager.DiscardHand())
-		return;
+	private void UpdateShovelDrag(Vector2 mousePosition)
+	{
+		if (!_isShovelDragActive || _shovelCursor == null)
+			return;
 
-	ClearCurrentPreview();
-	_cardHand?.SetCards(_turnManager.State.HandCards);
-	UpdateDiscardHandButtonState();
-}
+		_shovelCursor.GlobalPosition = mousePosition - (_shovelCursor.Size * 0.5f);
+		HexTile hoveredTile = GetHexTileUnderMouse(mousePosition);
 
-private void UpdateDiscardHandButtonState()
-{
-	if (_discardHandButton == null)
-		return;
+		if (hoveredTile != _currentPreviewTile)
+		{
+			ClearCurrentPreview();
+			_currentPreviewTile = hoveredTile;
+		}
 
-	_discardHandButton.Disabled =
-		IsGameplayInputLocked ||
-		_turnManager == null ||
-		!_turnManager.CanDiscardHand;
-}
+		if (_currentPreviewTile != null)
+		{
+			bool canRemove = _turnManager?.CanRemoveYoungPlant(
+				_currentPreviewTile.Data) == true;
+			_currentPreviewTile.SetPlacementPreview(canRemove);
+		}
+	}
 
-private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
-{
-	if (IsGameplayInputLocked)
-		return;
+	private void FinishShovelDrag(Vector2 mousePosition)
+	{
+		if (!_isShovelDragActive)
+			return;
 
-	if (_isShovelDragActive)
+		if (_shovelButton != null &&
+			_shovelButton.GetGlobalRect().HasPoint(mousePosition))
+		{
+			CancelShovelDrag();
+			return;
+		}
+
+		HexTile releasedTile = GetHexTileUnderMouse(mousePosition);
+		string errorMessage = "";
+		bool wasRemoved =
+			releasedTile != null &&
+			_turnManager != null &&
+			_turnManager.TryRemoveYoungPlant(releasedTile.Data, out errorMessage);
+
+		if (wasRemoved)
+		{
+			RefreshGameInterfaces();
+			SaveRun();
+		}
+		else if (!string.IsNullOrEmpty(errorMessage))
+		{
+			_gameHub.Notice(errorMessage, ForestUI.Gold);
+		}
+
 		CancelShovelDrag();
-
-	_isCardDragActive = true;
-	_isTileClickCandidate = false;
-	HexTile hoveredTile = GetHexTileUnderMouse(mousePosition);
-
-	if (hoveredTile == null)
-	{
-		ClearCurrentPreview();
-		_tutorialManager?.RefreshTutorialHighlights();
-		return;
 	}
 
-	if (hoveredTile != _currentPreviewTile)
+	private void CancelShovelDrag()
 	{
+		_isShovelDragActive = false;
 		ClearCurrentPreview();
-		_currentPreviewTile = hoveredTile;
+
+		if (_shovelCursor != null)
+			_shovelCursor.Visible = false;
+
 		_tutorialManager?.RefreshTutorialHighlights();
 	}
 
-	UpdateCurrentPreview(plantType);
-}
+	private void UpdateShovelButtonState()
+	{
+		if (_shovelButton == null)
+			return;
+
+		_shovelButton.Disabled =
+			IsGameplayInputLocked || TutorialVisible ||
+			_turnManager == null ||
+			!_turnManager.CanUseShovel;
+		_gameHub.SetUndoEnabled(!_shovelButton.Disabled);
+	}
+
+	private void OnEndTurnButtonPressed()
+	{
+		if (IsGameplayInputLocked)
+			return;
+
+		if (_turnManager == null)
+			return;
+
+		if (_turnManager.State == null)
+			return;
+
+		if (_turnManager.State.IsGameOver || GetTree().Paused || _gameHub.IsPresenting)
+			return;
+
+		if (TutorialVisible && !_tutorialManager.CanEndTurn())
+		{
+			GD.Print("Tutorial: Runde beenden ist gerade noch nicht erlaubt.");
+			return;
+		}
+
+		CancelTools();
+		if (!_gameHub.ConfirmDay())
+			return;
+		_turnManager.EndTurn();
+		SaveRun();
+		_cardHand?.SetCards(_turnManager.State.HandCards);
+		UpdateDiscardHandButtonState();
+		UpdateShovelButtonState();
+	}
+
+	private void OnDiscardHandButtonPressed()
+	{
+		if (IsGameplayInputLocked)
+			return;
+
+		if (TutorialVisible || !_turnManager.CanDiscardHand || !_gameHub.ConfirmDiscard() ||
+			!_turnManager.DiscardHand())
+			return;
+
+		SaveRun();
+		_gameHub.Notice("Morgen ziehst du neue Karten.", ForestUI.Mint);
+		ClearCurrentPreview();
+		_cardHand?.SetCards(_turnManager.State.HandCards);
+		UpdateDiscardHandButtonState();
+	}
+
+	private void UpdateDiscardHandButtonState()
+	{
+		if (_discardHandButton == null)
+			return;
+
+		_discardHandButton.Disabled =
+			IsGameplayInputLocked || TutorialVisible ||
+			_turnManager == null ||
+			!_turnManager.CanDiscardHand;
+	}
+
+	private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
+	{
+		if (IsGameplayInputLocked)
+			return;
+
+		if (_isShovelDragActive)
+			CancelShovelDrag();
+
+		if (_guideType != plantType)
+			StartGuide(plantType);
+		var camera = GetViewport().GetCamera3D();
+		if (camera == null)
+			return;
+		if (_hasPreview && _lastPointer == mousePosition && _lastView == camera.GlobalTransform)
+			return;
+		_lastPointer = mousePosition;
+		_lastView = camera.GlobalTransform;
+		_hasPreview = true;
+		_isCardDragActive = true;
+		_isTileClickCandidate = false;
+		HexTile hoveredTile = GetHexTileUnderMouse(mousePosition);
+
+		if (hoveredTile == null)
+		{
+			if (_currentPreviewTile != null)
+				_gameHub.ShowPlacement(PlacementHint(plantType));
+			ClearCurrentPreview();
+			_tutorialManager?.RefreshTutorialHighlights();
+			return;
+		}
+
+		if (hoveredTile != _currentPreviewTile)
+		{
+			ClearCurrentPreview();
+			_currentPreviewTile = hoveredTile;
+			_tutorialManager?.RefreshTutorialHighlights();
+			UpdateCurrentPreview(plantType);
+		}
+	}
 
 	private void OnPlantCardDragCanceled()
 	{
-	_isCardDragActive = false;
-	ClearCurrentPreview();
+		_isCardDragActive = false;
+		FinishGuide();
+		ClearCurrentPreview();
 		_tutorialManager?.RefreshTutorialHighlights();
 	}
 
 	private void OnPlantCardDragReleased(PlantType plantType, Vector2 mousePosition)
 	{
-	_isCardDragActive = false;
-	HexTile releasedTile = GetHexTileUnderMouse(mousePosition);
+		_isCardDragActive = false;
+		FinishGuide();
+		HexTile releasedTile = GetViewport().GuiGetHoveredControl() is BaseButton
+			? null : GetHexTileUnderMouse(mousePosition);
 
 		bool wasPlaced = TryPlacePlantOnReleasedTile(plantType, releasedTile);
 
@@ -857,6 +907,8 @@ private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
 			UpdateDiscardHandButtonState();
 			UpdateShovelButtonState();
 		}
+		else
+			_gameHub.Notice(PlacementError(plantType, releasedTile?.Data), ForestUI.Gold);
 
 		ClearCurrentPreview();
 		_tutorialManager?.RefreshTutorialHighlights();
@@ -895,7 +947,7 @@ private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
 			return false;
 		}
 
-		if (_tutorialManager != null && !_tutorialManager.CanPlayCard(card, releasedTile.Data))
+		if (TutorialVisible && !_tutorialManager.CanPlayCard(card, releasedTile.Data))
 		{
 			GD.Print("Tutorial: Diese Karte darf gerade nicht auf dieses Feld gespielt werden.");
 			return false;
@@ -913,6 +965,7 @@ private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
 			return false;
 		}
 
+		SaveRun();
 		GD.Print($"GameManager: Placed {plantType} on {releasedTile.Name}.");
 
 		return true;
@@ -935,11 +988,11 @@ private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
 
 		CardData card = GetCardFromHand(plantType);
 
-		bool canPlaceByTutorial =
-			_tutorialManager == null ||
-			_tutorialManager.CanPlayCard(card, _currentPreviewTile.Data);
-
-		_currentPreviewTile.SetPlacementPreview(canPlaceByRules && canPlaceByTutorial);
+		bool valid = canPlaceByRules && (!TutorialVisible ||
+			_tutorialManager.CanPlayCard(card, _currentPreviewTile.Data));
+		_currentPreviewTile.SetPlacementPreview(valid);
+		_gameHub.ShowPlacement(valid ? PlacementHint(plantType) :
+			PlacementError(plantType, _currentPreviewTile.Data), !valid);
 	}
 
 	private void ClearCurrentPreview()
@@ -1020,39 +1073,41 @@ private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
 	}
 
 	private void PlaceStarterOak()
-{
-	HexCoord startCoord = new HexCoord(0, 0);
-	HexTileData centerTile = _boardManager.GetTileData(startCoord);
-
-	if (centerTile == null)
 	{
-		GD.PrintErr("Starting oak could not be placed. Center tile is missing.");
-		return;
+		HexCoord startCoord = new HexCoord(0, 0);
+		HexTileData centerTile = _boardManager.GetTileData(startCoord);
+
+		if (centerTile == null)
+		{
+			GD.PrintErr("Starting oak could not be placed. Center tile is missing.");
+			return;
+		}
+
+		if (centerTile.Plant != null)
+			return;
+
+		PlantDefinition oakDefinition = PlantDatabase.Get(PlantType.Oak);
+
+		if (oakDefinition == null)
+		{
+			GD.PrintErr("Starting oak could not be placed. Oak definition is missing.");
+			return;
+		}
+
+		PlantInstance startingOak = new PlantInstance(oakDefinition, wasCreatedBySpread: false);
+
+		centerTile.PlacePlant(startingOak);
+
+		HexTile tileView = _boardManager.GetTileView(startCoord);
+		tileView?.UpdateVisualState();
+
+		_boardManager.RecalculateLightLevels();
 	}
-
-	if (centerTile.Plant != null)
-		return;
-
-	PlantDefinition oakDefinition = PlantDatabase.Get(PlantType.Oak);
-
-	if (oakDefinition == null)
-	{
-		GD.PrintErr("Starting oak could not be placed. Oak definition is missing.");
-		return;
-	}
-
-	PlantInstance startingOak = new PlantInstance(oakDefinition, wasCreatedBySpread: false);
-
-	centerTile.PlacePlant(startingOak);
-
-	HexTile tileView = _boardManager.GetTileView(startCoord);
-	tileView?.UpdateVisualState();
-
-	_boardManager.RecalculateLightLevels();
-}
 
 	private CardData GetCardFromHand(PlantType plantType)
 	{
+		if (_cardHand.ActiveCard is { } selected && selected.PlantType == plantType)
+			return selected;
 		foreach (CardData card in _turnManager.State.HandCards)
 		{
 			if (card.CardType == CardType.Plant && card.PlantType == plantType)

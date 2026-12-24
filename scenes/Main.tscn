@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://4j32bb1fqg1e" path="res://scripts/board/BoardManager.cs" id="1_0bbpv"]
 [ext_resource type="Script" uid="uid://ogg5vx3brieg" path="res://scripts/game/TurnManager.cs" id="1_elqb8"]
 [ext_resource type="Script" uid="uid://bsyreut5m5s4y" path="res://scripts/game/GameManager.cs" id="3_rarhs"]
-[ext_resource type="CompressedTexture3D" uid="uid://dy0msgm0rdey8" path="res://assets/LUTs/MagicHour_Godot_33.png" id="5_hq6as"]
 [ext_resource type="Texture2D" uid="uid://bgk3nk56irf5c" path="res://assets/textures/hdris/sky_124_2k/sky_124_2k.png" id="5_ma7h6"]
 [ext_resource type="Shader" uid="uid://upyoergu3tgr" path="res://shaders/panorama_sky_offset.gdshader" id="5_sky_shader"]
 [ext_resource type="Script" uid="uid://ch4djy4tvq64m" path="res://scripts/camera/CameraRigController.cs" id="5_vcsgt"]
@@ -77,13 +76,13 @@ sky_material = SubResource("ShaderMaterial_sky")
 background_mode = 2
 background_color = Color(0.42, 0.65, 0.78, 1)
 sky = SubResource("Sky_gsxep")
-ambient_light_source = 3
-ambient_light_color = Color(0.918757, 0.82014173, 0.67005384, 1)
-ambient_light_energy = 0.0
+ambient_light_source = 2
+ambient_light_color = Color(0.64, 0.8, 0.9, 1)
+ambient_light_energy = 0.52
 reflected_light_source = 1
 tonemap_mode = 2
 tonemap_exposure = 0.95
-ssil_enabled = true
+ssil_enabled = false
 ssil_radius = 6.1
 ssil_intensity = 3.25
 ssil_sharpness = 1.0
@@ -104,9 +103,8 @@ volumetric_fog_anisotropy = 0.9
 volumetric_fog_length = 23.37
 volumetric_fog_ambient_inject = 1.0
 adjustment_enabled = true
-adjustment_contrast = 0.825
-adjustment_saturation = 0.79
-adjustment_color_correction = ExtResource("5_hq6as")
+adjustment_contrast = 1.06
+adjustment_saturation = 1.02
 
 [sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_rarhs"]
 
@@ -129,8 +127,8 @@ shader_parameter/refraction_center_strength = 0.16
 shader_parameter/refraction_scale = 1.3
 shader_parameter/refraction_speed = 0.16
 shader_parameter/line_width = 0.025
-shader_parameter/line_softness = 0.03
-shader_parameter/line_strength = 0.62
+shader_parameter/line_softness = 0.065
+shader_parameter/line_strength = 0.2
 shader_parameter/line_wobble_strength = 0.53
 shader_parameter/line_bulge_strength = 0.0
 shader_parameter/line_bulge_size = 0.63
@@ -285,7 +283,7 @@ script = ExtResource("3_rarhs")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=664851863]
 transform = Transform3D(0.7523971, -0.5703108, 0.3296119, -0.516126, -0.19950591, 0.8329533, -0.40928274, -0.796833, -0.44445992, 0, 1.2775217, 1.4064736)
 light_color = Color(0.9674689, 0.90008366, 0.7625296, 1)
-light_energy = 2.819
+light_energy = 2.36
 light_indirect_energy = 0.84
 light_volumetric_fog_energy = 1.08
 light_angular_distance = 1.2
@@ -314,16 +312,16 @@ script = ExtResource("48_pest_swarm")
 [node name="StylizedWater" parent="." unique_id=1959249824 instance=ExtResource("30_stylized_water")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.038378716, -0.048188865, -0.34361994)
 material_override = SubResource("ShaderMaterial_0qimb")
-SurfaceColor = Color(0.13068378, 0.40523514, 0.36494586, 1)
-SurfaceCellScale = 1.63
-PatternSpeed = 0.22
+SurfaceColor = Color(0.115, 0.484, 0.467, 1)
+SurfaceCellScale = 1.17
+PatternSpeed = 0.15
 RefractionStrength = 0.005
 RefractionMix = 0.38
 LineWobbleStrength = 0.53
 LineBulgeSize = 0.63
 LineBulgeScale = 3.0
 LineDistortionScale = 1.03
-ShoreRippleStrength = 0.47
+ShoreRippleStrength = 0.3
 RainRippleDensity = 2.64
 ShowRainInEditor = false
 EditorRainIntensity = 1.44
@@ -333,6 +331,7 @@ UnderwaterBasinEdgeDepth = 0.1
 UnderwaterGroundVariation = 0.5
 UnderwaterGroundVariationScale = 1.65
 RiverRockGroundOffset = 0.08
+RiverRockCausticStrength = 0.34
 
 [node name="FishController" type="Node3D" parent="." unique_id=2096968572]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1325733, 0)
@@ -359,8 +358,8 @@ MinPitchDegrees = 15.0
 MaxPitchDegrees = 75.0
 MinDistance = 14.0
 ZoomSmoothSpeed = 8.0
-StartPitchDegrees = 30.0
-StartDistance = 20.5
+StartPitchDegrees = 37.0
+StartDistance = 23.5
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=39283780]
 transform = Transform3D(1, 0, 0, 0, 0.5735764, 0.819152, 0, -0.819152, 0.5735764, 0, 18, 18)
@@ -386,15 +385,17 @@ theme_override_constants/outline_size = 1
 theme_override_font_sizes/font_size = 12
 text = "FPS --"
 script = ExtResource("32_fps_display")
+visible = false
 
 [node name="CardHand" parent="UI/CanvasLayer" unique_id=1779362432 instance=ExtResource("6_c01mt")]
 script = ExtResource("7_nxtc6")
-CardSize = Vector2(420, 473)
-HoverLift = 260.0
-HoverScale = 1.5
-CardSpacing = 75.0
-FanYOffset = 17.0
-HandHeight = 370.0
+CardSize = Vector2(202, 272)
+HoverLift = 128.0
+HoverScale = 1.38
+CardSpacing = 160.0
+FanYOffset = 11.0
+HandHeight = 241.0
+HandBottomOffset = 0.0
 
 [node name="GameHub" type="Control" parent="UI/CanvasLayer" unique_id=1627881984]
 layout_mode = 3
@@ -419,10 +420,10 @@ color = Color(0.05, 0.12, 0.3, 0)
 [node name="DayCycleDisplay" type="TextureRect" parent="UI/CanvasLayer/GameHub" unique_id=1252813340]
 z_index = 12
 layout_mode = 0
-offset_left = 32.0
-offset_top = 16.0
-offset_right = 192.0
-offset_bottom = 176.0
+offset_left = 22
+offset_top = 19
+offset_right = 128
+offset_bottom = 125
 tooltip_text = "Tag"
 mouse_filter = 2
 expand_mode = 1
@@ -468,12 +469,12 @@ layout_mode = 1
 [node name="RoundDisplay" parent="UI/CanvasLayer/GameHub" unique_id=775939119 instance=ExtResource("12_end_turn")]
 z_index = 11
 layout_mode = 0
-offset_left = 110.0
-offset_top = 39.0
-offset_right = 510.0
-offset_bottom = 151.0
+offset_left = 103
+offset_top = 39
+offset_right = 503
+offset_bottom = 151
 grow_horizontal = 0
-scale = Vector2(0.72, 0.72)
+scale = Vector2(0.52, 0.52)
 
 [node name="EndTurnButton" type="Button" parent="UI/CanvasLayer/GameHub" unique_id=629424259]
 layout_mode = 0
@@ -481,10 +482,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -410.0
-offset_top = -132.0
-offset_right = -40.0
-offset_bottom = -48.0
+offset_left = -309
+offset_top = -103
+offset_right = -26
+offset_bottom = -29
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0
@@ -515,13 +516,13 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -574.0
-offset_top = -156.0
-offset_right = -442.0
-offset_bottom = -24.0
+offset_left = -106
+offset_top = -203
+offset_right = -26
+offset_bottom = -123
 grow_horizontal = 0
 grow_vertical = 0
-tooltip_text = "Handkarten abwerfen."
+tooltip_text = "Hand abwerfen und am nächsten Morgen nachziehen."
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme = SubResource("Theme_action_tooltip")
@@ -540,14 +541,13 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -724.0
-offset_top = -156.0
-offset_right = -592.0
-offset_bottom = -24.0
+offset_left = -206
+offset_top = -203
+offset_right = -126
+offset_bottom = -123
 grow_horizontal = 0
 grow_vertical = 0
-tooltip_text = "Falsch gesetzte Pflanzen
-wieder ausbuddeln."
+tooltip_text = "Auf eine heute gesetzte Pflanze ziehen, um sie zurückzunehmen."
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme = SubResource("Theme_action_tooltip")

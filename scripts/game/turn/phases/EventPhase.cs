@@ -2,12 +2,12 @@ using System.Collections.Generic;
 
 public sealed class EventPhase
 {
-	private bool _hasActivatedEvent;
+	internal bool HasActivatedEvent { get; set; }
 
 	public EventPhaseResult Resolve(TurnPhaseContext context, int round)
 	{
 		if (context.State.ActiveEvents.Count > 0)
-			_hasActivatedEvent = true;
+			HasActivatedEvent = true;
 
 		List<PlantDeathResult> plantDeaths = ApplyEventDeathRisks(context);
 		List<GameEventType> finishedEvents = GetFinishedEvents(context.State.ActiveEvents);
@@ -32,7 +32,7 @@ public sealed class EventPhase
 
 		foreach (EventDefinition definition in events)
 		{
-			if (!_hasActivatedEvent && definition.Type == GameEventType.Drought)
+			if (!HasActivatedEvent && definition.Type == GameEventType.Drought)
 				continue;
 
 			totalWeight += System.Math.Max(definition.SelectionWeight, 0);
@@ -45,7 +45,7 @@ public sealed class EventPhase
 
 		foreach (EventDefinition definition in events)
 		{
-			if (!_hasActivatedEvent && definition.Type == GameEventType.Drought)
+			if (!HasActivatedEvent && definition.Type == GameEventType.Drought)
 				continue;
 
 			selection -= System.Math.Max(definition.SelectionWeight, 0);
@@ -254,7 +254,7 @@ public sealed class EventPhase
 			return null;
 
 		context.State.ActiveEvents.Add(new ActiveGameEvent(definition));
-		_hasActivatedEvent = true;
+		HasActivatedEvent = true;
 		return eventType;
 	}
 }

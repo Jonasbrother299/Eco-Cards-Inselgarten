@@ -31,7 +31,7 @@ public class GameState
 		Water = config.StartingWater;
 	}
 
-	public void CheckWinLose(GameConfig config)
+	public void CheckWinLose(GameConfig config, bool objectiveMet = true)
 	{
 		if (Water <= config.LoseWaterLimit)
 		{
@@ -42,7 +42,7 @@ public class GameState
 		if (Water >= config.WinWaterLimit)
 		{
 			Water = config.WinWaterLimit;
-			HasWon = !IsContinuingAfterVictory;
+			HasWon = objectiveMet && !IsContinuingAfterVictory;
 		}
 	}
 }

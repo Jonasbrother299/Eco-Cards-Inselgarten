@@ -1,0 +1,129 @@
+using Godot;
+
+public partial class GameManager
+{
+	private PlacementGuide _guide;
+	private PlantType _guideType;
+	private Vector2 _lastPointer;
+	private Transform3D _lastView;
+	private bool _hasPreview;
+
+	public bool TutorialVisible => IsInstanceValid(_tutorialManager) && _tutorialManager.IsShowing;
+
+	public bool CancelTools()
+	{
+		bool active = _isShovelDragActive || _isCardDragActive;
+		if (_isShovelDragActive)
+			CancelShovelDrag();
+		_cardHand?.CancelDrag();
+		return active;
+	}
+
+	private bool HandleKeys(InputEventKey key)
+	{
+		if (!key.Pressed || key.Echo || _turnManager?.State == null ||
+			_turnManager.State.IsGameOver || _isPlantInspectionLocked || GetTree().Paused)
+			return false;
+		if (key.Keycode == Key.Space && _gameHub.IsPresenting)
+		{
+			_gameHub.SkipNight();
+			return true;
+		}
+		if (IsGameplayInputLocked)
+			return false;
+		if (key.Keycode is Key.Key1 or Key.Key2 or Key.Key3)
+		{
+			if (_isShovelDragActive)
+				CancelShovelDrag();
+			if (!TutorialVisible || _tutorialManager.AllowsCardInput)
+				_cardHand.Pick((int)key.Keycode - (int)Key.Key1);
+			return true;
+		}
+		if (TutorialVisible)
+			return false;
+		if (key.Keycode == Key.Z && (key.CtrlPressed || key.MetaPressed))
+		{
+			UndoLastPlacement();
+			return true;
+		}
+		if (key.Keycode == Key.Tab)
+		{
+			_gameHub.OpenJournal();
+			return true;
+		}
+		if (key.Keycode == Key.Home)
+		{
+			_cameraRig?.ShowBoardOverview();
+			return true;
+		}
+		if (key.Keycode == Key.Space && !_isCardDragActive && !_isShovelDragActive)
+		{
+			OnEndTurnButtonPressed();
+			return true;
+		}
+		return false;
+	}
+
+	public void UndoLastPlacement()
+	{
+		if (IsGameplayInputLocked || TutorialVisible || GetTree().Paused)
+			return;
+		CancelTools();
+		if (!_turnManager.UndoPlacement())
+		{
+			_gameHub.Notice("Heute wurde noch keine Karte gelegt.", ForestUI.Paper);
+			return;
+		}
+		RefreshGameInterfaces();
+		SaveRun();
+		_gameHub.Notice("Karte zurück auf der Hand", ForestUI.Mint);
+	}
+
+	public void SpendDew(DewGift gift)
+	{
+		if (GetTree().Paused || IsGameplayInputLocked || !_turnManager.UseDew(gift))
+			return;
+		RefreshGameInterfaces();
+		SaveRun();
+		_gameHub.Notice(gift == DewGift.Water ? "Morgentau füllt den Vorrat auf." :
+			"Deine Jungpflanzen wachsen einen Tag.", ForestUI.Water);
+	}
+
+	private void StartGuide(PlantType plantType)
+	{
+		_guideType = plantType;
+		var card = _cardHand.ActiveCard;
+		_guide.Begin(_boardManager, tile => tile.CanPlacePlant(card.PlantDefinition) &&
+			(!TutorialVisible || _tutorialManager.CanPlayCard(card, tile)));
+		_gameHub.ShowPlacement(PlacementHint(plantType));
+	}
+
+	private void FinishGuide()
+	{
+		_guideType = PlantType.None;
+		_hasPreview = false;
+		_guide?.Hide();
+		_gameHub?.ShowPlacement("");
+	}
+
+	private string PlacementHint(PlantType type)
+	{
+		var plant = PlantDatabase.Get(type);
+		string light = type is PlantType.Moss or PlantType.Mushroom ? "Halbschatten" : "Sonne oder Halbschatten";
+		return $"{plant.DisplayName}   ·   {light}   ·   {plant.GrowthRounds} Tage bis zur Reife   ·   Esc abbrechen";
+	}
+
+	private static string PlacementError(PlantType type, HexTileData tile)
+	{
+		if (tile == null)
+			return "Wähle ein markiertes Feld.";
+		if (tile.IsBlocked)
+			return tile.BlockedRounds == 1 ? "Dieses Feld ist noch einen Tag gesperrt." :
+				$"Dieses Feld ist noch {tile.BlockedRounds} Tage gesperrt.";
+		if (tile.IsOccupied)
+			return $"Hier wächst bereits {tile.Plant.Definition.DisplayName}.";
+		if (!tile.CanPlacePlant(PlantDatabase.Get(type)))
+			return "Zu sonnig. Wähle ein Feld im Halbschatten.";
+		return "Wähle das markierte Feld im Tutorial.";
+	}
+}

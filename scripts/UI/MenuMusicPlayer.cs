@@ -4,6 +4,9 @@ using System.Collections.Generic;
 
 public partial class MenuMusicPlayer : PanelContainer
 {
+	public event Action MuteChanged;
+	private double _elapsed;
+	private StyleBox _expandedPanel;
 	private const string MusicBusName = "Music";
 	private static readonly Vector2 ExpandedScreenMargin =
 		new(72.0f, 78.0f);
@@ -103,6 +106,11 @@ public partial class MenuMusicPlayer : PanelContainer
 		foreach (Button button in _animatedButtons)
 			BindButtonAnimation(button);
 
+		_expandedPanel = GetThemeStylebox("panel");
+		ForestUI.Style(_expandButton, 22, quiet: true);
+		_collapsedTrackTitle.AddThemeColorOverride("font_color", ForestUI.Paper);
+		_collapsedTrackTitle.AddThemeFontSizeOverride("font_size", 22);
+		GetViewport().SizeChanged += UpdateSize;
 		SetCollapsed(StartCollapsed);
 		UpdatePlayerState();
 		if (TryFindPlayableTrack(_currentTrackIndex, 1, out int firstTrackIndex))
@@ -111,6 +119,7 @@ public partial class MenuMusicPlayer : PanelContainer
 
 	public override void _ExitTree()
 	{
+		GetViewport().SizeChanged -= UpdateSize;
 		if (_previousButton != null)
 			_previousButton.Pressed -= PlayPreviousTrack;
 		if (_playPauseButton != null)
@@ -126,7 +135,10 @@ public partial class MenuMusicPlayer : PanelContainer
 		if (_expandButton != null)
 			_expandButton.Pressed -= ExpandPlayer;
 		if (_audioPlayer != null)
+		{
 			_audioPlayer.Finished -= PlayNextTrack;
+			_audioPlayer.Stop();
+		}
 
 		foreach (Button button in _animatedButtons)
 		{
@@ -145,8 +157,14 @@ public partial class MenuMusicPlayer : PanelContainer
 
 	public override void _Process(double delta)
 	{
+		if (_isCollapsed || !Visible)
+			return;
 		PrepareRetroParts();
 		AnimateRetroMechanics((float)delta);
+		_elapsed += delta;
+		if (_elapsed < 0.15)
+			return;
+		_elapsed = 0;
 		UpdateProgress();
 		UpdatePlaybackButton();
 		UpdateMuteButton();
@@ -223,9 +241,21 @@ public partial class MenuMusicPlayer : PanelContainer
 		_content.Visible = !_isCollapsed;
 		_collapseButton.Visible = !_isCollapsed;
 		_collapsedContent.Visible = _isCollapsed;
+		AddThemeStyleboxOverride("panel", collapsed
+			? ForestUI.Box(new Color("102d2bf0"), ForestUI.Edge, 48, 2, 6)
+			: _expandedPanel);
+		UpdateSize();
+	}
+
+	private void UpdateSize()
+	{
+		Vector2 viewport = GetViewportRect().Size;
+		float scale = Mathf.Min(1f, Mathf.Min(viewport.X / 1460f, viewport.Y / 1020f));
+		PivotOffset = _isCollapsed ? CollapsedSize : ExpandedSize;
+		Scale = Vector2.One * scale;
 		ApplyAnchoredSize(
 			_isCollapsed ? CollapsedSize : ExpandedSize,
-			_isCollapsed ? CollapsedScreenMargin : ExpandedScreenMargin);
+			(_isCollapsed ? CollapsedScreenMargin : ExpandedScreenMargin) * scale);
 	}
 
 	private void ApplyAnchoredSize(Vector2 playerSize, Vector2 screenMargin)
@@ -249,6 +279,7 @@ public partial class MenuMusicPlayer : PanelContainer
 		AudioServer.SetBusMute(
 			_musicBusIndex,
 			!AudioServer.IsBusMute(_musicBusIndex));
+		MuteChanged?.Invoke();
 		UpdateMuteButton();
 	}
 

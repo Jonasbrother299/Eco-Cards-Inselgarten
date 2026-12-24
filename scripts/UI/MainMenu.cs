@@ -7,6 +7,12 @@ public partial class MainMenu : Control
 	private static string _pendingStartError = "";
 
 	private Button _playButton;
+	private Button _resumeButton;
+	private Button _chronicleButton;
+	private ChapterPicker _picker;
+	private ForestSave _save;
+	private MenuMusicPlayer _player;
+	private CpuParticles2D _fireflies;
 	private Button _tutorialButton;
 	private Button _achievementsButton;
 	private Button _encyclopediaButton;
@@ -23,6 +29,9 @@ public partial class MainMenu : Control
 
 	public override void _Ready()
 	{
+		_resumeButton = GetNode<Button>("%ResumeButton");
+		_chronicleButton = GetNode<Button>("%ChronicleButton");
+		_player = GetNode<MenuMusicPlayer>("MenuMusicPlayer");
 		_playButton = GetNodeOrNull<Button>("%PlayButton");
 		_tutorialButton = GetNodeOrNull<Button>("%TutorialButton");
 		_achievementsButton = GetNodeOrNull<Button>("%AchievementsButton");
@@ -40,13 +49,56 @@ public partial class MainMenu : Control
 		if (!AreRequiredNodesAvailable())
 			return;
 
+		_save = ForestSave.Load();
+		_resumeButton.Visible = _save != null;
+		if (_save != null)
+		{
+			_resumeButton.Text = $"Fortsetzen  ·  Tag {_save.Round}";
+			_resumeButton.TooltipText = $"{_save.Plan.Title}   ·   {_save.Water} Wasser";
+		}
+		ForestUI.Style(_resumeButton, 32, true);
+		ForestUI.Style(_chronicleButton, 33, _save == null);
+		ForestUI.Style(_playButton, 29);
+		foreach (Button button in new[] { _tutorialButton, _encyclopediaButton, _achievementsButton, _settingsButton, _quitButton })
+			ForestUI.Style(button, 30, quiet: true);
+
+		_picker = new ChapterPicker { Name = "ChapterPicker" };
+		AddChild(_picker);
+		_picker.Selected += plan => Launch(plan);
+		_picker.Closed += () =>
+		{
+			SetMenuButtonsDisabled(false);
+			_chronicleButton.GrabFocus();
+		};
+		_resumeButton.Pressed += () => Launch(_save.Plan, _save);
+		_chronicleButton.Pressed += () =>
+		{
+			SetMenuButtonsDisabled(true);
+			_picker.Open();
+		};
+		_fireflies = new CpuParticles2D
+		{
+			Name = "Glühwürmchen", Amount = 38, Lifetime = 9, Preprocess = 9,
+			Randomness = 0.6f, Texture = GD.Load<Texture2D>("res://assets/ui/decor/mote.svg"),
+			EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle,
+			Direction = Vector2.Up, Spread = 55, Gravity = new(0, -0.5f),
+			InitialVelocityMin = 6, InitialVelocityMax = 18, ScaleAmountMin = 0.18f,
+			ScaleAmountMax = 0.62f, ColorRamp = new Gradient
+			{
+				Offsets = new[] { 0f, 0.2f, 0.75f, 1f },
+				Colors = new[] { Colors.Transparent, Colors.White, Colors.White, Colors.Transparent }
+			}
+		};
+		AddChild(_fireflies);
+		MoveChild(_fireflies, 2);
 		GetViewport().SizeChanged += UpdateMenuLayout;
 		UpdateMenuLayout();
+		_player.MuteChanged += UpdateAudioShortcuts;
 		_musicToggle.Toggled += OnMusicMuteToggled;
 		_soundToggle.Toggled += OnSoundMuteToggled;
 		UpdateAudioShortcuts();
 
-		_playButton.Pressed += StartNewGame;
+		_playButton.Pressed += ChooseClassic;
 		_tutorialButton.Pressed += StartTutorial;
 		_achievementsButton.Pressed += OpenAchievements;
 		_encyclopediaButton.Pressed += OpenEncyclopedia;
@@ -60,7 +112,7 @@ public partial class MainMenu : Control
 			SceneTransition.Instance.SceneChangeFailed += OnSceneChangeFailed;
 
 		ShowPendingStartError();
-		_playButton.GrabFocus();
+		(_save != null ? _resumeButton : _chronicleButton).GrabFocus();
 	}
 
 	public static void SetPendingStartError(string message)
@@ -71,12 +123,14 @@ public partial class MainMenu : Control
 	public override void _ExitTree()
 	{
 		GetViewport().SizeChanged -= UpdateMenuLayout;
+		if (_player != null)
+			_player.MuteChanged -= UpdateAudioShortcuts;
 		if (_musicToggle != null)
 			_musicToggle.Toggled -= OnMusicMuteToggled;
 		if (_soundToggle != null)
 			_soundToggle.Toggled -= OnSoundMuteToggled;
 		if (_playButton != null)
-			_playButton.Pressed -= StartNewGame;
+			_playButton.Pressed -= ChooseClassic;
 		if (_tutorialButton != null)
 			_tutorialButton.Pressed -= StartTutorial;
 		if (_achievementsButton != null)
@@ -97,9 +151,16 @@ public partial class MainMenu : Control
 			SceneTransition.Instance.SceneChangeFailed -= OnSceneChangeFailed;
 	}
 
-	public override void _Process(double delta)
+	private void ChooseClassic()
 	{
-		UpdateAudioShortcuts();
+		SetMenuButtonsDisabled(true);
+		_picker.Choose(default, false);
+	}
+
+	private void Launch(RunPlan plan, ForestSave save = null)
+	{
+		GameManager.PrepareRun(plan, save);
+		StartNewGame();
 	}
 
 	private void UpdateMenuLayout()
@@ -108,12 +169,13 @@ public partial class MainMenu : Control
 		if (viewportSize.X <= 0.0f || viewportSize.Y <= 0.0f)
 			return;
 
-		float scale = Mathf.Min(viewportSize.X / 1920.0f, viewportSize.Y / 1080.0f);
+		float scale = Mathf.Min(viewportSize.X / 1500f, viewportSize.Y / 1080f);
+		_fireflies.Position = viewportSize * new Vector2(0.61f, 0.64f);
+		_fireflies.EmissionRectExtents = viewportSize * new Vector2(0.42f, 0.33f);
 		_menuMargin.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
-		_menuMargin.Size = viewportSize / scale;
+		_menuMargin.Size = new Vector2(600, viewportSize.Y / scale);
 		_menuMargin.Scale = Vector2.One * scale;
-		_menuMargin.AddThemeConstantOverride(
-			"margin_left", Mathf.RoundToInt(viewportSize.X * 0.10f / scale));
+		_menuMargin.Position = new Vector2(Mathf.Max(18, viewportSize.X * 0.195f - 300f * scale), 0);
 	}
 
 	private void OnMusicMuteToggled(bool muted)
@@ -208,6 +270,7 @@ public partial class MainMenu : Control
 			return;
 
 		_isChangingScene = false;
+		GameManager.ClearTutorialSkipRequest();
 		SetMenuButtonsDisabled(false);
 		ShowError($"Szenenwechsel fehlgeschlagen: {error}");
 	}
@@ -221,6 +284,7 @@ public partial class MainMenu : Control
 		}
 
 		_isChangingScene = false;
+		GameManager.ClearTutorialSkipRequest();
 		SetMenuButtonsDisabled(false);
 		ShowError($"Szenenwechsel fehlgeschlagen: {reason}");
 	}
@@ -247,6 +311,7 @@ public partial class MainMenu : Control
 	{
 		SetMenuButtonsDisabled(false);
 		_settingsButton.GrabFocus();
+		UpdateAudioShortcuts();
 	}
 
 	private void OnEncyclopediaClosed()
@@ -294,6 +359,10 @@ public partial class MainMenu : Control
 
 	private void SetMenuButtonsDisabled(bool disabled)
 	{
+		_resumeButton.Disabled = disabled;
+		_chronicleButton.Disabled = disabled;
+		_menuMargin.Visible = !disabled;
+		_player.Visible = !disabled;
 		_playButton.Disabled = disabled;
 		_tutorialButton.Disabled = disabled;
 		_achievementsButton.Disabled = disabled;

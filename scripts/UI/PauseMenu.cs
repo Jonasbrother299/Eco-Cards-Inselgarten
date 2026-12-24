@@ -142,7 +142,14 @@ public partial class PauseMenu : Control
 		if (!inputEvent.IsActionPressed("ui_cancel"))
 			return;
 
-		if (_confirmOverlay.Visible)
+		if (_gameHub?.JournalOpen == true)
+			_gameHub.CloseJournal();
+		else if (!Visible && GetTree().CurrentScene?.GetNodeOrNull<GameManager>("GameManager")?.CancelTools() == true)
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		else if (_confirmOverlay.Visible)
 			CancelConfirmation();
 		else if (_encyclopediaMenu.Visible)
 			_encyclopediaMenu.Close();
@@ -171,9 +178,10 @@ public partial class PauseMenu : Control
 
 	public void OpenPauseMenu()
 	{
-		if (Visible)
+		if (Visible || GetTree().Paused)
 			return;
 
+		GetTree().CurrentScene?.GetNodeOrNull<GameManager>("GameManager")?.CancelTools();
 		Show();
 		ShowPausePanel();
 		UpdatePauseLayout();
@@ -284,7 +292,7 @@ public partial class PauseMenu : Control
 		switch (action)
 		{
 			case PendingAction.Restart:
-				GameManager.SkipTutorialOnNextStart();
+				GetTree().CurrentScene.GetNode<GameManager>("GameManager").PrepareRestart();
 				ChangeScene(MainScenePath, "Partie");
 				break;
 			case PendingAction.ReplayTutorial:

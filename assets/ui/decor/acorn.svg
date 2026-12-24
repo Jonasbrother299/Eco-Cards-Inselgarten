@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="90" viewBox="0 0 460 90">
+<g fill="#f3c97b">
+<path d="M228 28Q219 12 233 5Q229 13 235 28ZM206 44C205 18 254 18 254 44Q230 34 206 44M210 47Q230 39 250 47C250 71 235 72 230 82C224 72 210 71 210 47"/>
+<path id="sprig" d="M195 53Q144 45 132 28Q158 24 171 43Q174 22 161 16Q180 17 183 45Q187 48 195 53M168 51Q150 74 119 61Q141 49 168 51M134 48Q105 52 96 32Q118 29 134 48M120 51L17 50L120 48M12 44L18 50L12 56L6 50Z"/>
+<use href="#sprig" transform="translate(460 0) scale(-1 1)"/>
+</g>
+<path d="M218 49Q219 60 226 67" stroke="#975d37" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

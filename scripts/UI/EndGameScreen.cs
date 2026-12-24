@@ -155,6 +155,13 @@ public partial class EndGameScreen : Control
 		_messageLabel.Text = hasWon
 			? $"Der Wasserstand hat {targetWater} erreicht. Die alte Eiche kann weiterleben."
 			: "Der Wasservorrat ist auf 0 gefallen. Das Ökosystem konnte die Eiche nicht versorgen.";
+		if (_turnManager.Plan.Habitat is { } habitat)
+		{
+			_titleLabel.Text = hasWon ? $"{habitat.Title} gerettet" : "Der Hain ist vertrocknet";
+			_messageLabel.Text = hasWon
+				? $"Dein Wald bietet dem {habitat.Animal} ein Zuhause. Die Eiche ist versorgt."
+				: habitat.Tip;
+		}
 		_roundValue.Text = state.CurrentRound.ToString();
 		_waterValue.Text = $"{state.Water} / {targetWater}";
 		_continueButton.Visible = hasWon;
@@ -276,7 +283,7 @@ public partial class EndGameScreen : Control
 
 	private void RestartGame()
 	{
-		GameManager.SkipTutorialOnNextStart();
+		GetTree().CurrentScene.GetNode<GameManager>("GameManager").PrepareRestart();
 		ChangeScene(MainScenePath, "Partie");
 	}
 

@@ -103,6 +103,8 @@ public partial class GameHub : Control
 
 		if (_turnManager != null)
 		{
+			GetViewport().SizeChanged -= LayoutHud;
+			_turnManager.HabitatCompleted -= OnHabitatCompleted;
 			_turnManager.TurnStarted -= OnTurnStarted;
 			_turnManager.PlantPlaced -= OnPlantPlaced;
 			_turnManager.EventActivated -= OnEventActivated;
@@ -177,13 +179,6 @@ public partial class GameHub : Control
 		{
 			GD.PushError("GameHub: Wasseranzeige fehlt.");
 		}
-		else if (_turnManager.State != null)
-		{
-			_waterDisplay.ShowCurrentState(
-				_turnManager.State.Water,
-				_turnManager.Config.WinWaterLimit);
-			UpdateWaterPreview();
-		}
 
 		_endTurnButton = GetNodeOrNull<BaseButton>("EndTurnButton");
 		_dayNightOverlay = GetNodeOrNull<ColorRect>("DayNightOverlay");
@@ -200,6 +195,7 @@ public partial class GameHub : Control
 				"RainLensLayer/RainLensRoot/RainLensOverlay");
 		_rainLensLayer = _rainLensOverlay?.GetParent()?.GetParent() as CanvasLayer;
 
+		SetupJournal();
 		_turnManager.TurnStarted += OnTurnStarted;
 		_turnManager.PlantPlaced += OnPlantPlaced;
 		_turnManager.EventActivated += OnEventActivated;
@@ -412,6 +408,7 @@ public partial class GameHub : Control
 
 	private void OnEndTurnRequested(int _)
 	{
+		ClearNotice();
 		float calendarFlipDuration =
 			(_endTurnButton as EndTurnButtonUI)?.CalendarFlipDuration ?? 0.0f;
 		_feedbackSequenceEndDelay = Mathf.Max(
@@ -422,6 +419,7 @@ public partial class GameHub : Control
 		if (!SettingsMenu.IsDayNightCycleEnabled())
 		{
 			ResetDayNightPresentation();
+			_gameManager?.SetDayNightPresentationInputLocked(true);
 			return;
 		}
 
@@ -803,12 +801,19 @@ public partial class GameHub : Control
 
 	private void SetEndTurnLocked(bool isLocked)
 	{
+		_presenting = isLocked && _turnManager.State?.IsGameOver == false;
+		if (_skip != null)
+			_skip.Visible = _presenting;
 		if (_endTurnButton != null)
+		{
 			_endTurnButton.Disabled = isLocked;
+			_endTurnButton.Visible = !_presenting;
+		}
 	}
 
 	private void OnPlantPlaced(PlantType plantType, HexCoord coord)
 	{
+		ClearNotice();
 		PlayPlantPlacementAudio();
 		UpdateWaterPreview();
 	}
@@ -827,6 +832,7 @@ public partial class GameHub : Control
 			_turnManager.State.ActiveEvents,
 			_turnManager.WaterManagement);
 
+		UpdateJournal(balance);
 		_waterDisplay.ShowPreview(
 			balance.NetChange,
 			_turnManager.Config.WinWaterLimit,

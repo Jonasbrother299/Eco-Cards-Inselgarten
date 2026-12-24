@@ -36,7 +36,7 @@ public partial class CardHandUI : Control
 	[Export(PropertyHint.Range, "0.5,1.0,0.01")]
 	public float DealStartScale = 0.82f;
 
-	private const float DragScale = 0.20f;
+	private const float DragScale = 0.34f;
 
 	private const int HoverZIndex = 100;
 	private const int DragZIndex = 200;
@@ -56,46 +56,47 @@ public partial class CardHandUI : Control
 
 	private TextureRect _draggedCard;
 	private PlantType? _draggedPlantType = null;
-	private Vector2 _dragOffset = Vector2.Zero;
 	private bool _interactionEnabled = true;
 	private bool _isDragging = false;
 	private bool _removeDraggedCardAfterRelease = false;
 	private Func<CardData, bool> _cardInteractionFilter;
 
 
+	private Vector2 _pressPosition;
+	private bool _clickToPlace;
+	private bool _resolvingDrop;
+	public CardData ActiveCard => _draggedCard == null ? null : _cardDataByCard.GetValueOrDefault(_draggedCard);
+
 	public override void _Ready()
 	{
 		MouseFilter = MouseFilterEnum.Ignore;
 		ClipContents = false;
-
-		SetProcess(true);
-		SetProcessInput(true);
-
+		SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
+		GetViewport().SizeChanged += SetupPosition;
 		SetupPosition();
+	}
+
+	public override void _ExitTree()
+	{
+		GetViewport().SizeChanged -= SetupPosition;
 	}
 
 	public override void _Process(double delta)
 	{
-		if (_isDragging)
-		{
-			UpdateDraggedCard();
+		if (!_interactionEnabled)
 			return;
-		}
-
-		UpdateHoveredCard();
+		if (_isDragging)
+			UpdateDraggedCard();
+		else
+			UpdateHoveredCard();
 	}
 
 	public override void _Input(InputEvent inputEvent)
 	{
-		if (!_interactionEnabled)
+		if (!_interactionEnabled || inputEvent is not InputEventMouseButton mouseButton)
 			return;
 
-		if (inputEvent is not InputEventMouseButton mouseButton)
-			return;
-
-		if (mouseButton.ButtonIndex == MouseButton.Right &&
-			mouseButton.Pressed &&
-			_isDragging)
+		if (mouseButton.ButtonIndex == MouseButton.Right && mouseButton.Pressed && _isDragging)
 		{
 			CancelDrag();
 			GetViewport().SetInputAsHandled();
@@ -107,46 +108,70 @@ public partial class CardHandUI : Control
 
 		if (mouseButton.Pressed)
 		{
-			if (_isDragging)
+			if (_isDragging && !_clickToPlace)
 				return;
-
-			UpdateHoveredCard();
-
-			if (_hoveredCard == null)
+			if (GetViewport().GuiGetHoveredControl() is BaseButton)
+			{
+				CancelDrag();
 				return;
-
-			if (!_cardDataByCard.TryGetValue(_hoveredCard, out CardData cardData))
+			}
+			TextureRect hit = GetCardUnderMouse();
+			if (_isDragging && hit == null)
+			{
+				EndDrag();
+				GetViewport().SetInputAsHandled();
 				return;
-
-			if (!CanInteractWithCard(cardData))
+			}
+			if (hit == null)
 				return;
-
-			SelectCard(_hoveredCard, cardData);
-			StartDrag(_hoveredCard, cardData);
-
-			GetViewport().SetInputAsHandled();
-			return;
+			CancelDrag();
+			BeginPick(hit, false);
 		}
-
-		if (!_isDragging || _draggedCard == null)
-			return;
-
-		EndDrag();
+		else
+		{
+			if (!_isDragging || _clickToPlace)
+				return;
+			if (mouseButton.Position.DistanceTo(_pressPosition) <= 8)
+				_clickToPlace = true;
+			else
+				EndDrag();
+		}
 		GetViewport().SetInputAsHandled();
+	}
+
+	public void Pick(int index)
+	{
+		if (!_interactionEnabled || index < 0 || index >= _cards.Count)
+			return;
+		TextureRect card = _cards[index];
+		bool same = card == _draggedCard;
+		CancelDrag();
+		if (!same)
+			BeginPick(card, true);
+	}
+
+	private void BeginPick(TextureRect card, bool clickToPlace)
+	{
+		if (!_cardDataByCard.TryGetValue(card, out var data) || !CanInteractWithCard(data))
+			return;
+		_pressPosition = GetViewport().GetMousePosition();
+		_clickToPlace = clickToPlace;
+		if (_hoveredCard != null && _hoveredCard != card)
+			AnimateCard(_hoveredCard, false);
+		SelectCard(card, data);
+		StartDrag(card, data);
 	}
 
 	private void SetupPosition()
 	{
-		AnchorLeft = 0.0f;
-		AnchorRight = 1.0f;
-		AnchorTop = 1.0f;
-		AnchorBottom = 1.0f;
-
-		OffsetLeft = 0.0f;
-		OffsetRight = 0.0f;
-
-		OffsetTop = -(HandHeight + HandBottomOffset);
-		OffsetBottom = -HandBottomOffset;
+		Vector2 bounds = GetViewportRect().Size;
+		float scale = ForestUI.GameScale(bounds);
+		Scale = Vector2.One * scale;
+		Size = new Vector2(bounds.X / scale, HandHeight);
+		Position = new Vector2(0, bounds.Y - scale * (HandHeight + HandBottomOffset));
+		CancelDrag();
+		_hoveredCard = null;
+		RecalculateHandLayout();
 	}
 
 	public void SetCards(IReadOnlyList<CardData> cards)
@@ -255,7 +280,7 @@ public partial class CardHandUI : Control
 	{
 		_cardInteractionFilter = filter;
 
-		if (_isDragging &&
+		if (_isDragging && !_resolvingDrop &&
 			_draggedCard != null &&
 			_cardDataByCard.TryGetValue(_draggedCard, out CardData draggedData) &&
 			!CanInteractWithCard(draggedData))
@@ -355,7 +380,7 @@ public partial class CardHandUI : Control
 		if (totalCards == 0)
 			return;
 
-		Vector2 viewportSize = GetViewportRect().Size;
+		Vector2 viewportSize = Size;
 		float centerIndex = (totalCards - 1) / 2.0f;
 		float availableSpan = Mathf.Max(viewportSize.X - CardSize.X * 2.0f, 0.0f);
 		float spacing = totalCards > 1
@@ -478,7 +503,7 @@ public partial class CardHandUI : Control
 
 	private TextureRect GetCardUnderMouse()
 	{
-		Vector2 globalMousePosition = GetGlobalMousePosition();
+		Vector2 localMousePosition = GetLocalMousePosition();
 
 		TextureRect bestCard = null;
 		float bestScore = float.MaxValue;
@@ -500,19 +525,19 @@ public partial class CardHandUI : Control
 			if (!_basePositions.ContainsKey(card))
 				continue;
 
-			Rect2 baseRect = GetCardBaseGlobalRect(card).Grow(HoverHitboxGrow);
-			Rect2 currentRect = card.GetGlobalRect().Grow(HoverHitboxGrow);
+			Rect2 baseRect = new Rect2(_basePositions[card], CardSize).Grow(HoverHitboxGrow);
+			Vector2 cardPoint = card.GetTransform().AffineInverse() * localMousePosition;
 
-			bool mouseInsideBaseRect = baseRect.HasPoint(globalMousePosition);
-			bool mouseInsideCurrentRect = currentRect.HasPoint(globalMousePosition);
+			bool mouseInsideBaseRect = baseRect.HasPoint(localMousePosition);
+			bool mouseInsideCurrentRect = new Rect2(Vector2.Zero, CardSize).HasPoint(cardPoint);
 
 			if (!mouseInsideBaseRect && !mouseInsideCurrentRect)
 				continue;
 
 			Vector2 baseCenter = baseRect.Position + baseRect.Size / 2.0f;
 
-			float horizontalDistance = Mathf.Abs(globalMousePosition.X - baseCenter.X);
-			float verticalDistance = Mathf.Abs(globalMousePosition.Y - baseCenter.Y);
+			float horizontalDistance = Mathf.Abs(localMousePosition.X - baseCenter.X);
+			float verticalDistance = Mathf.Abs(localMousePosition.Y - baseCenter.Y);
 
 			float score = horizontalDistance + verticalDistance * 0.35f;
 
@@ -526,21 +551,13 @@ public partial class CardHandUI : Control
 		return bestCard;
 	}
 
-	private Rect2 GetCardBaseGlobalRect(TextureRect card)
-	{
-		Vector2 basePosition = _basePositions[card];
-		Vector2 globalBasePosition = GlobalPosition + basePosition;
-
-		return new Rect2(globalBasePosition, CardSize);
-	}
-
 	private void UpdateDraggedCard()
 	{
 		if (_draggedCard == null)
 			return;
 
-		Vector2 globalMousePosition = GetGlobalMousePosition();
-		_draggedCard.GlobalPosition = globalMousePosition - _dragOffset;
+		Vector2 localMousePosition = GetLocalMousePosition();
+		_draggedCard.Position = localMousePosition - _draggedCard.PivotOffset + new Vector2(54, -44);
 
 		if (!_draggedPlantType.HasValue)
 			return;
@@ -589,16 +606,7 @@ public partial class CardHandUI : Control
 		card.RotationDegrees = 0.0f;
 		card.Scale = new Vector2(DragScale, DragScale);
 
-		Vector2 globalCardCenter = card.GetGlobalTransform() * card.PivotOffset;
-		Vector2 viewportCardCenter = card.GetGlobalTransformWithCanvas() * card.PivotOffset;
-		_dragOffset = globalCardCenter - card.GlobalPosition;
-		GetViewport().WarpMouse(viewportCardCenter);
-
-		if (_draggedPlantType.HasValue)
-		{
-			PlantCardDragged?.Invoke(_draggedPlantType.Value, viewportCardCenter);
-		}
-
+		UpdateDraggedCard();
 	}
 
 	private void EndDrag()
@@ -610,7 +618,16 @@ public partial class CardHandUI : Control
 
 		if (_draggedPlantType.HasValue)
 		{
-			PlantCardDragReleased?.Invoke(_draggedPlantType.Value, mousePosition);
+			// Tutorial steps change the filter synchronously during placement.
+			_resolvingDrop = true;
+			try
+			{
+				PlantCardDragReleased?.Invoke(_draggedPlantType.Value, mousePosition);
+			}
+			finally
+			{
+				_resolvingDrop = false;
+			}
 		}
 
 		TextureRect releasedCard = _draggedCard;
@@ -625,7 +642,7 @@ public partial class CardHandUI : Control
 		_selectedPlantType = null;
 		_hoveredCard = null;
 
-		if (shouldRemoveReleasedCard)
+		if (shouldRemoveReleasedCard && releasedCard != null)
 		{
 			RemoveCardFromHand(releasedCard);
 		}
@@ -635,7 +652,7 @@ public partial class CardHandUI : Control
 		}
 	}
 
-	private void CancelDrag()
+	public void CancelDrag()
 	{
 		if (!_isDragging || _draggedCard == null)
 			return;
@@ -693,7 +710,7 @@ public partial class CardHandUI : Control
 		if (totalCards == 0)
 			return;
 
-		Vector2 viewportSize = GetViewportRect().Size;
+		Vector2 viewportSize = Size;
 
 		float centerIndex = (totalCards - 1) / 2.0f;
 		float availableSpan = Mathf.Max(viewportSize.X - CardSize.X * 2.0f, 0.0f);

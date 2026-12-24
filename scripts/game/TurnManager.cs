@@ -49,7 +49,8 @@ public partial class TurnManager : Node
 
 	public override void _Ready()
 	{
-		Config ??= GameConfig.LoadDefault();
+		// Keep per-run flags and chapter balances out of the shared .tres resource.
+		Config = (GameConfig)(Config ?? GameConfig.LoadDefault()).Duplicate();
 	}
 
 	public void Setup(BoardManager boardManager)
@@ -58,7 +59,7 @@ public partial class TurnManager : Node
 		_rng.Randomize();
 	}
 
-	public void StartGame()
+	public void StartGame(RunPlan plan = default, ForestSave save = null)
 	{
 		if (_boardManager == null)
 		{
@@ -73,7 +74,20 @@ public partial class TurnManager : Node
 				"Die vorherigen Fehlermeldungen nennen die betroffenen Ressourcen.");
 		}
 
+		Plan = save?.Plan ?? plan;
+		if (Plan.Habitat is { } habitat)
+		{
+			Config.StartingWater = habitat.StartingWater;
+			Config.WinWaterLimit = habitat.TargetWater;
+		}
+		if (Plan.IsDaily)
+			_rng.Seed = Plan.Seed;
 		State = new GameState(Config);
+		if (save != null)
+		{
+			Restore(save);
+			return;
+		}
 		InitializeCardDrawMissedRounds();
 		DrawConfiguredStartingCards();
 		StartTurn();
@@ -93,6 +107,8 @@ public partial class TurnManager : Node
 
 		State.CardsPlayedThisTurn = 0;
 		_placedCardsThisTurn.Clear();
+		_placements.Clear();
+		_handIndices.Clear();
 
 		GD.Print("----------------------------------------");
 		GD.Print($"Round {State.CurrentRound} started.");
@@ -150,7 +166,8 @@ public partial class TurnManager : Node
 		EventPhaseResolved?.Invoke(eventResult);
 
 		_boardManager.RecalculateLightLevels();
-		State.CheckWinLose(Config);
+		CheckHabitat();
+		State.CheckWinLose(Config, Plan.Habitat == null || HabitatFound);
 		State.PlantsDiedTotal += eventResult.PlantDeaths.Count;
 		RoundStatisticsEntry statisticsEntry = RecordRoundStatistics(
 			resolvedRound,
@@ -244,6 +261,8 @@ public partial class TurnManager : Node
 
 		_boardManager.GetTileView(tile.Coord)?.UpdateVisualState();
 		_boardManager.RecalculateLightLevels();
+		_handIndices[tile.Coord] = State.HandCards.IndexOf(card);
+		_placements.Add(tile.Coord);
 		State.HandCards.Remove(card);
 		_placedCardsThisTurn[tile.Coord] = card;
 
@@ -289,7 +308,9 @@ public partial class TurnManager : Node
 
 		tile.RemovePlant();
 		_placedCardsThisTurn.Remove(tile.Coord);
-		State.HandCards.Add(playedCard);
+		State.HandCards.Insert(Math.Min(_handIndices[tile.Coord], State.HandCards.Count), playedCard);
+		_placements.Remove(tile.Coord);
+		_handIndices.Remove(tile.Coord);
 		State.CardsPlayedThisTurn = Mathf.Max(State.CardsPlayedThisTurn - 1, 0);
 		State.CardsPlayedTotal = Mathf.Max(State.CardsPlayedTotal - 1, 0);
 
@@ -663,7 +684,7 @@ public partial class TurnManager : Node
 	{
 		if (State.HasWon)
 		{
-			GD.Print("You won. Water reached 50.");
+			GD.Print($"You won. Water reached {Config.WinWaterLimit}.");
 		}
 
 		if (State.HasLost)

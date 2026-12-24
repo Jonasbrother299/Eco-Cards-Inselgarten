@@ -55,6 +55,8 @@ public partial class TutorialManager : Node
 	private HexCoord? _requiredMossPlacementCoord;
 
 	private bool _isFinished;
+	public bool IsShowing => !_isFinished && _isTutorialVisible;
+	public bool AllowsCardInput => _currentStep == TutorialStepId.WaitForMossPlacement;
 
 	private const float EndTurnHintVerticalOffset = 5.0f;
 
