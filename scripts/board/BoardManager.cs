@@ -476,6 +476,13 @@ public partial class BoardManager : Node3D, ISerializationListener
 	private OuterRingVisualGroup _outerRingVisibleGroups = (OuterRingVisualGroup)(-1);
 	private bool _hasAppliedGrassAppearance;
 	private bool _showEditorPreview;
+	private GrassDetail _grassDetail = GrassDetail.Full;
+	private int GrassCount => _grassDetail switch
+	{
+		GrassDetail.Economy => GrassInstancesPerTile / 3,
+		GrassDetail.Balanced => GrassInstancesPerTile * 3 / 4,
+		_ => GrassInstancesPerTile
+	};
 	private bool _editorPreviewRefreshQueued;
 
 	public override void _Ready()
@@ -486,8 +493,11 @@ public partial class BoardManager : Node3D, ISerializationListener
 			return;
 		}
 
+		if (!Engine.IsEditorHint())
+			_grassDetail = SettingsMenu.LoadGrassDetail();
 		InitializeBoardVisuals();
-		SetProcess(true);
+		// Inspector polling is only needed for live editor previews.
+		SetProcess(Engine.IsEditorHint());
 	}
 
 	void ISerializationListener.OnBeforeSerialize()
@@ -1121,7 +1131,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		return null;
 	}
 
-	public List<HexTileData> GetNeighborData(HexCoord coord)
+	public IReadOnlyList<HexTileData> GetNeighborData(HexCoord coord)
 	{
 		return BoardData.GetNeighbors(coord);
 	}
@@ -1129,7 +1139,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 	public List<HexTileData> GetFreeNeighborTiles(HexCoord coord)
 	{
 		List<HexTileData> result = new();
-		List<HexTileData> neighbors = BoardData.GetNeighbors(coord);
+		var neighbors = BoardData.GetNeighbors(coord);
 
 		foreach (HexTileData neighbor in neighbors)
 		{
@@ -1159,7 +1169,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 			tile.LightLevel = LightLevel.Shade;
 
-			List<HexTileData> neighbors = BoardData.GetNeighbors(tile.Coord);
+			var neighbors = BoardData.GetNeighbors(tile.Coord);
 
 			foreach (HexTileData neighbor in neighbors)
 			{
@@ -1387,9 +1397,10 @@ public partial class BoardManager : Node3D, ISerializationListener
 			SunTileTint,
 			PartialShadeTileTint,
 			ShadeTileTint);
+		tileView.GrassDetailLevel = _grassDetail;
 		tileView.ConfigureGrassVisual(
 			GrassBaseDensity,
-			GrassInstancesPerTile,
+			GrassCount,
 			GrassWindWaveSpeed,
 			GrassWindWaveStrength,
 			GrassWindDetailSpeed,
@@ -1840,7 +1851,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 				float inverseTileScale = 1.0f / tileScale;
 				decorativeHexTile.ConfigureGrassVisual(
 					GrassBaseDensity,
-					GrassInstancesPerTile,
+					GrassCount,
 					GrassWindWaveSpeed,
 					GrassWindWaveStrength,
 					GrassWindDetailSpeed,
@@ -2077,7 +2088,9 @@ public partial class BoardManager : Node3D, ISerializationListener
 			: source.InstanceCount;
 		if (sourceCount <= 0)
 			return;
-		Mesh grassPieceMesh = HexTile.GetAnimeGrassPieceMesh();
+		Mesh grassPieceMesh = _grassDetail == GrassDetail.Full
+			? HexTile.GetAnimeGrassPieceMesh()
+			: MeadowMesh.Get(simple: true);
 
 		Vector3 sectorPosition = decorativeTile.Position - _boardWorldCenter;
 		float angle = Mathf.PosMod(
@@ -2106,7 +2119,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 		int selectedCount = Mathf.Clamp(
 			Mathf.RoundToInt(
-				sourceCount * Mathf.Clamp(OuterGrassDensity, 0.0f, 1.0f)),
+				sourceCount * Mathf.Clamp(OuterGrassDensity, 0.0f, 1.0f) *
+				(_grassDetail == GrassDetail.Full ? 1f : 0.65f)),
 			1,
 			sourceCount);
 		int sourceOffset = (int)(visualHash % (uint)sourceCount);

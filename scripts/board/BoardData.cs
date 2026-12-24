@@ -3,12 +3,14 @@ using System.Collections.Generic;
 public class BoardData
 {
 	private readonly Dictionary<HexCoord, HexTileData> _tiles = new();
+	private readonly Dictionary<HexCoord, IReadOnlyList<HexTileData>> _neighbors = new();
 
 	public IReadOnlyDictionary<HexCoord, HexTileData> Tiles => _tiles;
 
 	public void Generate(int radius, HexCoord center)
 	{
 		_tiles.Clear();
+		_neighbors.Clear();
 
 		for (int q = -radius; q <= radius; q++)
 		{
@@ -28,6 +30,7 @@ public class BoardData
 	public void GenerateRectangle(int columns, int rows)
 	{
 		_tiles.Clear();
+		_neighbors.Clear();
 
 		int safeColumns = System.Math.Max(columns, 1);
 		int safeRows = System.Math.Max(rows, 1);
@@ -55,9 +58,12 @@ public class BoardData
 		return null;
 	}
 
-	public List<HexTileData> GetNeighbors(HexCoord coord)
+	public IReadOnlyList<HexTileData> GetNeighbors(HexCoord coord)
 	{
-		List<HexTileData> neighbors = new();
+		if (_neighbors.TryGetValue(coord, out var cached))
+			return cached;
+
+		List<HexTileData> neighbors = new(6);
 
 		for (int i = 0; i < HexDirections.Directions.Length; i++)
 		{
@@ -70,6 +76,10 @@ public class BoardData
 			}
 		}
 
-		return neighbors;
+		// Only the topology is cached. Plants, light and blockers stay live.
+		var result = neighbors.AsReadOnly();
+		if (_tiles.ContainsKey(coord))
+			_neighbors[coord] = result;
+		return result;
 	}
 }

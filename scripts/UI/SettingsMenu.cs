@@ -1,5 +1,7 @@
 using Godot;
 
+internal enum GrassDetail { Economy, Balanced, Full }
+
 public partial class SettingsMenu : Control
 {
 	private enum SettingsSection
@@ -109,6 +111,7 @@ public partial class SettingsMenu : Control
 	private CheckButton _fullscreenToggle;
 	private CheckButton _vsyncToggle;
 	private OptionButton _resolutionOptions;
+	private OptionButton _grassOptions;
 	private HSlider _renderScaleSlider;
 	private Label _renderScaleValue;
 	private HSlider _cameraSensitivitySlider;
@@ -200,6 +203,11 @@ public partial class SettingsMenu : Control
 		_fullscreenToggle = GetNode<CheckButton>("%FullscreenToggle");
 		_vsyncToggle = GetNode<CheckButton>("%VsyncToggle");
 		_resolutionOptions = GetNode<OptionButton>("%ResolutionOptions");
+		_grassOptions = GetNode<OptionButton>("%GrassOptions");
+		_grassOptions.AddItem("Sparsam");
+		_grassOptions.AddItem("Ausgewogen");
+		_grassOptions.AddItem("Detailreich");
+		_grassOptions.Select((int)LoadGrassDetail());
 		_renderScaleSlider = GetNode<HSlider>("%RenderScaleSlider");
 		_renderScaleValue = GetNode<Label>("%RenderScaleValue");
 		_cameraSensitivitySlider = GetNode<HSlider>("%CameraSensitivitySlider");
@@ -596,6 +604,7 @@ public partial class SettingsMenu : Control
 		config.SetValue("audio", "muted", _muteToggle.ButtonPressed);
 		config.SetValue("display", "fullscreen", _fullscreenToggle.ButtonPressed);
 		config.SetValue("display", "vsync", _vsyncToggle.ButtonPressed);
+		config.SetValue("display", "grass_detail", _grassOptions.Selected);
 		config.SetValue(
 			"display",
 			"render_scale",
@@ -640,6 +649,14 @@ public partial class SettingsMenu : Control
 		Error error = config.Save(SettingsPath);
 		if (error != Error.Ok)
 			GD.PushWarning($"SettingsMenu: Einstellungen konnten nicht gespeichert werden: {error}");
+	}
+
+	internal static GrassDetail LoadGrassDetail()
+	{
+		using ConfigFile config = new();
+		return config.Load(SettingsPath) == Error.Ok
+			? (GrassDetail)Mathf.Clamp(config.GetValue("display", "grass_detail", 1).AsInt32(), 0, 2)
+			: GrassDetail.Balanced;
 	}
 
 	internal static bool IsDayNightCycleEnabled()

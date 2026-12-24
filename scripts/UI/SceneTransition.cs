@@ -12,7 +12,7 @@ public partial class SceneTransition : CanvasLayer
 	public event System.Action<string, string> SceneChangeFailed;
 
 	[Export] public float FadeDuration = 0.25f;
-	[Export] public int FramesBeforeReveal = 6;
+	[Export] public int FramesBeforeReveal = 2;
 
 	private ColorRect _cover;
 	private bool _isTransitioning;
@@ -53,7 +53,11 @@ public partial class SceneTransition : CanvasLayer
 	public override void _ExitTree()
 	{
 		if (Instance == this)
+		{
+			Input.SetCustomMouseCursor(null, Input.CursorShape.Arrow);
+			Input.SetCustomMouseCursor(null, Input.CursorShape.PointingHand);
 			Instance = null;
+		}
 	}
 
 	public async void ChangeScene(string scenePath)

@@ -8,7 +8,7 @@ public partial class LoadingScreen : Control
 	private const float ResourceLoadProgressShare = 0.9f;
 	private const float ProgressCatchUpPerSecond = 3.0f;
 	private const float SceneFadeDuration = 0.55f;
-	private const int SceneRenderFramesBeforeReveal = 6;
+	private const int SceneRenderFramesBeforeReveal = 2;
 	private const float TipDisplayDuration = 6.0f;
 	private static readonly string[] LoadingTips =
 	{

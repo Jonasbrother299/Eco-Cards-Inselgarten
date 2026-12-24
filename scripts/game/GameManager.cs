@@ -913,8 +913,6 @@ private void OnPlantCardDragged(PlantType plantType, Vector2 mousePosition)
 			return false;
 		}
 
-		releasedTile.UpdateVisualState();
-
 		GD.Print($"GameManager: Placed {plantType} on {releasedTile.Name}.");
 
 		return true;

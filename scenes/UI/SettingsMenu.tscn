@@ -719,6 +719,35 @@ text = "100 %"
 horizontal_alignment = 2
 vertical_alignment = 1
 
+[node name="GrassRow" type="HBoxContainer" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+
+[node name="Labels" type="VBoxContainer" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow/Labels"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.16, 0.09, 1)
+theme_override_font_sizes/font_size = 30
+text = "Grasdetails"
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow/Labels"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.36, 0.24, 1)
+theme_override_font_sizes/font_size = 20
+text = "Weniger Halme entlasten die Grafikkarte. Gilt ab dem nächsten Spielstart."
+autowrap_mode = 3
+
+[node name="GrassOptions" type="OptionButton" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows/GrassRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(310, 54)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 27
+
 [node name="VsyncRow" type="HBoxContainer" parent="CenterContainer/SettingsPanel/Content/DisplayPage/PageContent/Rows"]
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
