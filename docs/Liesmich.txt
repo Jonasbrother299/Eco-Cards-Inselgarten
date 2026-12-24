@@ -1,0 +1,67 @@
+ECO CARDS   ·   WALDCHRONIK                                     1.0.0
+
+Eine kleine Flussinsel, drei Karten und eine Eiche, die Wasser braucht.
+
+
+SO STARTET DAS SPIEL
+
+Entpacke das ganze ZIP in einen eigenen Ordner. Lass die Datei
+EcoCards.pck und den vollständigen Datenordner neben der Startdatei.
+
+Windows 64 Bit   EcoCards.exe doppelklicken.
+Linux x86-64     Im entpackten Ordner ./EcoCards.x86_64 ausführen.
+                 Falls nötig zuerst chmod +x EcoCards.x86_64 ausführen.
+
+Die .NET-Laufzeit ist enthalten. Ein Editor oder Konto ist nicht nötig.
+Das Spiel verwendet Godot Forward+. Verwende einen aktuellen Grafiktreiber
+mit Vulkan-Unterstützung. Die erste Shader-Kompilierung kann länger dauern.
+
+Bei geringer Bildrate unter Einstellungen → Anzeige die Grafikstufe
+„Sparsam“ wählen und die 3D-Auflösung senken. Die Detailstufe wird beim
+nächsten Laden der Insel aktiv.
+
+
+DEIN ERSTER WALD
+
+Das Tutorial führt dich durch die ersten drei Tage. In der Waldchronik
+ist Moosgrund der leichteste Einstieg. Pflanze Moos und einen Pilz auf
+benachbarten Feldern. Beide müssen wachsen, bevor der Fuchs einzieht.
+Sammle 25 Wasser für den Sieg. Du darfst Karten auf der Hand behalten.
+
+Tipp   Das Tagebuch zeigt dir die Wasserbilanz. Morgentau gibt dir einmal
+       pro Partie Wasser oder beschleunigt das Wachstum. Unter „Waldrätsel“
+       kannst du jederzeit ohne Zeitdruck und Wetter tüfteln.
+
+
+DIE WICHTIGSTEN TASTEN
+
+1, 2, 3           Karte auswählen
+Pfeile, Enter     Feld aussuchen und pflanzen
+Strg + Z          Letzte Pflanzung des Tages zurücknehmen
+Leertaste         Tag beenden oder Nacht überspringen
+Tab               Tagebuch öffnen
+L                 Lichtkarte öffnen
+T                 Ab dem dritten Tag Saatgut tauschen
+R                 Wasserverlauf ansehen
+Pos1              Kamera zurücksetzen
+V                 Ein eingezogenes Tier besuchen
+P                 Fotomodus öffnen, mit Tab Rahmen wechseln, Enter speichert
+Esc               Zurück, abbrechen oder pausieren
+
+Du kannst auch eine Karte auf ein freies Feld ziehen oder erst die Karte
+und dann das Feld anklicken. Die rechte Maustaste dreht die Kamera, das
+Mausrad zoomt und die linke Maustaste verschiebt die Ansicht.
+
+
+DEINE DATEN
+
+Das Spiel speichert lokal. „Fortsetzen“ führt dich zur laufenden Partie.
+Die Waldchronik verwendet einen eigenen Profilordner. Die Spielstände
+der ursprünglichen Fassung bleiben erhalten.
+
+Windows   %APPDATA%\Godot\app_userdata\Eco Cards - Waldchronik\
+Linux     ~/.local/share/godot/app_userdata/Eco Cards - Waldchronik/
+          Bei gesetztem XDG_DATA_HOME ersetzt dieser Pfad ~/.local/share.
+
+Bilder landen im Unterordner Postkarten. Der Fotomodus kann ihn öffnen.
+Die Lizenztexte und Quellen findest du im Ordner Lizenzen des Pakets.
