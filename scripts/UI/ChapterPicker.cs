@@ -11,6 +11,8 @@ public partial class ChapterPicker : Control
 	private Button _first;
 	private Button _cancel;
 	private Button _daily;
+	private Button _puzzleButton;
+	private PuzzleBook _puzzles;
 	private RunPlan _pending;
 	private bool _fromBook;
 
@@ -31,7 +33,9 @@ public partial class ChapterPicker : Control
 			AddChapter(Habitat.Chapters[i], 78 + 434 * i);
 
 		Action(_book, "Back", "Zurück", 78, 764, 226, 72, 26, Close);
-		_daily = Action(_book, "Daily", "", 333, 764, 1029, 72, 25, () => Choose(Today(), true));
+		_puzzleButton = Action(_book, "Puzzles", "Waldrätsel", 330, 764, 288, 72, 25, OpenPuzzles);
+		_puzzleButton.TooltipText = "Sechs kurze Rätsel. Deine laufende Partie bleibt erhalten.";
+		_daily = Action(_book, "Daily", "", 644, 764, 718, 72, 22, () => Choose(Today(), true));
 		_daily.TooltipText = "Eine gemeinsame Herausforderung mit derselben Zufallsfolge bis 0 Uhr UTC.";
 
 		_confirm = new Control { Name = "Confirm" };
@@ -67,6 +71,22 @@ public partial class ChapterPicker : Control
 			27, 468, 362, 64, 25, () => Choose(plan, true), true);
 		button.TooltipText = habitat.Story;
 		_first ??= button;
+	}
+
+	private void OpenPuzzles()
+	{
+		if (_puzzles == null)
+		{
+			_puzzles = new PuzzleBook { Name = "PuzzleBook" };
+			AddChild(_puzzles);
+			_puzzles.Closed += () =>
+			{
+				_book.Show();
+				_puzzleButton.GrabFocus();
+			};
+		}
+		_book.Hide();
+		_puzzles.Open();
 	}
 
 	private static RunPlan Today() => RunPlan.Daily(DateOnly.FromDateTime(DateTime.UtcNow));
@@ -121,7 +141,7 @@ public partial class ChapterPicker : Control
 
 	public override void _Input(InputEvent inputEvent)
 	{
-		if (!Visible || !inputEvent.IsActionPressed("ui_cancel"))
+		if (!Visible || _puzzles?.Visible == true || !inputEvent.IsActionPressed("ui_cancel"))
 			return;
 		if (_confirm.Visible)
 			Cancel();
