@@ -18,6 +18,7 @@ public partial class EndGameScreen : Control
 	private ColorRect _shade;
 	private Tween _entrance;
 	private bool _inspecting;
+	private Button _arrival;
 	private Control _historyPage;
 	private WaterHistory _history;
 	private bool _changingScene;
@@ -76,6 +77,9 @@ public partial class EndGameScreen : Control
 		bool won = state.HasWon;
 		Color accent = won ? Mint : Danger;
 		Cover(_result, plan.Chapter, 18, 18, 395, 678);
+		_arrival = won && habitat != null
+			? Action(_result, "VisitAfterWin", "Ankunft ansehen   ·   V", 41, 41, 349, 64, 23, Visit)
+			: null;
 
 		string mode = _game.IsPractice ? "Übung" : plan.Title;
 		string outcome = state.IsContinuingAfterVictory ? "Nach dem Sieg" : won ? "Sieg" : "Niederlage";
@@ -214,11 +218,26 @@ public partial class EndGameScreen : Control
 		_primary.GrabFocus();
 	}
 
+	private void Visit()
+	{
+		if (_arrival == null || _history != null || _inspecting || !_sheet.Visible)
+			return;
+		if (!_game.VisitFromResult(() =>
+		{
+			_sheet.Show();
+			ShowPage();
+			_arrival.GrabFocus();
+		}))
+			return;
+		_sheet.Hide();
+		_shade.Hide();
+	}
+
 	private void OpenPhoto() => PostcardCamera.Open(this, _sheet);
 
 	public override void _Input(InputEvent inputEvent)
 	{
-		if (!Visible || _changingScene)
+		if (!Visible || _changingScene || _sheet?.Visible != true)
 			return;
 		if (_inspecting && inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.P })
 		{
@@ -228,6 +247,12 @@ public partial class EndGameScreen : Control
 		}
 		if (!_inspecting && inputEvent is InputEventKey { Pressed: true, Echo: false } key)
 		{
+			if (key.Keycode == Key.V && _arrival != null && _history == null)
+			{
+				Visit();
+				GetViewport().SetInputAsHandled();
+				return;
+			}
 			if (key.Keycode == Key.R)
 			{
 				if (_history == null)

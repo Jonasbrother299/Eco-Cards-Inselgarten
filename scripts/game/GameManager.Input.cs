@@ -48,6 +48,11 @@ public partial class GameManager
 		_visitor.Visit();
 	}
 
+	// Winning and welcoming the animal can happen on the same day. Let
+	// the player see the crossing before choosing to continue or leave.
+	internal bool VisitFromResult(System.Action closed) =>
+		_turnManager.State is { IsGameOver: true, HasWon: true } && _visitor?.Visit(closed) == true;
+
 	public void OpenPostcard()
 	{
 		if (GetTree().Paused || TutorialVisible || IsGameplayInputLocked || _gameHub.IsPresenting ||

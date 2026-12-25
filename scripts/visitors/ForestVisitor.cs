@@ -29,6 +29,8 @@ public partial class ForestVisitor : Node3D
 	private bool InReaction => _arrived && _lookTime <= ReactionLength;
 	private Label _location;
 	private Button _collection;
+	private Button _back;
+	private System.Action _returnToResult;
 	private AlbumBook _book;
 	private readonly ForestAlbum _album = new();
 	internal ForestPhoto Subject => ForestAlbum.Find(_habitat.Id,_view.Moment);
@@ -98,10 +100,11 @@ public partial class ForestVisitor : Node3D
 		}
 	}
 
-	public void Visit()
+	internal bool Visit(System.Action returnToResult = null)
 	{
-		if (Visiting || GetTree().Paused)
-			return;
+		if (Visiting || (GetTree().Paused && returnToResult == null))
+			return false;
+		_returnToResult = returnToResult;
 		_boardCamera = GetViewport().GetCamera3D();
 		if (_portrait == null)
 			SetupPortrait();
@@ -119,12 +122,15 @@ public partial class ForestVisitor : Node3D
 		_album.Read();
 		_sightlines = new PortraitSightlines(_trail, _portrait);
 		_journey.Detail(true);
-		ResetView();
+		_back.Text = returnToResult == null ? "Zur Insel   ·   V" : "Auswertung   ·   V";
+		if (returnToResult != null) Replay();
+		else ResetView();
 		UpdateButtons();
 		_portrait.MakeCurrent();
 		ProcessMode = ProcessModeEnum.Always;
 		SetProcessInput(true);
 		GetTree().Paused = true;
+		return true;
 	}
 
 	// The global pause menu receives Escape before the game subtree.
@@ -148,13 +154,16 @@ public partial class ForestVisitor : Node3D
 		_lanterns = false;
 		_dusk = 0;
 		if (_sun != null) _sun.ShadowBlur = _boardBlur;
-		_hud.Visible = true;
+		var result = _returnToResult;
+		_returnToResult = null;
+		_hud.Visible = result == null;
 		_sightlines?.Restore();
 		_sightlines = null;
 		_boardCamera.MakeCurrent();
 		_journey.Detail(false);
 		ProcessMode = ProcessModeEnum.Inherit;
-		GetTree().Paused = false;
+		GetTree().Paused = result != null;
+		result?.Invoke();
 	}
 
 	private void SetupPortrait()
@@ -179,9 +188,9 @@ public partial class ForestVisitor : Node3D
 		var ribbon = ForestUI.Panel(_bar, 31, 26, 355, 102, new Color("102d2bf4"), 16, 2);
 		ForestUI.Text(ribbon, _habitat.Animal, 21, 4, 313, 52, 34, ForestUI.Gold, true);
 		_location = ForestUI.Text(ribbon, _habitat.Title, 21, 53, 321, 39, 20, ForestUI.Mint);
-		var back = ForestUI.Action(_bar,"BackToIsland","Zur Insel   ·   V",0,0,227,66,23,ReturnToBoard,true);
-		back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
-		back.Position = new(_bar.Size.X - 258,26);
+		_back = ForestUI.Action(_bar,"BackToIsland","",0,0,227,66,23,ReturnToBoard,true);
+		_back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
+		_back.Position = new(_bar.Size.X - 258,26);
 		var photo = ForestUI.Action(_bar,"Photo","Foto   ·   P",0,0,161,66,23,OpenPostcard);
 		photo.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
 		photo.Position = new(_bar.Size.X - 438,26);

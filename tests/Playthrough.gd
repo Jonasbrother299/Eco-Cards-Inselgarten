@@ -419,6 +419,24 @@ func run():
 	check(result.visible and result.find_child("ContinueButton",true,false).is_visible_in_tree() and
 			"reed_bed" in FileAccess.get_file_as_string("user://statistics/global_statistics.json"),
 			"Schilfbucht abschließen und Abzeichen erhalten")
+	var arrival = result.find_child("VisitAfterWin", true, false)
+	check(arrival != null and arrival.is_visible_in_tree(), "Tierbesuch direkt im Ergebnis")
+	await key(KEY_V)
+	visit = current_scene.get_node("GameManager/Visitor")
+	check(visit.Visiting and paused and not root.disable_3d and not arrival.is_visible_in_tree() and
+			visit.CurrentPhoto == "Enten-Schilf", "Ankunft am Tag des Sieges")
+	await key(KEY_P)
+	check(current_scene.has_node("PostcardCamera"), "Tierfoto nach dem Sieg")
+	await key(KEY_ESCAPE)
+	await key(KEY_B)
+	await key(KEY_ESCAPE)
+	check(visit.Visiting and not root.disable_3d, "Nach Album und Foto noch im Besuch")
+	await key(KEY_ESCAPE)
+	check(paused and root.disable_3d and arrival.is_visible_in_tree() and not FileAccess.file_exists(SLOT),
+			"Besuch verändert weder Auswertung noch Spielstand")
+	arrival.pressed.emit()
+	await key(KEY_V)
+	check(not visit.Visiting and arrival.has_focus(), "Mit V zurück zur Auswertung")
 	result.find_child("ContinueButton",true,false).pressed.emit()
 	await process_frame
 	check(save().Continuing and save().Found and save().Water == 40, "Schilfbucht nach dem Sieg")
