@@ -2553,7 +2553,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			$"DecorativeTile_OuterVegetation_{coord.Q}_{coord.R}";
 		vegetation.Transform = vegetationTransform;
 		vegetation.ProcessMode = ProcessModeEnum.Disabled;
-		if (visualGroup == OuterRingVisualGroup.CommonTree && _graphicsDetail != GraphicsDetail.Full)
+		if (visualGroup == OuterRingVisualGroup.CommonTree)
 			ThinCanopy(vegetation);
 		AddChild(vegetation);
 		RegisterOuterVegetation(createTree, vegetationTransform.Origin);
@@ -2576,9 +2576,18 @@ public partial class BoardManager : Node3D, ISerializationListener
 		var leaves = tree.GetNodeOrNull<MultiMeshInstance3D>("Leaves_001/MultiMeshInstance3D");
 		if (leaves?.Multimesh is not { InstanceCount: > 32 } source)
 			return;
+		// The prefab already contains a closed crown under its animated
+		// leaf cards. Draw that inexpensive shape only into the shadow map.
+		if (leaves.GetParent() is MeshInstance3D hull && hull.Transparency >= .99f)
+		{
+			hull.Transparency = 0;
+			hull.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
+			leaves.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+		}
+		if (_graphicsDetail == GraphicsDetail.Full) return;
 		if (_outerCanopy == null)
 		{
-			int count = _graphicsDetail == GraphicsDetail.Economy ? 16 : 34;
+			int count = _graphicsDetail == GraphicsDetail.Economy ? 16 : 29;
 			_outerCanopy = new MultiMesh
 			{
 				TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,

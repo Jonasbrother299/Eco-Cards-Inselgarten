@@ -261,11 +261,7 @@ void vertex() {
 		wind_noise,
 		instance_world_position.xz * patch_scale * 1.8 + vec2(0.79, 0.17)
 	).r * 2.0 - 1.0;
-	vec3 painted_world_normal = normalize(vec3(
-		painted_normal_x * 0.34,
-		1.0,
-		painted_normal_z * 0.34
-	));
+	vec3 painted_world_normal = vec3(painted_normal_x * 0.34, 1.0, painted_normal_z * 0.34);
 	vec3 painted_local_normal = normalize(
 		transpose(mat3(MODEL_MATRIX)) * painted_world_normal
 	);
@@ -313,11 +309,12 @@ void vertex() {
 		detail * grass_wind.w;
 	float shape_curve = mix(0.004, 0.014, shape_random);
 	float curve_profile = blade_tip * blade_tip;
-	vec2 local_wind = safe_normalize(
-		(inverse(mat3(MODEL_MATRIX)) *
-			vec3(wind_direction.x, 0.0, wind_direction.y)).xz,
-		vec2(1.0, 0.0)
-	);
+	// Tufts have equal X and Z scales. Projection onto the two ground
+	// axes gives the same direction as a normalized inverse transform.
+	vec2 local_wind = safe_normalize(vec2(
+		dot(MODEL_MATRIX[0].xz, wind_direction),
+		dot(MODEL_MATRIX[2].xz, wind_direction)
+	), vec2(1.0, 0.0));
 	float curve_angle = shape_random * TAU;
 	vec2 curve_direction = vec2(cos(curve_angle), sin(curve_angle));
 
