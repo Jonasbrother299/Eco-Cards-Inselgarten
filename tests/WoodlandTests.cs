@@ -167,6 +167,38 @@ public partial class WoodlandTests : Node
 			"Alte, fremde und unvollständige Postkarten zählen nicht");
 		Check(ForestAlbum.Subjects.GroupBy(photo => photo.Species).Count(group => group.Count() == 3) == Habitat.Chapters.Length,
 			"Drei Motive pro Tier");
+
+		var folder = System.IO.Directory.CreateTempSubdirectory("waldalbum-");
+		try
+		{
+			var album = new ForestAlbum();
+			var photo = ForestAlbum.Subjects[0];
+			var path = folder.FullName.PathJoin(first);
+			var newer = folder.FullName.PathJoin(ForestAlbum.FileName(stamp.AddMinutes(1),photo));
+			using var image = Image.CreateEmpty(1024,512,false,Image.Format.Rgb8);
+			image.Fill(Colors.White);
+			Check(image.SavePng(path) == Error.Ok,"Postkarte schreiben");
+			ForestAlbum.Remember(photo,path,image);
+			album.ReadFrom(folder.FullName);
+			using var cached = album.Picture(photo,ForestAlbum.ThumbnailWidth);
+			using var full = album.Picture(photo,2304);
+			Check(cached?.GetWidth() == 512 && full?.GetWidth() == 1024 && album.Count == 1,
+				"Vorschau verkleinert nur die Kopie");
+			image.Resize(240,320);
+			Check(image.SavePng(newer) == Error.Ok,"Zweite Aufnahme speichern");
+			album.ReadFrom(folder.FullName);
+			using var recent = album.Picture(photo,ForestAlbum.ThumbnailWidth);
+			Check(album.Count == 1 && recent?.GetWidth() == 240,"Neueste Aufnahme ersetzt die Vorschau");
+			System.IO.File.WriteAllBytes(newer,new byte[3]);
+			album.ReadFrom(folder.FullName);
+			using var restored = album.Picture(photo,ForestAlbum.ThumbnailWidth);
+			Check(restored?.GetWidth() == 512,"Letztes lesbares Bild wiederfinden");
+			System.IO.File.Delete(path);
+			album.ReadFrom(folder.FullName);
+			Check(album.Count == 0 && album.Picture(photo,ForestAlbum.ThumbnailWidth) == null,
+				"Entfernte Bilder aus dem Album nehmen");
+		}
+		finally { folder.Delete(true); }
 	}
 
 	private void CheckPuzzles()

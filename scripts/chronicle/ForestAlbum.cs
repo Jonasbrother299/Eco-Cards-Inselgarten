@@ -62,6 +62,11 @@ internal sealed class ForestAlbum
 			"Entenküken erkennen den Ruf ihrer Mutter und suchen bei ihr Schutz, wenn Gefahr droht.")
 	};
 
+	// Keep one small thumbnail per subject in memory only. Managed bytes
+	// live across scene changes without retaining a texture or a viewport.
+	internal const int ThumbnailWidth = 512;
+	private sealed record Thumb(string Path, DateTime WriteTime, int W, int H, byte[] Pixels);
+	private static readonly Dictionary<ForestPhoto,Thumb> Previews = new();
 	private readonly Dictionary<ForestPhoto,string> _pictures = new();
 	public int Count => _pictures.Count;
 	public int CountFor(Chapter species)
@@ -96,11 +101,17 @@ internal sealed class ForestAlbum
 		return null;
 	}
 
-	public void Read()
+	public void Read() => ReadFrom(Folder);
+
+	internal void ReadFrom(string folder)
 	{
 		_pictures.Clear();
-		if (!DirAccess.DirExistsAbsolute(Folder)) return;
-		using var directory = DirAccess.Open(Folder);
+		if (!DirAccess.DirExistsAbsolute(folder))
+		{
+			Previews.Clear();
+			return;
+		}
+		using var directory = DirAccess.Open(folder);
 		if (directory == null) return;
 		string[] files = directory.GetFiles();
 		Array.Sort(files,StringComparer.Ordinal);
@@ -108,10 +119,12 @@ internal sealed class ForestAlbum
 		{
 			var subject = Identify(files[i]);
 			if (subject == null || Has(subject)) continue;
-			string path = Folder.PathJoin(files[i]);
+			string path = folder.PathJoin(files[i]);
 			if (HasPngHeader(path))
 				_pictures.Add(subject,path);
 		}
+		foreach (var subject in Subjects)
+			if (!Has(subject)) Previews.Remove(subject);
 	}
 
 	public bool Has(ForestPhoto subject) => subject != null && _pictures.ContainsKey(subject);
@@ -129,15 +142,45 @@ internal sealed class ForestAlbum
 		return w is > 0 and <= 16384 && h is > 0 and <= 16384 && (ulong)w*h <= 35840000;
 	}
 
-	public Texture2D Picture(ForestPhoto subject, int maxWidth)
+	private static void Fit(Image image,int maxWidth)
 	{
-		if (!_pictures.TryGetValue(subject,out string path) || !HasPngHeader(path)) return null;
-		using var image = Image.LoadFromFile(path);
-		if (image == null || image.IsEmpty()) return null;
 		int longest = Math.Max(image.GetWidth(),image.GetHeight());
 		if (longest > maxWidth)
 			image.Resize(Math.Max(1,image.GetWidth()*maxWidth/longest),
 				Math.Max(1,image.GetHeight()*maxWidth/longest),Image.Interpolation.Bilinear);
+		if (image.GetFormat() != Image.Format.Rgba8)
+			image.Convert(Image.Format.Rgba8);
+	}
+
+	private static DateTime Modified(string path)
+	{
+		try { return System.IO.File.GetLastWriteTimeUtc(path); }
+		catch (System.IO.IOException) { return default; }
+		catch (UnauthorizedAccessException) { return default; }
+	}
+
+	// The viewport copy is no longer needed once the full PNG has been saved.
+	internal static void Remember(ForestPhoto subject, string path, Image image)
+	{
+		if (subject == null) return;
+		Fit(image, ThumbnailWidth);
+		Previews[subject] = new(path, Modified(path), image.GetWidth(), image.GetHeight(), image.GetData());
+	}
+
+	public Texture2D Picture(ForestPhoto subject, int maxWidth)
+	{
+		if (!_pictures.TryGetValue(subject,out string path) || !HasPngHeader(path)) return null;
+		bool thumbnail = maxWidth == ThumbnailWidth;
+		if (thumbnail && Previews.TryGetValue(subject,out var saved) && saved.Path == path &&
+			saved.WriteTime != default && saved.WriteTime == Modified(path))
+		{
+			using var thumb = Image.CreateFromData(saved.W,saved.H,false,Image.Format.Rgba8,saved.Pixels);
+			return ImageTexture.CreateFromImage(thumb);
+		}
+		using var image = Image.LoadFromFile(path);
+		if (image == null || image.IsEmpty()) return null;
+		if (thumbnail) Remember(subject,path,image);
+		else Fit(image,maxWidth);
 		return ImageTexture.CreateFromImage(image);
 	}
 }

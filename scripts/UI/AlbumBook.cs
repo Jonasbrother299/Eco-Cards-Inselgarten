@@ -79,7 +79,7 @@ public partial class AlbumBook : Control
 	private void Mount(int index,int x,int y)
 	{
 		var subject = ForestAlbum.Subjects[index];
-		var print = _album.Picture(subject,520);
+		var print = _album.Picture(subject,ForestAlbum.ThumbnailWidth);
 		var item = Action(_grid,$"Plate{index+1}","",x,y,330,183,23,() => Inspect(index));
 		_cards[index] = item;
 		item.AccessibilityName = subject.Title;

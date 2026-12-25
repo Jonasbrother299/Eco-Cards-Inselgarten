@@ -136,7 +136,9 @@ public partial class PostcardCamera : CanvasLayer
 		if (DirAccess.MakeDirRecursiveAbsolute(Folder) == Error.Ok)
 		{
 			using var image = GetViewport().GetTexture().GetImage();
-			success = image != null && !image.IsEmpty() && image.SavePng(Folder.PathJoin(file)) == Error.Ok;
+			string path = Folder.PathJoin(file);
+			success = image != null && !image.IsEmpty() && image.SavePng(path) == Error.Ok;
+			if (success) ForestAlbum.Remember(_subject,path,image);
 		}
 		_message.Text = !success ? "Das Bild konnte nicht gespeichert werden." :
 			_subject == null ? $"Gespeichert   ·   {file}" : _visitor.PhotoSaved(_subject);
