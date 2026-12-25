@@ -6,6 +6,14 @@ public partial class LoadingScreen : Control
 	// board avoids recycling node state while keeping imported resources
 	// alive across restarts, album visits and changes of garden.
 	private static PackedScene _island;
+	// The menu can be the last scene after any number of visits. Release
+	// the retained template while the renderer can still retire its assets.
+	internal static void ReleaseIsland()
+	{
+		_island?.Dispose();
+		_island = null;
+	}
+
 	private bool _warm;
 	private const string GameScenePath = "res://scenes/Main.tscn";
 	private const string MainMenuScenePath = "res://scenes/UI/MainMenu.tscn";

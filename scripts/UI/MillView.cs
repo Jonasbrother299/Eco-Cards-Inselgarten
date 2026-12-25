@@ -333,6 +333,6 @@ internal partial class MillView : CanvasLayer
 	public override void _ExitTree()
 	{
 		GetViewport().SizeChanged -= Arrange;
-		if (IsInstanceValid(_camera)) _pixels?.Detach(_camera);
+		_pixels?.Detach(_camera);
 	}
 }

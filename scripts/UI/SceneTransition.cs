@@ -72,11 +72,14 @@ public partial class SceneTransition : CanvasLayer
 	private async void FinishQuit()
 	{
 		var tree = GetTree();
-		if (DisplayServer.GetName()!="headless" && tree.Root.GetCamera3D()!=null)
+		if (DisplayServer.GetName()!="headless")
 		{
 			tree.Root.Disable3D = true;
-			tree.UnloadCurrentScene();
+			// Returning to the menu removes the active camera, but the
+			// scene template and pending graphics work can still be live.
+			if (tree.CurrentScene!=null) tree.UnloadCurrentScene();
 			await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+			LoadingScreen.ReleaseIsland();
 			RenderingServer.ForceSync();
 			var tail = WorkerThreadPool.AddTask(Callable.From(static () => { }),false,"Waldchronik shutdown");
 			while (!WorkerThreadPool.IsTaskCompleted(tail))

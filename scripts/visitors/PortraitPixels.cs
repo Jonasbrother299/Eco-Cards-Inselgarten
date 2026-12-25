@@ -8,7 +8,8 @@ internal partial class PortraitPixels : CompositorEffect
 {
 	private Rid _shader;
 	private Rid _pipeline;
-	private bool _attempted;
+	private bool _attempted, _detached;
+	private readonly Godot.Collections.Array<CompositorEffect> _effects = new();
 	private readonly RDUniform _image = new() { UniformType = RenderingDevice.UniformType.Image };
 	private readonly Godot.Collections.Array<RDUniform> _inputs = new();
 
@@ -19,7 +20,8 @@ internal partial class PortraitPixels : CompositorEffect
 			return null;
 
 		var check = new PortraitPixels { EffectCallbackType = EffectCallbackTypeEnum.PostTransparent, AccessResolvedColor = true };
-		camera.Compositor = new Compositor { CompositorEffects = new() { check } };
+		check._effects.Add(check);
+		camera.Compositor = new Compositor { CompositorEffects = check._effects };
 		return check;
 	}
 
@@ -90,12 +92,24 @@ internal partial class PortraitPixels : CompositorEffect
 
 	internal void Detach(Camera3D camera)
 	{
-		camera.Compositor = null;
+		if (_detached) return;
+		_detached = true;
+		// This compositor belongs exclusively to this camera. Drop both
+		// references before the rendering server shuts down, even if the
+		// managed wrappers survive several trips back to the main menu.
+		if (IsInstanceValid(camera))
+		{
+			var compositor = camera.Compositor;
+			camera.Compositor = null;
+			compositor?.Dispose();
+		}
+		_effects.Clear();
 		RenderingServer.CallOnRenderThread(Callable.From(() =>
 		{
 			if (_shader.IsValid) RenderingServer.GetRenderingDevice().FreeRid(_shader);
 			_inputs.Clear();
 			_image.Dispose();
 		}));
+		Dispose();
 	}
 }

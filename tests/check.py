@@ -8,8 +8,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(*arguments, graphics=False):
-    options = ["--windowed", "--resolution", "1280x720", "--audio-driver", "Dummy"] if graphics else ["--headless"]
+def run(*arguments, graphics=False, resolution="1280x720"):
+    options = ["--windowed", "--resolution", resolution, "--audio-driver", "Dummy"] if graphics else ["--headless"]
     with tempfile.TemporaryDirectory(prefix="eco-test-") as home:
         result = subprocess.run(
             [os.environ.get("GODOT", "godot"), *options, *arguments],
@@ -17,7 +17,7 @@ def run(*arguments, graphics=False):
             env=dict(os.environ, XDG_DATA_HOME=home, ECO_TEST_HOME=home),
         )
         lines = result.stdout.splitlines()
-        errors = [line for line in lines if "ERROR:" in line or "Exception:" in line or "instances leaked at exit" in line]
+        errors = [line for line in lines if "ERROR:" in line or "Exception:" in line or "leaked" in line]
         if result.returncode or errors or not any(line.startswith("PASS ") for line in lines):
             print("\n".join(errors + lines[-35:]))
             raise SystemExit(result.returncode or 1)
@@ -30,6 +30,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--photos", action="store_true", help="Also test photo capture, visits and shutdown on a Vulkan desktop")
     parser.add_argument("--layouts", action="store_true", help="Check game controls at four real window sizes")
+    parser.add_argument("--cycles", action="store_true", help="Repeat eight live visits to test graphics cleanup")
     args = parser.parse_args()
     run("tests/WoodlandTests.tscn")
     run("--script", "res://tests/Playthrough.gd")
@@ -39,5 +40,7 @@ if __name__ == "__main__":
     if args.photos:
         run("--script", "res://tests/Postcards.gd", graphics=True)
         run("--script", "res://tests/WorkshopExit.gd", graphics=True)
+    if args.cycles:
+        run("--script", "res://tests/SceneCycles.gd", graphics=True, resolution="800x450")
     if args.layouts:
         run("--script", "res://tests/Layouts.gd", graphics=True)
