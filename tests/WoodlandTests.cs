@@ -21,6 +21,7 @@ public partial class WoodlandTests : Node
 			CheckBoard();
 			CheckLightPath();
 			CheckAlbum();
+			CheckLilies();
 			CheckPuzzles();
 			CheckGuideAndWater();
 			CheckShovelOrder();
@@ -115,6 +116,34 @@ public partial class WoodlandTests : Node
 			"Freie Lücke vor gesperrtem Feld bevorzugen");
 		data.GetTile(default).RemovePlant();
 		Check(Path() == null, "Kein Lichterpfad ohne Eiche");
+	}
+
+	private void CheckLilies()
+	{
+		var plant = new PlantInstance(PlantDatabase.Get(PlantType.Flower), false);
+		Mesh sprout = null;
+		for (int stage = 1; stage <= 3; stage++)
+		{
+			var visual = FlowerVisualBuilder.Create(plant, .5f, 4, new(1, -2));
+			try
+			{
+				var cluster = visual.GetChild<MultiMeshInstance3D>(0);
+				var mesh = cluster.Multimesh;
+				Check(visual.GetChildCount() == 1 && mesh.InstanceCount == (stage == 1 ? 1 : 4),
+					$"Eine gebündelte Blütengruppe in Stufe {stage}");
+				sprout ??= mesh.Mesh;
+				Check((mesh.Mesh == sprout) == (stage < 3) && cluster.MaterialOverride is ShaderMaterial { Shader: not null },
+					$"Nur die reife Pflanze benötigt Blütenblätter (Stufe {stage})");
+				var field = new HexCoord(1, -2);
+				Check(FlowerVisualBuilder.Stem(field, .5f, 0, 4).Item1.Origin == Vector3.Zero,
+					"Stiel bleibt im Boden verankert");
+				for (int i = 1; i < mesh.InstanceCount; i++)
+					Check(FlowerVisualBuilder.Stem(field, .5f, i, 4).Item1.Origin.Length() > .35f,
+						"Abstand zwischen den Blüten");
+			}
+			finally { visual.Free(); }
+			plant.GrowOneRound();
+		}
 	}
 
 	private void CheckAlbum()

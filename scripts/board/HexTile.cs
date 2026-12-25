@@ -2652,6 +2652,13 @@ public partial class HexTile : Node3D
 		if (animatePlantDeath)
 			AnimatePlantDeath(_plantVisualRoot);
 
+		if (animatePlantGrowth && visualPlant.Definition.Type == PlantType.Flower)
+		{
+			FlowerVisualBuilder.Animate(_plantVisualRoot,
+				ReferenceEquals(previousRenderedPlant, visualPlant) ? previousRenderedGrowthStage : 0,
+				growthStage);
+		}
+
 		if (mossAnimationDuration > 0.0f)
 		{
 			MossVisualBuilder.AnimateGrowth(

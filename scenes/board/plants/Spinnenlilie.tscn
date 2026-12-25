@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/plants/SpiderliliFlower/Spinnenlilie.res" id="1_lily"]
+[ext_resource type="Shader" path="res://shaders/spider_lily.gdshader" id="2_ink"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ink"]
+shader = ExtResource("2_ink")
+shader_parameter/foliage_colour1 = Color(1, 1, 1, 1)
+
+[sub_resource type="MultiMesh" id="MultiMesh_umbel"]
+transform_format = 1
+use_custom_data = true
+mesh = ExtResource("1_lily")
+
+[node name="Spinnenlilien" type="MultiMeshInstance3D"]
+material_override = SubResource("ShaderMaterial_ink")
+multimesh = SubResource("MultiMesh_umbel")

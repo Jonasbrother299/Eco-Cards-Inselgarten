@@ -38,7 +38,8 @@ public static class FlowerVisualBuilder
 	public static Node3D Create(
 		PlantInstance plant,
 		float modelScale,
-		int matureFlowerCount)
+		int matureFlowerCount,
+		HexCoord coord = default)
 	{
 		Node3D root = new Node3D();
 		root.Name = "Flower_Visual";
@@ -47,7 +48,7 @@ public static class FlowerVisualBuilder
 			root,
 			plant,
 			modelScale,
-			matureFlowerCount))
+			matureFlowerCount, coord))
 		{
 			return root;
 		}
@@ -60,7 +61,7 @@ public static class FlowerVisualBuilder
 		Node3D root,
 		PlantInstance plant,
 		float modelScale,
-		int matureFlowerCount)
+		int matureFlowerCount, HexCoord coord)
 	{
 		int stage = Mathf.Clamp(plant?.VisualGrowthStage ?? 1, 1, 3);
 		PackedScene flowerScene = plant?.Definition?.PlantScene;
@@ -94,6 +95,15 @@ public static class FlowerVisualBuilder
 		{
 			Node instance = flowerScene.Instantiate();
 
+			// A single instanced umbel mesh can cover all three growth stages.
+			// Retain the per-stage model path for custom flower scenes.
+			if (i == 0 && instance is MultiMeshInstance3D { Multimesh.Mesh: not null } cluster)
+			{
+				SetStems(cluster, coord, stage, safeModelScale, maximumCount);
+				root.AddChild(cluster);
+				return true;
+			}
+
 			if (instance is not Node3D flowerModel)
 			{
 				instance?.Free();
@@ -114,6 +124,54 @@ public static class FlowerVisualBuilder
 		}
 
 		return true;
+	}
+
+	private static readonly StringName Growth = "growth";
+
+	private static void SetStems(MultiMeshInstance3D cluster, HexCoord coord, int stage, float scale, int count)
+	{
+		int visible = stage == 1 ? 1 : count;
+		var group = new MultiMesh
+		{
+			TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+			UseCustomData = true,
+			Mesh = cluster.Multimesh.Mesh,
+			InstanceCount = visible
+		};
+		for (int i = 0; i < visible; i++)
+		{
+			var (pose, variation) = Stem(coord, scale, i, count);
+			group.SetInstanceTransform(i, pose);
+			group.SetInstanceCustomData(i, variation);
+		}
+		cluster.Multimesh = group;
+		cluster.SetInstanceShaderParameter(Growth, (float)stage);
+	}
+
+	internal static (Transform3D, Color) Stem(HexCoord coord, float scale, int i, int count)
+	{
+		float seed = Mathf.PosMod(coord.Q * 1.3357f + coord.R * 2.4661f, Mathf.Tau);
+		float a = seed + Mathf.Tau * (i - 1) / Mathf.Max(1, count - 1);
+		float spread = i == 0 ? 0 : (.87f + .06f * Mathf.Cos(a*3.41f)) * scale;
+		Vector3 point = new(spread * Mathf.Cos(a), 0, spread * Mathf.Sin(a));
+		float height = scale * ClusterScaleMultipliers[i] * (1 + .055f * Mathf.Sin(seed + 2.14f*i));
+		var pose = new Basis(Vector3.Up, seed + i * 2.4f).Scaled(Vector3.One * height);
+		float lag = i == 0 ? 0 : 1 + .17f * i / count;
+		var variation = new Color(lag, a, .51f + .46f * Mathf.Cos(a + seed), 1);
+		return (new Transform3D(pose, point), variation);
+	}
+
+	internal static void Animate(Node3D root, int before, int stage)
+	{
+		// Resumed boards already have their flowers. Only sprout new plants
+		// and unfurl heads when changing stage in a live match.
+		if (before >= stage || (before == 0 && stage > 1) ||
+			root.GetChildCount() != 1 || root.GetChild(0) is not MultiMeshInstance3D cluster)
+			return;
+		cluster.SetInstanceShaderParameter(Growth, (float)before);
+		var animation = cluster.CreateTween();
+		animation.TweenMethod(Callable.From<float>(value => cluster.SetInstanceShaderParameter(Growth, value)),
+			(float)before, (float)stage, stage == 3 ? 2.4 : 1.25);
 	}
 
 	private static void ClearChildren(Node root)

@@ -32,7 +32,8 @@ public static class PlantVisualFactory
 				return FlowerVisualBuilder.Create(
 					plant,
 					tile.FlowerModelScale,
-					tile.MatureFlowerCount);
+					tile.MatureFlowerCount,
+					tile.Coord);
 
 			case PlantType.Birch:
 				Node3D birchVisual = BirchVisualBuilder.Create(

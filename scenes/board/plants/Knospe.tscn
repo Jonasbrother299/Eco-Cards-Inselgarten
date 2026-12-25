@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/board/plants/Spinnenlilie.tscn" id="1_cluster"]
+[ext_resource type="ArrayMesh" path="res://assets/models/plants/SpiderliliFlower/Knospe.res" id="2_bud"]
+
+[sub_resource type="MultiMesh" id="MultiMesh_bud"]
+transform_format = 1
+use_custom_data = true
+mesh = ExtResource("2_bud")
+
+[node name="Spinnenlilien" instance=ExtResource("1_cluster")]
+multimesh = SubResource("MultiMesh_bud")
