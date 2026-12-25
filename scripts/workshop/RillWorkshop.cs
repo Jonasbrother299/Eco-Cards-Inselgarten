@@ -20,7 +20,7 @@ internal partial class RillWorkshop : Control
 	private Button _undo, _hint, _next, _gift, _left, _right;
 	private bool _disabled, _open;
 
-	internal static void Enter(Node parent, Action<Season?> leave)
+	internal static void Enter(Node parent, Action<Season?> leave, int? level = null)
 	{
 		var board = new RillWorkshop
 		{
@@ -29,10 +29,10 @@ internal partial class RillWorkshop : Control
 			_leave = leave
 		};
 		parent.AddChild(board);
-		board.Build();
+		board.Build(level);
 	}
 
-	private void Build()
+	private void Build(int? level)
 	{
 		_open = true;
 		_disabled = GetViewport().Disable3D;
@@ -94,7 +94,7 @@ internal partial class RillWorkshop : Control
 		_reward = Text(side,"",26,651,369,72,19,Mint,true,wrap:true,center:true);
 		KeyButton(side,"LeaveMill","Werkstatt verlassen   ·   Esc",27,742,367,60,() => Leave(null));
 		BuildSound();
-		Level(_book.Index);
+		Level(level ?? _book.Index);
 	}
 
 	private Button KeyButton(Control parent, string id, string label, int x, int y, int w, int h,

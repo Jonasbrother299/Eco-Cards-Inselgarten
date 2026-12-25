@@ -283,6 +283,8 @@ public partial class LoadingScreen : Control
 			"Erste gerenderte Bilder der Spielwelt",
 			phaseStartedUsec);
 
+		if (GodotObject.IsInstanceValid(game)) game.ShowGardenOffer();
+
 		phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Ladebildschirm ausblenden");
 		// An album visit starts paused at the first pose.

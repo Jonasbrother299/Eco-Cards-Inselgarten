@@ -2,7 +2,7 @@ using Godot;
 using System;
 using static ForestUI;
 
-// Only open the three small text files when this shelf is visited.
+// Read the garden slots and workshop progress only when this shelf is visited.
 internal partial class GardenBook : Control
 {
 	private Button _first, _cancel;
@@ -10,7 +10,7 @@ internal partial class GardenBook : Control
 	private GardenSlot _broken;
 	private Label _message;
 	internal event Action Closed;
-	internal event Action<GardenSlot> Selected;
+	internal event Action<GardenSlot,Season?> Selected;
 
 	public override void _Ready()
 	{
@@ -23,6 +23,7 @@ internal partial class GardenBook : Control
 	{
 		Show();
 		if (_first == null) Build();
+		DisplayShelf(false);
 		_first.GrabFocus();
 	}
 
@@ -30,7 +31,8 @@ internal partial class GardenBook : Control
 	{
 		var frame = Sheet(this,new(1440,870));
 		var book = _shelf = Panel(frame,40,36,1360,798,Ink,24,2);
-		Add(book,new TextureRect
+		_cover = Add(book,new Control { MouseFilter = MouseFilterEnum.Ignore },0,0,682,671);
+		Add(_cover,new TextureRect
 		{
 			Texture = GD.Load<Texture2D>("res://assets/garden/Inselgarten.png"),
 			TextureFilter = TextureFilterEnum.LinearWithMipmaps,
@@ -38,15 +40,14 @@ internal partial class GardenBook : Control
 			StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
 			MouseFilter = MouseFilterEnum.Ignore
 		},16,16,648,497);
-		var banner = Panel(book,40,393,600,94,new("0b2b2af4"),18,2);
+		var banner = Panel(_cover,40,393,600,94,new("0b2b2af4"),18,2);
 		MillSymbol.Put(banner,MillSymbol.Mark.Sprout,Mint,19,15,62);
 		Text(banner,"Inselgarten",102,2,468,84,55,Paper).AddThemeFontOverride("font",Display);
-		Text(book,"Freies Gestalten",45,535,579,54,33,Gold,true);
-		Text(book,"Baue Wege, setze Rosenbögen oder pflanze einen Birkenhain. Teile deine Insel per Gartencode oder als Postkarte mit Bauplan.",
-			45,592,570,151,23,Paper,wrap:true);
-		Text(book,"Deine Gärten",706,24,604,71,44,Paper,true);
-		Text(book,"Alle Änderungen werden im gewählten Garten gespeichert. Deine Partien bleiben erhalten.",
-			706,102,590,83,22,Fog,wrap:true);
+		Text(_cover,"Freies Gestalten",45,521,579,51,32,Gold,true);
+		Text(_cover,"Baue Wege, setze Rosenbögen oder pflanze einen Birkenhain. Teile deine Insel als Postkarte mit Bauplan.",
+			45,571,598,99,23,Paper,wrap:true);
+		_heading = Text(book,"",706,24,604,71,44,Paper,true);
+		_details = Text(book,"",706,102,590,83,22,Fog,wrap:true);
 
 		for (int i=1;i<=GardenSlot.Count;i++)
 		{
@@ -73,7 +74,7 @@ internal partial class GardenBook : Control
 		}
 		var back = Action(book,"Back","Zurück",705,691,172,66,23,Close);
 		_first ??= back;
-		Text(book,"Tab führt zum Steg. Mit E öffnest du dort acht Wasserrätsel.",910,681,391,88,21,Fog,wrap:true);
+		BuildGifts(book);
 
 		_recovery = Panel(frame,298,213,844,437,Ink,24,2);
 		_recovery.Hide();
@@ -99,7 +100,7 @@ internal partial class GardenBook : Control
 	private void Enter(GardenSlot slot)
 	{
 		Hide();
-		Selected?.Invoke(slot);
+		Selected?.Invoke(slot,_chosen);
 	}
 
 	private void Close()
@@ -111,14 +112,27 @@ internal partial class GardenBook : Control
 			_first.GrabFocus();
 			return;
 		}
+		if (_plans.Visible)
+		{
+			DisplayShelf(false);
+			_library.GrabFocus();
+			return;
+		}
 		Hide();
 		Closed?.Invoke();
 	}
 
 	public override void _Input(InputEvent input)
 	{
-		if (!Visible || !input.IsActionPressed("ui_cancel")) return;
-		Close();
+		if (!Visible || (!_shelf.Visible && !_recovery.Visible)) return;
+		if (input.IsActionPressed("ui_cancel")) Close();
+		else if (_shelf.Visible && input is InputEventKey { Pressed:true, Echo:false } key)
+		{
+			if (key.Keycode==Key.W) Workshop();
+			else if (key.Keycode==Key.V) ToggleLibrary();
+			else return;
+		}
+		else return;
 		GetViewport().SetInputAsHandled();
 	}
 }

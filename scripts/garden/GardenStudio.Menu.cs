@@ -74,15 +74,17 @@ internal partial class GardenStudio
 		RillWorkshop.Enter(this,season =>
 		{
 			behind.Show();
-			if (season is { } prize)
-			{
-				if (_walk!=null) FinishWalk();
-				if (!_menu.Visible) Menu();
-				Pick(GardenGifts.Make(prize));
-				if (!_apply.Disabled) _message.Text = $"„{GardenGifts.Title(prize)}“ ist bereit. Übernehmen ersetzt den Garten. Strg+Z holt ihn zurück.";
-			}
+			if (season is { } prize) OfferGift(prize);
 			else if (_menu.Visible) _resume.GrabFocus();
 		});
+	}
+
+	internal void OfferGift(Season prize)
+	{
+		if (_walk!=null) FinishWalk();
+		if (!_menu.Visible) Menu();
+		Pick(GardenGifts.Make(prize));
+		if (!_apply.Disabled) _message.Text = $"„{GardenGifts.Title(prize)}“ ist bereit. Übernehmen ersetzt den Garten. Strg+Z holt ihn zurück.";
 	}
 
 	private void Menu()

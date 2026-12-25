@@ -92,12 +92,12 @@ public partial class MainMenu : Control
 
 		ForestUI.Style(_gardenButton,30);
 		MillSymbol.Put(_gardenButton,MillSymbol.Mark.Sprout,ForestUI.Mint,19,10,49);
-		_gardenButton.TooltipText = "Deine eigene Insel, ohne Zeitdruck und ohne Wasserverbrauch.";
+		_gardenButton.TooltipText = "Eine eigene Insel zum Gestalten und acht Wasserrätsel in der Mühlenwerkstatt.";
 		var gardens = new GardenBook { Name = "Gardens" };
 		AddChild(gardens);
-		gardens.Selected += slot =>
+		gardens.Selected += (slot,gift) =>
 		{
-			GameManager.PrepareGarden(slot);
+			GameManager.PrepareGarden(slot,gift);
 			StartNewGame();
 		};
 		gardens.Closed += () =>

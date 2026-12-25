@@ -33,6 +33,26 @@ func run():
 
 	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn")==OK,"Menü laden")
 	await scene_ready("MainMenu")
+	# The workshop is also a lightweight way to play from the garden shelf.
+	press("GardenButton")
+	await key(KEY_W)
+	check(paused and root.disable_3d and control("Rinne4")!=null, "Werkstatt direkt über W")
+	await key(KEY_ESCAPE)
+	check(not paused and control("Gardens").visible, "Nach der Werkstatt zurück zum Gartenbuch")
+	await key(KEY_V)
+	check(control("Gifts").is_visible_in_tree() and not control("Garden1").disabled,
+			"Eigener Garten auch vor dem ersten Rätselpaar verfügbar")
+	press("Gift1")
+	await process_frame
+	check(paused and control("Rinne4")!=null, "Erste offene Rinne direkt aus der Sammlung")
+	await key(KEY_ESCAPE)
+	check(control("Gifts").is_visible_in_tree() and not FileAccess.file_exists(NOTEBOOK),
+			"Ansehen allein legt keinen Rätselstand an")
+	check(not FileAccess.file_exists(ONE) and not FileAccess.file_exists(TWO)
+			and not FileAccess.file_exists(THREE), "Werkstatt ohne Inseldateien oder 3D-Szene")
+	await key(KEY_ESCAPE)
+	check(not control("Gifts").visible and not control("Garden1").disabled, "Vom Katalog wieder zum Bauen")
+	await key(KEY_ESCAPE)
 	await load_garden(1)
 	var before = design()
 	press("Walk")
@@ -94,6 +114,31 @@ func run():
 	press("Design")
 	press("Apply")
 	check(design(TWO).begins_with("Garten1-F") and design()==before,"Schneestern in zweiten Garten übernehmen")
+	await home()
+	var prize_garden = design(TWO)
+	var previous_book = design(NOTEBOOK)
+	press("GardenButton")
+	press("OpenWorkshop")
+	await process_frame
+	check(control("Design").visible and control("Rinne23")!=null, "Werkstatt im Gartenbuch fortsetzen")
+	await key(KEY_T)
+	check(not paused and control("Gifts").is_visible_in_tree() and not control("Garden2").disabled,
+			"Belohnung führt direkt zur Platzwahl")
+	check(design(ONE)==before and design(TWO)==prize_garden,"Die Auswahl allein ändert keinen Garten")
+	press("Gift1")
+	press("Garden2")
+	await scene_ready("Main")
+	check(control("VisitPlan").is_visible_in_tree() and control("Code").text==roses and design(TWO)==prize_garden,
+			"Freigespielte Vorlage nur zur Ansicht öffnen")
+	press("VisitPlan")
+	await process_frame
+	check(control("Spaziergang").is_visible_in_tree() and design(TWO)==prize_garden,
+			"Erspielten Garten in einem bestehenden Spielstand besuchen")
+	await key(KEY_ESCAPE)
+	press("Apply")
+	check(design(TWO)==roses and design()==before, "Nur gewählten Platz nach Bestätigung ersetzen")
+	await key(KEY_Z,true)
+	check(design(TWO)==prize_garden and design(NOTEBOOK)==previous_book,"Vorlage zurücknehmen, Spielstand erhalten")
 	check(not FileAccess.file_exists(SLOT) and not FileAccess.file_exists(YEAR),"Keine neue Partie angelegt")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	print("PASS ",checks," Werkstatt-Spielprüfungen")

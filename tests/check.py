@@ -28,7 +28,7 @@ def run(*arguments, graphics=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photos", action="store_true", help="Also test photo capture and visits on a Vulkan desktop")
+    parser.add_argument("--photos", action="store_true", help="Also test photo capture, visits and shutdown on a Vulkan desktop")
     args = parser.parse_args()
     run("tests/WoodlandTests.tscn")
     run("--script", "res://tests/Playthrough.gd")
@@ -37,3 +37,4 @@ if __name__ == "__main__":
     run("--script", "res://tests/WorkshopPlaythrough.gd")
     if args.photos:
         run("--script", "res://tests/Postcards.gd", graphics=True)
+        run("--script", "res://tests/WorkshopExit.gd", graphics=True)

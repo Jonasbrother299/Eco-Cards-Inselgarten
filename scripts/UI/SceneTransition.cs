@@ -63,7 +63,27 @@ public partial class SceneTransition : CanvasLayer
 			((AudioStreamPlayer)node).Stop();
 		var fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale();
 		fade.TweenProperty(_cover, "color:a", 1f, Mathf.Max(.25f, FadeDuration));
-		fade.TweenCallback(Callable.From(() => tree.Quit()));
+		fade.TweenCallback(Callable.From(FinishQuit));
+	}
+
+	// An immediate exit after a first visit can coincide with background
+	// pipeline compilation. Stop submitting island frames while the screen
+	// is black. Give the worker queue a chance to drain before engine teardown.
+	private async void FinishQuit()
+	{
+		var tree = GetTree();
+		if (DisplayServer.GetName()!="headless" && tree.Root.GetCamera3D()!=null)
+		{
+			tree.Root.Disable3D = true;
+			tree.UnloadCurrentScene();
+			await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+			RenderingServer.ForceSync();
+			var tail = WorkerThreadPool.AddTask(Callable.From(static () => { }),false,"Waldchronik shutdown");
+			while (!WorkerThreadPool.IsTaskCompleted(tail))
+				await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+			WorkerThreadPool.WaitForTaskCompletion(tail);
+		}
+		tree.Quit();
 	}
 
 	private static void ApplyCursorTheme()

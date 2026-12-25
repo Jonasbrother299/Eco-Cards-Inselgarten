@@ -1,6 +1,6 @@
 extends "res://tests/GardenPlaythrough.gd"
 
-# Unlike the other playthroughs this needs a real renderer. Take two actual
+# Use a real renderer to test the camera. Take two actual
 # pictures, then load one from the gallery and one by dropping the PNG file.
 const FOLDER := "user://Postkarten"
 
