@@ -49,7 +49,7 @@ public partial class GameManager
 	{
 		if (_visitor?.Visiting != true)
 			return false;
-		_visitor.ReturnToBoard();
+		_visitor.Back();
 		return true;
 	}
 

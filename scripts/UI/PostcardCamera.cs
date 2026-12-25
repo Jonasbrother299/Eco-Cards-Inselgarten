@@ -6,7 +6,9 @@ using static ForestUI;
 // title are part of the picture. The game never stores photos automatically.
 public partial class PostcardCamera : CanvasLayer
 {
-	private static string Folder => ProjectSettings.GlobalizePath("user://Postkarten");
+	private static string Folder => ForestAlbum.Folder;
+	private ForestVisitor _visitor;
+	private ForestPhoto _subject;
 	private Control _picture;
 	private Control _toolbar;
 	private Panel _stamp;
@@ -29,7 +31,7 @@ public partial class PostcardCamera : CanvasLayer
 		var camera = new PostcardCamera
 		{
 			Name = "PostcardCamera", Layer = 120, ProcessMode = ProcessModeEnum.Always,
-			_hiddenPanel = panel, _portrait = portrait
+			_hiddenPanel = panel, _portrait = portrait, _visitor = source as ForestVisitor
 		};
 		scene.AddChild(camera);
 	}
@@ -84,6 +86,11 @@ public partial class PostcardCamera : CanvasLayer
 		_status = Panel(_toolbar, 0, 0, 618, 62, new Color("102d2bf1"), 16);
 		_message = Text(_status, _portrait ? "Ziehen zum Drehen   ·   Mausrad zum Zoomen" :
 			"Ziehen zum Verschieben   ·   Rechts ziehen zum Drehen", 11, 1, 596, 60, 20, Paper, center: true);
+		_subject = _visitor?.Subject;
+		if (_subject != null)
+			_message.Text = $"Album   ·   {_subject.Title}   ·   Enter zum Aufnehmen";
+		else if (_visitor != null)
+			_message.Text = "Freies Foto   ·   Motive findest du mit B in der Tieransicht.";
 		GetViewport().SizeChanged += Arrange;
 		Arrange();
 	}
@@ -121,14 +128,18 @@ public partial class PostcardCamera : CanvasLayer
 		if (!IsInsideTree())
 			return;
 		var now = DateTime.Now;
-		string file = $"EcoCards-{now:yyyy-MM-dd-HHmmss-fff}.png";
+		string file = ForestAlbum.FileName(now,_subject);
+		// Even two shots with the same clock reading keep both originals.
+		while (FileAccess.FileExists(Folder.PathJoin(file)))
+			file = ForestAlbum.FileName(now = now.AddMilliseconds(1),_subject);
 		bool success = false;
 		if (DirAccess.MakeDirRecursiveAbsolute(Folder) == Error.Ok)
 		{
 			using var image = GetViewport().GetTexture().GetImage();
 			success = image != null && !image.IsEmpty() && image.SavePng(Folder.PathJoin(file)) == Error.Ok;
 		}
-		_message.Text = success ? $"Gespeichert   ·   {file}" : "Das Bild konnte nicht gespeichert werden.";
+		_message.Text = !success ? "Das Bild konnte nicht gespeichert werden." :
+			_subject == null ? $"Gespeichert   ·   {file}" : _visitor.PhotoSaved(_subject);
 		_message.AddThemeColorOverride("font_color", success ? Mint : Danger);
 		_toolbar.Show();
 		_taking = false;

@@ -19,6 +19,11 @@ public partial class ForestVisitor : Node3D
 	private Button _action;
 	private Button _pause;
 	private Label _location;
+	private Button _collection;
+	private AlbumBook _book;
+	private readonly ForestAlbum _album = new();
+	internal ForestPhoto Subject => ForestAlbum.Find(_habitat.Id,_view.Moment);
+	public string CurrentPhoto => Subject?.Code ?? "";
 	private float _clock;
 	private float _route;
 	private float _lookTime = 8;
@@ -65,12 +70,13 @@ public partial class ForestVisitor : Node3D
 	{
 		_lastPose = _clock;
 		float reaction = SmoothStep(0,.39f,_lookTime)*(1-SmoothStep(2.2f,3.21f,_lookTime));
+		var previousMoment = _view.Moment;
 		_view = _journey.Sample(_clock,_route,reaction,_angle);
 		bool previous = _arrived;
 		_arrived = _route >= _journey.Duration;
 		if (Visiting)
 		{
-			if (previous != _arrived)
+			if (previous != _arrived || previousMoment != _view.Moment)
 				UpdateButtons();
 			UpdateCamera();
 		}
@@ -91,6 +97,7 @@ public partial class ForestVisitor : Node3D
 		}
 		_hud.Visible = false;
 		_caption.Show();
+		_album.Read();
 		_journey.Detail(true);
 		ResetView();
 		UpdateButtons();
@@ -100,7 +107,15 @@ public partial class ForestVisitor : Node3D
 		GetTree().Paused = true;
 	}
 
-	public void ReturnToBoard()
+	// The global pause menu receives Escape before the game subtree.
+	// Keep its back action on the innermost open page.
+	public void Back()
+	{
+		if (_book != null) _book.Back();
+		else ReturnToBoard();
+	}
+
+	private void ReturnToBoard()
 	{
 		if (!Visiting)
 			return;
@@ -119,6 +134,9 @@ public partial class ForestVisitor : Node3D
 	private void SetupPortrait()
 	{
 		var detail = SettingsMenu.LoadGraphicsDetail();
+		RenderingServer.CameraAttributesSetDofBlurQuality(
+			detail == GraphicsDetail.Full ? RenderingServer.DofBlurQuality.Medium : RenderingServer.DofBlurQuality.Low,
+			false);
 		_lens = new CameraAttributesPractical
 		{
 			DofBlurFarEnabled = detail != GraphicsDetail.Economy, DofBlurFarTransition = 7.7f,
@@ -151,6 +169,10 @@ public partial class ForestVisitor : Node3D
 		var reset = ForestUI.Action(_bar,"ResetView","Kamera   ·   Pos1",0,0,240,62,20,ResetView);
 		reset.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft,Control.LayoutPresetMode.KeepSize);
 		reset.Position = new(31,_bar.Size.Y-89);
+		_collection = ForestUI.Action(_bar,"Album","",0,0,240,62,20,OpenAlbum);
+		_collection.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight,Control.LayoutPresetMode.KeepSize);
+		_collection.Position = new(_bar.Size.X-271,_bar.Size.Y-89);
+		_collection.TooltipText = "Sammle drei Fotomotive pro Tier. Hier findest du die Hinweise und deine Aufnahmen.";
 		reset.TooltipText = "Ziehen zum Drehen, Mausrad zum Zoomen. Pos1 setzt die Kamera zurück.";
 	}
 
@@ -159,7 +181,34 @@ public partial class ForestVisitor : Node3D
 		_pause.Text = _held ? "Weiter   ·   Leertaste" : "Halt   ·   Leertaste";
 		_action.Text = !_arrived ? "Zum Ufer   ·   E" : _habitat.Id == Chapter.Butterfly ?
 			"Flügel öffnen   ·   E" : "Anlocken   ·   E";
-		_location.Text = _habitat.Title + (_arrived ? "   ·   Am Ufer" : "   ·   Unterwegs");
+		var subject = Subject;
+		_collection.Text = $"Album  {_album.CountFor(_habitat.Id)}/3   ·   B";
+		_location.Text = subject == null ? _habitat.Title + (_arrived ? "   ·   Am Ufer" : "   ·   Unterwegs")
+			: subject.Title + (_album.Has(subject) ? "   ·   Im Album" : "   ·   Foto mit P");
+		_location.AddThemeColorOverride("font_color",subject == null || _album.Has(subject) ? ForestUI.Mint : ForestUI.Paper);
+	}
+
+	internal string PhotoSaved(ForestPhoto shot)
+	{
+		bool known = _album.Has(shot);
+		_album.Read();
+		UpdateButtons();
+		if (!_album.Has(shot)) return "Gespeichert   ·   Vorschau im Ordner";
+		return $"{(known ? "Aktualisiert" : "Neu im Album")}   ·   {shot.Title}   ·   {_album.Count}/9";
+	}
+
+	private void OpenAlbum()
+	{
+		_drag = false;
+		_bar.Hide();
+		_book = AlbumBook.Open(_caption,_habitat.Id,() =>
+		{
+			_book = null;
+			_album.Read();
+			UpdateButtons();
+			_bar.Show();
+			_collection.GrabFocus();
+		});
 	}
 
 	private void Replay()
@@ -233,7 +282,7 @@ public partial class ForestVisitor : Node3D
 
 	public override void _Input(InputEvent e)
 	{
-		if (!Visiting)
+		if (!Visiting || _book != null)
 			return;
 		switch (e)
 		{
@@ -243,6 +292,7 @@ public partial class ForestVisitor : Node3D
 				switch (key.Keycode)
 				{
 					case Key.P: OpenPostcard(); break;
+					case Key.B: OpenAlbum(); break;
 					case Key.V or Key.Escape: ReturnToBoard(); break;
 					case Key.A: Replay(); break;
 					case Key.Space: Hold(); break;
