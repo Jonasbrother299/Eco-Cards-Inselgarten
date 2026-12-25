@@ -5,7 +5,16 @@ const BOTANY := ["Lavender","Sunflower","Poppy","Bellflower","Tulip","Daisy","Hy
 	"Cherry","Apple","Maple","Fir","Willow","Currant","Pumpkin","Strawberry","Tomato"]
 const BUILD := ["Boardwalk","Fence","Hedge","Pavilion","Swing","Greenhouse","Firepit","Windmill","Garland"]
 const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Waterwheel","Spout"]
+const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
 const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink"]
+# Row order of the icon sheet. IDs select the petal, roof, canvas or
+# other finish to tint, in the same shader that renders an edited garden.
+const PAINT := {
+	"Bench":1,"Arbor":16,"Well":4,
+	"Lavender":18,"Sunflower":18,"Poppy":18,"Bellflower":18,"Tulip":18,"Daisy":18,"Hydrangea":18,"Lupin":18,
+	"Boardwalk":1,"Fence":1,"Pavilion":4,"Swing":31,"Greenhouse":4,"Windmill":29,"Garland":28,
+	"Lily":46,"Footbridge":1
+}
 var bad := 0
 var checks := 0
 var distant_faces := 0
@@ -17,11 +26,43 @@ func check(ok,label):
 		bad+=1
 		push_error(label)
 
+func colour_sheet():
+	if not ResourceLoader.exists(ASSET+"Farben.png"):
+		check(false,"Keine Farbvarianten im Werkzeugkasten")
+		return
+	var sheet=load(ASSET+"Farben.png").get_image()
+	if sheet.is_compressed():sheet.decompress()
+	check(sheet.get_size()==Vector2i(12*128,14*128),"Eine Palette für Farben und alle normalen Werkzeuge")
+	check(sheet.has_mipmaps(),"Eigene Verkleinerungsstufen für den Plan")
+	if sheet.get_height()!=14*128:return
+	var tray=BASICS+BOTANY+BUILD+WATER
+	var icons={}
+	for i in tray.size():
+		var at=Vector2i((i%12)*128,(10+i/12)*128)
+		var card=sheet.get_region(Rect2i(at,Vector2i(128,128)))
+		var area=card.get_used_rect()
+		check(maxi(area.size.x,area.size.y)>=61,"Bild im Plan für "+tray[i])
+		icons[hash(card.get_data())]=true
+	check(icons.size()==46,"Eigene Symbole für jede Pflanze, jedes Bauwerk und die Eiche")
+	var row=0
+	for kind in PAINT:
+		var swatches={}
+		for i in 6:
+			var at=Vector2i((row%2*6+i)*128,row/2*128)
+			var card=sheet.get_region(Rect2i(at,Vector2i(128,128)))
+			var area=card.get_used_rect()
+			check(area.position.x>=1 and area.position.y>=1 and area.end.x<128 and area.end.y<128 and
+				maxi(area.size.x,area.size.y)>=66,"Farbvorschau von "+kind+" "+str(i+1))
+			swatches[hash(card.get_data())]=true
+		check(swatches.size()==6,"Sechs unterschiedliche Farbvorschauen von "+kind)
+		row+=1
+
 func _initialize():
 	verify.call_deferred()
 
 func verify():
 	var flags := OS.get_cmdline_user_args()
+	if flags.is_empty() or "swatches" in flags:colour_sheet()
 	var tests=BOTANY+BUILD+WATER+LINKS
 	if "flora" in flags: tests=BOTANY
 	if "flowers" in flags: tests=BOTANY.slice(0,9)
@@ -52,6 +93,18 @@ func verify():
 				var v=arrays[Mesh.ARRAY_VERTEX][i]
 				if not v.is_finite() or not n.is_finite() or n.length_squared()<.9: invalid+=1
 			check(invalid==0,file+" mit "+str(invalid)+" ungültigen Normalen oder Positionen")
+			if kind in PAINT:
+				var present=false
+				for attr in arrays[Mesh.ARRAY_TEX_UV2]:
+					if roundi(attr.x)==PAINT[kind]:
+						present=true
+						break
+				check(present,file+" mit passender Oberfläche zum Färben")
+			if kind in ["Daisy","Poppy","Sunflower","Bellflower"]:
+				var pollen=false
+				for attr in arrays[Mesh.ARRAY_TEX_UV2]:
+					if roundi(attr.x)==45:pollen=true
+				check(pollen,file+" Zentrum der Blüte bleibt beim Färben erhalten")
 			if kind=="Footbridge":
 				var clear=true
 				for i in arrays[Mesh.ARRAY_VERTEX].size():

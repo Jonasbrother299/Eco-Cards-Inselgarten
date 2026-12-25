@@ -114,6 +114,7 @@ internal partial class GardenStudio
 
 	private void Menu()
 	{
+		CloseColours();
 		CancelMove();
 		_pressing = false;
 		if (!OnMap) Select(null);

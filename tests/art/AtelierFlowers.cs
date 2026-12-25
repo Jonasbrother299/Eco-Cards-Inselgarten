@@ -65,14 +65,14 @@ internal sealed partial class MillJoinery
 			}
 			Corolla(o-look*.021f,look,16,size,size*.147f,-size*.12f,new("ee8b12"),.193f);
 			Corolla(o,look,16,size*.923f,size*.151f,size*.086f,gold);
-			Orb(o+look*.023f,new(size*.482f,.068f,size*.482f),new("623113"),Finish.Flower,far?8:17,far?3:5,axis:look);
+			Orb(o+look*.023f,new(size*.482f,.068f,size*.482f),new("623113"),Finish.Pollen,far?8:17,far?3:5,axis:look);
 			if (far) continue;
 			for (int j=0;j<70;j++)
 			{
 				float u=Sqrt((j+.42f)/70);
 				var ring=Perp(look).Rotated(look,Spiral*j)*(.452f*size*u);
 				var seed=o+ring+look*(.021f+.066f*Sqrt(1-u*u));
-				Gem(seed,Vector3.One*size*.044f,Tint(u>.816f ? new("ef9a0a") : new("8d4819"),.16f),Finish.Flower);
+				Gem(seed,Vector3.One*size*.044f,Tint(u>.816f ? new("ef9a0a") : new("8d4819"),.16f),Finish.Pollen);
 			}
 			Rosette(foot,.394f,8,Herb);
 		}
@@ -95,13 +95,13 @@ internal sealed partial class MillJoinery
 			Corolla(p,axis,5,r,r*.696f,r*.595f,tint,i,notch:.064f);
 			Corolla(p+axis*.012f,axis,5,r*.41f,r*.298f,.033f,new("651e2c"),i+.108f);
 			var heart=p+axis*.047f;
-			Orb(heart,new(.033f,.027f,.033f),new("2e2131"),Finish.Flower,far?4:6,far?2:3);
+			Orb(heart,new(.033f,.027f,.033f),new("2e2131"),Finish.Pollen,far?4:6,far?2:3);
 			if (far) continue;
 			for (int u=0;u<10;u++)
 			{
 				var pos=heart+Perp(axis).Rotated(axis,Tau*u/10)*.044f+axis*.029f;
-				Twig(heart,pos,.003f,.002f,Shade,Finish.Flower,3);
-				Gem(pos,Vector3.One*.007f,GoldPollen,Finish.Flower);
+				Twig(heart,pos,.003f,.002f,Shade,Finish.Pollen,3);
+				Gem(pos,Vector3.One*.007f,GoldPollen,Finish.Pollen);
 			}
 			Rosette(foot,.237f,6,Herb);
 		}
@@ -143,8 +143,8 @@ internal sealed partial class MillJoinery
 					}
 					Polygon(new[] {a,b,tip},u+v,tint.Lightened(.254f),Finish.Flower);
 				}
-				Twig(p,mouth+axis*.028f,.011f,.008f,Pearl,Finish.Flower,3);
-				Gem(mouth+axis*.028f,Vector3.One*.022f,GoldPollen,Finish.Flower);
+				Twig(p,mouth+axis*.028f,.011f,.008f,Pearl,Finish.Pollen,3);
+				Gem(mouth+axis*.028f,Vector3.One*.022f,GoldPollen,Finish.Pollen);
 			}
 			Rosette(o,.361f,7,Herb);
 		}
@@ -192,12 +192,12 @@ internal sealed partial class MillJoinery
 			var p=Stem(o-Y*.053f,Y*(.363f+.255f*Wave(i))+o*.093f,.01f,GrassBlade,3);
 			float size=.091f+.064f*Wave(i,1);
 			Corolla(p,axis,far?9:14,size,size*(far?.35f:.203f),size*.113f,Pearl,i);
-			Orb(p+axis*.013f,new(size*.339f,.033f,size*.339f),GoldPollen,Finish.Flower,far?4:8,far?2:3,axis:axis);
+			Orb(p+axis*.013f,new(size*.339f,.033f,size*.339f),GoldPollen,Finish.Pollen,far?4:8,far?2:3,axis:axis);
 			if (!far)
 			{
 				Rosette(o,.203f,5,GrassBlade);
 				for (int k=0;k<8;k++)
-					Gem(p+axis*.041f+Perp(axis).Rotated(axis,Tau*k/8)*.026f,Vector3.One*.011f,Tint(GoldPollen),Finish.Flower);
+					Gem(p+axis*.041f+Perp(axis).Rotated(axis,Tau*k/8)*.026f,Vector3.One*.011f,Tint(GoldPollen),Finish.Pollen);
 			}
 		}
 	}

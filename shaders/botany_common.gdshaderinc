@@ -10,6 +10,11 @@ void vertex() {
 	slope = NORMAL.y;
 	point = VERTEX;
 	pigment = pow(max(COLOR.rgb, vec3(.001)), vec3(2.2));
+	if (finish==45) finish=18; // pollen moves with the flower but keeps its own colour
+	else if (finish==18) {
+		int ink=preview_dye>0?preview_dye:int(round(INSTANCE_CUSTOM.z));
+		if (ink>0) pigment=stain(pigment,finish,ink);
+	}
 	wet = gallery ? 0. : INSTANCE_CUSTOM.x;
 	course = UV2.y;
 	float h = max(0.,point.y);

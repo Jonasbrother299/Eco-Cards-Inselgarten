@@ -22,7 +22,7 @@ internal partial class GardenStudio : CanvasLayer
 	// The preview is never written to the slot or the editor's undo stack.
 	private GardenPlan _tour, _rendered;
 	internal GardenPlan Plan => _stroke ?? _tour ?? _history.Now;
-	private GardenPiece Brush => new(_tool,_rotation);
+	private GardenPiece Brush => new(_tool,_rotation,_tints[(int)_tool]);
 
 	internal void Start(GardenSlot slot, BoardManager board, WildlifeTrail trail, WaterMill mill,
 		CameraRigController rig, DroughtWorldEffect world)
@@ -159,6 +159,7 @@ internal partial class GardenStudio : CanvasLayer
 		if (!Brush.Rotates) return;
 		if (_field?.Data.Coord is { } coord && Plan.At(coord).Tool == _tool)
 		{
+			_tints[(int)_tool]=Plan.At(coord).Tint;
 			_rotation = (Plan.At(coord).Turn+1)%6;
 			Commit(Plan.Stamp(coord,Brush,_pattern));
 		}

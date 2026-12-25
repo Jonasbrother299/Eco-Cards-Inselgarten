@@ -19,6 +19,12 @@ void vertex() {
 	slope=NORMAL.y;
 	point=VERTEX;
 	pigment=pow(max(COLOR.rgb,vec3(.001)),vec3(2.2));
+	if (finish==46 || finish==1) {
+		int shade=int(round(INSTANCE_CUSTOM.w))>>12;
+		int ink=preview_dye>0?preview_dye:(finish<<3)+shade;
+		pigment=stain(pigment,finish,ink);
+		if (finish==46) finish=44;
+	}
 	// Signed time of the last supply change. Initial designs use ±1 so
 	// entering a garden never restarts all its little streams at once.
 	float t=garden_clock;
@@ -41,7 +47,7 @@ void vertex() {
 		// Pond pieces extend to the same edge, even if one of them uses
 		// the cheaper mesh. Slots are spaced by 15 degrees. Corner points
 		// at ±30 degrees belong to the two neighbouring sides.
-		int bank=gallery ? 0 : (int(round(INSTANCE_CUSTOM.w))>>6);
+		int bank=gallery ? 0 : ((int(round(INSTANCE_CUSTOM.w))>>6)&63);
 		int slot=int(round(part))-8;
 		if (bank!=0 && slot<24) {
 			int side=slot/4;

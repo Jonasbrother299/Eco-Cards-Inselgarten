@@ -19,6 +19,7 @@ internal partial class GardenStudio
 		_pressing=false;
 		_saved.Text="Ziel wählen   ·   Esc";
 		_rotate.Disabled=true;
+		_colours.Disabled=true;
 		Hint("Ziel anklicken oder mit Enter bestätigen. Belegte Felder tauschen die Plätze.");
 		UpdatePreview();
 	}
@@ -32,6 +33,7 @@ internal partial class GardenStudio
 		_tip.Hide();
 		ShowStatus();
 		_rotate.Disabled=!Brush.Rotates;
+		ShowColour();
 		UpdatePreview();
 	}
 

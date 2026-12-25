@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "pigments.gdshaderinc"
 global uniform vec4 mill_season;
 global uniform float garden_clock;
 uniform float shower=0.;
@@ -21,6 +22,8 @@ void vertex() {
 	slope = NORMAL.y;
 	point = VERTEX;
 	pigment = pow(max(COLOR.rgb, vec3(.001)), vec3(2.2));
+	int ink=preview_dye>0?preview_dye:int(round(INSTANCE_CUSTOM.z));
+	if (ink>0) pigment=stain(pigment,finish,ink);
 	if (finish == 14 || finish == 15) {
 		float angle = .047*sin(garden_clock*1.73+phase) + .027*cos(garden_clock*2.9+phase*.6);
 		float c = cos(angle);

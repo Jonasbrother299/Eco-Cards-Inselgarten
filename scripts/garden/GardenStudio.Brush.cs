@@ -22,6 +22,7 @@ internal partial class GardenStudio
 				{
 					var sample = Plan.At(tile.Coord);
 					_rotation = sample.Turn;
+					_tints[(int)sample.Tool]=sample.Tint;
 					Choose(sample.Tool);
 				}
 				return true;

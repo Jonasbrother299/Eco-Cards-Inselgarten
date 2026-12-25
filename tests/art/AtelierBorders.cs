@@ -33,7 +33,7 @@ internal sealed partial class MillJoinery
 					var p=bud+d*.068f+axis*.028f;
 					Polygon(new[] {bud,p-w,p+d*.035f,p+w},axis,Tint(tone),Finish.Flower);
 				}
-				Gem(bud+axis*.019f,Vector3.One*.018f,Pearl,Finish.Flower);
+				Gem(bud+axis*.019f,Vector3.One*.018f,Pearl,Finish.Pollen);
 			}
 			for (int j=0;j<(far?8:16);j++)
 			{

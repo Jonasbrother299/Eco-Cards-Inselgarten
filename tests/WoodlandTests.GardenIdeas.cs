@@ -61,6 +61,8 @@ public partial class WoodlandTests
 				Check(plan.Code.StartsWith("Garten1-"),"Einfache Vorlage aus dem ersten Band "+name);
 				continue;
 			}
+			var paints=GardenPlan.Fields.Select(p=>plan.At(p).Tint).Where(t=>t>0);
+			Check(paints.Distinct().Count()>=2,"Farbbeispiele in "+name);
 			var wet = new GardenWater(plan);
 			Check(wet.Running>0 && wet.Wet==wet.Total && wet.Watered>=3 && plan.Count>=48,
 				"Fließendes Wasser und versorgte Beete in "+name);

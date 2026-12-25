@@ -10,6 +10,15 @@ internal static partial class GardenGifts
 			foreach (var (q,r) in places) plan = plan.Place(new(q,r),new(tool,face));
 		}
 
+		void Dye(int tint,params (int Q,int R)[] places)
+		{
+			foreach (var (q,r) in places)
+			{
+				var at=new HexCoord(q,r);
+				plan=plan.Place(at,plan.At(at) with { Tint=tint });
+			}
+		}
+
 		if (season==Season.Spring)
 		{
 			// Tulpenkai
@@ -29,6 +38,9 @@ internal static partial class GardenGifts
 			Place(Bench,1,(-4,4));
 			Place(Lantern,0,(2,-3),(-4,2),(0,4),(-1,1));
 			Place(Poppy,0,(-3,0),(-4,1),(-1,-2));
+			Dye(2,(4,-4),(2,-2),(-1,0),(-3,2),(3,-1),(0,2),(-2,4));
+			Dye(6,(3,-3),(0,-1),(-4,3),(-1,3),(-3,1));
+			Dye(1,(-3,3));
 		}
 		else if (season==Season.Summer)
 		{
@@ -52,6 +64,9 @@ internal static partial class GardenGifts
 			Place(Fern,0,(-4,2),(4,-2),(2,-4),(-1,-3));
 			Place(Bellflower,0,(-4,1),(4,-4),(0,-4));
 			Place(Lupin,0,(-2,-1),(-3,-1),(2,-3));
+			Dye(6,(1,1),(-1,1),(-2,2),(1,-2));
+			Dye(5,(-2,1),(3,1),(3,-1));
+			Dye(4,(-3,2),(3,0),(2,-2));
 		}
 		else if (season==Season.Autumn)
 		{
@@ -76,6 +91,9 @@ internal static partial class GardenGifts
 			Place(Garland,0,(3,0),(4,0));
 			Place(Daisy,0,(2,1),(2,-3));
 			Place(Strawberry,0,(-3,2),(-4,3));
+			Dye(3,(-3,3),(-3,4),(-4,4));
+			Dye(1,(2,-2),(2,2));
+			Dye(2,(-1,2),(0,4));
 		}
 		else
 		{
@@ -100,6 +118,9 @@ internal static partial class GardenGifts
 			Place(Lantern,0,(2,1),(1,-1),(3,-3),(-4,0),(0,3));
 			Place(Fence,0,(-2,4),(-1,4),(0,4),(1,3));
 			Place(Hedge,0,(4,0),(4,-1));
+			Dye(6,(-2,1),(1,-3),(2,-2),(-2,4),(-1,4),(0,4),(1,3));
+			Dye(4,(-3,4),(-1,3),(2,0));
+			Dye(2,(-4,4),(-4,3),(-4,2),(-3,1),(-2,0));
 		}
 		return plan;
 	}

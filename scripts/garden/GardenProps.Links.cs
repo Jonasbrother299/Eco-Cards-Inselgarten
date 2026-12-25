@@ -11,6 +11,16 @@ internal partial class GardenProps
 		return ((outlets | outlets<<6)>>shift)&63;
 	}
 
+	internal static Color SpanInk(GardenPiece a,GardenPiece b,int surface)
+	{
+		int left=(GardenPaint.Ink(a)>>3)==surface ? a.Tint : 0;
+		int right=(GardenPaint.Ink(b)>>3)==surface ? b.Tint : 0;
+		if (left==0 && right==0) return default;
+		if (left==0) left=right;
+		if (right==0) right=left;
+		return new(0,0,surface*8+left,512+surface*8+right);
+	}
+
 	private void Connect(HexCoord field,Transform3D pose,GardenPiece piece,GardenPlan plan,int path,int water)
 	{
 		if (path==0 && water==0 && !piece.Border && !piece.Lamp) return;
@@ -27,16 +37,17 @@ internal partial class GardenProps
 			if ((path & (1<<edge))!=0)
 			{
 				bool wood=piece.Timber || other.Timber;
-				Linear(wood?"DeckLink":Link,a,b,wood?Coat.Wood:Coat.Old);
+				Linear(wood?"DeckLink":Link,a,b,wood?Coat.Wood:Coat.Old,
+					pigment:wood ? SpanInk(piece,other,1) : default);
 			}
 			else if (piece.Railing(other))
-				Linear(piece.Tool==GardenTool.Fence?"FenceLink":"HedgeLink",a,b);
+				Linear(piece.Tool==GardenTool.Fence?"FenceLink":"HedgeLink",a,b,pigment:SpanInk(piece,other,1));
 			else if (piece.Cord(other))
 			{
 				// Attach to the timber, never to the moving shade.
 				if (piece.Tool==GardenTool.Lantern) a=pose*new Vector3(-.38f,0,0);
 				if (other.Tool==GardenTool.Lantern) b=next*new Vector3(-.38f,0,0);
-				Linear("GarlandLink",a,b);
+				Linear("GarlandLink",a,b,pigment:SpanInk(piece,other,28));
 			}
 			if ((water & (1<<edge))==0 || piece.Pool && other.Pool) continue;
 			var axis=(b-a).Normalized();

@@ -77,7 +77,7 @@ internal partial class GardenStudio
 		}
 		if (_walk != null) { WalkInput(e); return; }
 		if (OnMap && e is not InputEventMouseMotion) _map.Hover(null);
-		if (Carry(e) || Paint(e))
+		if (ChooseColour(e) || !_swatches.Visible && (Carry(e) || Paint(e)))
 		{
 			GetViewport().SetInputAsHandled();
 			return;
@@ -114,6 +114,7 @@ internal partial class GardenStudio
 		}
 		else switch (key.Keycode)
 		{
+			case Key.C: ToggleColours(); break;
 			case Key.N: Projects(); break;
 			case Key.M: Pickup(); break;
 			case Key.B: ToggleMap(); break;
@@ -159,7 +160,7 @@ internal partial class GardenStudio
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (_menu.Visible || _walk!=null) return;
+		if (_menu.Visible || _walk!=null || _swatches.Visible) return;
 		if (e is InputEventMouseMotion motion && motion.ButtonMask==0)
 		{
 			var hit = Hit(motion.Position);

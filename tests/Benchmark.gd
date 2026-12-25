@@ -1,5 +1,16 @@
 extends SceneTree
 
+# Reproducible 60-bed imports. Beds are in axial order, two characters per field.
+# 8 flower species with paints, all five tree types, connected water in the
+# rain and all 45 tools together on a rainy summer evening.
+const FULL = {
+	"flowers":"Garten2-8A.F8CGHOEeBpG.D8AOFWCeHmE8BHGODWAmF.C8HGEWBjGmD.AGFOCWHeE.BBGGDOAeFmC.H8EOBXGeDmA8FGCOHWEmB5G8DGAWFeCmH.EGBRGWDeA.F8CGHO",
+	"grove":"Garten2-8J.K.L.M.N4J.K.L.M.N5J.K.L.M.N.J.K.L.M.N1J.K.L.M.N2J.K.L.M.N3J.K.L.M.N4J.K.L.M.N5J.K.L.M.N.J.K.L.M.N1J.K.L.M.N2J.K.L.M.N3",
+	"lake":"Garten2-Pb2c.d.eOf4emd.g9j.h.i4emb2c.d.eWf4e.d.gHj.h.i4e.b2c.d.eef4e8d.gPj.h.i4e8b2c.d.emf4eGd.gXj.h.i4eGb2c.d.e.f4eOd.gfj.h.i4eO",
+	"gardenfull":"Garten2-T1.c.U.M.Ee63h.Z9R.J.Bi3.e8WHO.GW8qj3b2TGL.De5.g3Y.Q.I.Ae2.d.VIN1Fe7ri4a8SOK.Ce4.f4XJP.HW9m1.c.U.M.Ee6.h.ZKR.J.Bf3.e8WKO.",
+}
+
+
 # Use the same initial camera on both revisions. Only read an image after timing
 # the last frame. tests/benchmark.py creates a fresh profile for each run.
 func _initialize():
@@ -29,7 +40,7 @@ func run():
 			node.FocusOffset = Vector3(0, -0.2, 0)
 	)
 	var scene := OS.get_environment("ECO_SCENE")
-	if scene in ["mill", "calendar", "garden", "plan", "lanterns", "arches", "walk", "workshop"]:
+	if FULL.has(scene) or scene=="planfull" or scene in ["mill", "calendar", "garden", "plan", "lanterns", "arches", "walk", "workshop"]:
 		if not await river_scene(scene):
 			push_error("Diese Version kann die Vergleichsszene nicht laden: " + scene)
 			quit(1)
@@ -110,6 +121,13 @@ func run():
 		send_key(KEY_M)
 	if scene == "workshop":
 		send_key(KEY_ESCAPE)
+	# Modern builds release the retained island and drain renderer jobs on
+	# a normal window close. Skipping that hook can block engine shutdown
+	# just after the first frame of a dense garden. Keep the legacy path for
+	# the original revision, which has no custom close handler.
+	if not auto_accept_quit:
+		root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+		return
 	for audio_player in root.find_children("*", "AudioStreamPlayer", true, false):
 		audio_player.stop()
 	await create_timer(.5).timeout
@@ -131,6 +149,10 @@ func river_scene(scene):
 		if DirAccess.copy_absolute(OS.get_environment("ECO_MILL"),
 				ProjectSettings.globalize_path("user://muehlenjahr.json")) != OK:
 			return false
+	elif FULL.has(scene) or scene=="planfull":
+		var file=FileAccess.open("user://inselgarten-1.txt", FileAccess.WRITE)
+		file.store_string(FULL["gardenfull" if scene=="planfull" else scene])
+		file.close()
 	elif scene in ["lanterns","arches"]:
 		var file=FileAccess.open("user://inselgarten-1.txt", FileAccess.WRITE)
 		file.store_string("Garten1-C"+"6".repeat(60) if scene=="lanterns" else "Garten1-8"+"8".repeat(60))
@@ -150,6 +172,18 @@ func river_scene(scene):
 	for i in 15: await process_frame
 	if year and not current_scene.has_node("UI/CanvasLayer/GameHub/MillView"): return false
 	if not year and not current_scene.has_node("GardenStudio"): return false
+	if FULL.has(scene) or scene=="planfull":
+		var editor=current_scene.get_node("GardenStudio")
+		send_key(KEY_ESCAPE)
+		await process_frame
+		var code=editor.find_child("Code",true,false).text
+		if code!=FULL["gardenfull" if scene=="planfull" else scene]:return false
+		send_key(KEY_ESCAPE)
+		if scene=="planfull":
+			send_key(KEY_K)
+			await process_frame
+			if not root.disable_3d:return false
+		for i in 9:await process_frame
 	if scene=="calendar":
 		send_key(KEY_M)
 		for i in 9: await process_frame

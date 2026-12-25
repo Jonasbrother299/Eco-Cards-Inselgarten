@@ -37,7 +37,7 @@ internal partial class GardenStudio
 			ForestBackdrop.Attach(_mapLayer,image:"res://assets/garden/Inselgarten.png");
 			_map = new GardenMap { Name = "GardenMap" };
 			_mapLayer.AddChild(_map);
-			_map.Build(_trail.LandingTile?.Coord ?? default,Art,
+			_map.Build(_trail.LandingTile?.Coord ?? default,_art,
 				() => { if (_field!=null) Put(_field.Coord); },Focus,Pickup);
 		}
 		_mapLayer.Visible = !OnMap;
@@ -55,11 +55,8 @@ internal partial class GardenStudio
 		UpdatePreview();
 	}
 
-	private static Texture2D Art(GardenTool tool)
-	{
-		var plant = new GardenPiece(tool,0).Plant;
-		return plant!=PlantType.None ? Icon(plant) : PropIcon(tool);
-	}
+	private readonly GardenPaint _art=new();
+	private Texture2D Art(GardenTool tool) => _art.Tool(new(tool,0));
 
 	private void Focus()
 	{

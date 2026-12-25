@@ -59,6 +59,16 @@ internal sealed class MapShapes
 		Triangle(first,first+2,first+3);
 	}
 
+	public void Triangle(Vector2 a,Vector2 b,Vector2 c,Color ink)
+	{
+		int first=_vertices.Count;
+		_vertices.Add(a);
+		_vertices.Add(b);
+		_vertices.Add(c);
+		for (int i=0;i<3;i++) _colors.Add(ink);
+		Triangle(first,first+1,first+2);
+	}
+
 	private void Triangle(int a,int b,int c)
 	{
 		_indices.Add(a);

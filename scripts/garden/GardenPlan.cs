@@ -25,7 +25,7 @@ internal sealed record GardenPlan
 	{
 		get
 		{
-			bool compact = Weather==GardenWeather.Clear && Beds.All(c=>(c&63)<=9);
+			bool compact = Weather==GardenWeather.Clear && Beds.All(c=>(c&63)<=9 && c<512);
 			Span<char> code = stackalloc char[compact ? LegacyLength : ExtendedLength];
 			string prefix = compact ? Legacy : Extended;
 			prefix.AsSpan().CopyTo(code);
@@ -33,12 +33,12 @@ internal sealed record GardenPlan
 			code[i++] = Symbols[(int)Season + (Evening?4:0) + (Wheel?8:0) + ((int)Weather<<4)];
 			foreach (char c in Beds)
 			{
-				int tool=c&63, angle=c>>6;
-				if (compact) code[i++] = Symbols[tool+10*angle];
+				int tool=c&63, style=c>>6;
+				if (compact) code[i++] = Symbols[tool+10*style];
 				else
 				{
 					code[i++] = Symbols[tool];
-					code[i++] = Symbols[angle];
+					code[i++] = Symbols[style];
 				}
 			}
 			return new string(code);
@@ -58,7 +58,7 @@ internal sealed record GardenPlan
 	{
 		if (!Index.TryGetValue(coord,out int i)) return default;
 		int n = Beds[i];
-		return new((GardenTool)(n&63),n>>6);
+		return new((GardenTool)(n&63),(n>>6)&7,n>>9);
 	}
 
 	public int Exits(HexCoord coord)
@@ -158,7 +158,8 @@ internal sealed record GardenPlan
 	public GardenPlan Place(HexCoord coord, GardenPiece piece)
 	{
 		if (!Index.TryGetValue(coord,out int i) || !Enum.IsDefined(piece.Tool)) return this;
-		char symbol = (char)((int)piece.Tool | (piece.Normalized().Turn<<6));
+		piece=piece.Normalized();
+		char symbol = (char)((int)piece.Tool | (piece.Turn<<6) | (piece.Tint<<9));
 		if (Beds[i] == symbol) return this;
 		var result = Beds.ToCharArray();
 		result[i] = symbol;
@@ -180,10 +181,11 @@ internal sealed record GardenPlan
 			int n=Symbols.IndexOf(code[offset++]);
 			if (n<0) return null;
 			int type=compact ? n%10 : n;
-			int turn=compact ? n/10 : Symbols.IndexOf(code[offset++]);
-			if (type>=GardenPiece.Count || turn is <0 or >5 ||
-				(turn!=0 && !new GardenPiece((GardenTool)type,0).Rotates)) return null;
-			beds[i]=(char)(type | (turn<<6));
+			int style=compact ? n/10 : Symbols.IndexOf(code[offset++]);
+			if (type>=GardenPiece.Count || style<0) return null;
+			var piece=new GardenPiece((GardenTool)type,style&7,style>>3);
+			if (piece.Normalized()!=piece) return null;
+			beds[i]=(char)(type | (style<<6));
 		}
 		return new GardenPlan
 		{

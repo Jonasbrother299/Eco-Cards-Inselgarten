@@ -104,7 +104,7 @@ internal partial class GardenStudio
 			int size=19;
 			while (size>14 && Bold.GetStringSize(label,fontSize:size).X>106) size--;
 			_names[i].AddThemeFontSizeOverride("font_size",size);
-			_pictures[i].Texture=Art(tool);
+			_pictures[i].Texture=Painted(tool);
 			_tools[i].TooltipText=$"{label}   ·   {i}\n{Advice(new(tool,0))}";
 		}
 	}

@@ -1,3 +1,5 @@
+#include "pigments.gdshaderinc"
+
 // Second UV channel is part of the baked model. The tint of an individual
 // leaf/stave and its finish never require separate materials or draw calls.
 global uniform vec4 mill_season;

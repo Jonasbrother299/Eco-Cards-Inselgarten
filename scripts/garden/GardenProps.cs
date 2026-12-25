@@ -18,6 +18,7 @@ internal partial class GardenProps : Node3D
 	private Vector3 _eye;
 	private float _threshold;
 	internal float Clock { get; private set; } = 1;
+	private static readonly StringName DyeKey="preview_dye";
 	private static readonly StringName TimeKey="garden_clock";
 	internal bool Still { get; set; }
 	public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(TimeKey,-1f);
@@ -110,6 +111,7 @@ internal partial class GardenProps : Node3D
 					for (int edge=0;edge<6;edge++)
 						if (look.Road(plan.At(HexDirections.GetNeighbor(at,edge)),edge)) exits |= 1<<edge;
 				ghost.Transform=Pose(_board.GetTileView(at),look,exits);
+				ghost.SetInstanceShaderParameter(DyeKey,GardenPaint.Ink(look));
 				ghost.Show();
 			}
 		}
@@ -166,8 +168,11 @@ internal partial class GardenProps : Node3D
 				Drive=state.Drive.Supply(live,Clock,Water.Depth(field),animate && before!=null && !Still)
 			};
 			_motion[field]=state;
-			Color data=piece.Water ? state.Drive.Pack(state.Born,LocalMask(piece,water) | (LocalMask(piece,banks)<<6)) :
-				new(live?1f:0f,state.Born,0,0);
+			// Water pieces already use all four channels. Two six-bit masks
+			// and a three-bit tint share the integer portion of the last one.
+			Color data=piece.Water ? state.Drive.Pack(state.Born,
+				LocalMask(piece,water) | (LocalMask(piece,banks)<<6) | (piece.Tint<<12)) :
+				new(live?1f:0f,state.Born,GardenPaint.Ink(piece),0);
 			_items.Add(new(piece.Tool.ToString(),pose,Family(piece),data));
 			if (piece.Lights) AddLamp(pose,piece);
 		}

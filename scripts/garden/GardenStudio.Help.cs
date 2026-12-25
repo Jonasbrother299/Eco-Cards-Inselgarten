@@ -30,10 +30,10 @@ internal partial class GardenStudio
 			("Q / E   ·   1 bis 9", "Gruppe und Werkzeug wählen"),
 			("Klick oder Enter", "Setzen oder ersetzen"),
 			("Umschalt + Ziehen", "Malen, mit Esc abbrechen"),
-			("Strg + Klick","Objekt und Winkel kopieren"),
+			("Strg + Klick","Objekt, Farbe und Winkel holen"),
 			("M  /  Alt + Ziehen","Versetzen oder tauschen"),
 			("X","Einzeln, Spiegel, Dreier, Kranz"),
-			("R","Um 60° drehen"),
+			("R  /  C","Drehen / Farbkasten öffnen"),
 			("Entf  /  0","Entfernen  /  Spaten wählen"),
 			("Strg + Z  /  Strg + Y","Rückgängig  /  Wiederholen")
 		});

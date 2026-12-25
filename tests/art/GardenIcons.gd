@@ -1,11 +1,36 @@
 extends SceneTree
 # Render directly from baked meshes. With no arguments preserve the original
 # five camera positions. -- flowers, trees, build or water renders one shelf.
+# -- swatches lays out twelve 128px previews to a row in one atlas.
 const Pieces = preload("res://tests/GardenAssets.gd")
 const PATH = "res://assets/garden/"
 
 func _initialize():
     capture.call_deferred()
+
+# Pack the full-resolution renders (including the existing four plants)
+# into the same sheet as the dyed pieces. All map markers use one texture.
+func source_png(path):
+    var image=Image.new()
+    if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path))!=OK:return null
+    return image
+
+func tray(atlas):
+    var field=source_png("res://assets/images/Waldzeichen.png")
+    var basic=[0,3,2,4,1] # oak, moss, flower, mushroom, birch
+    var names=Pieces.BASICS+Pieces.BOTANY+Pieces.BUILD+Pieces.WATER
+    for i in names.size():
+        var icon:Image
+        if i<basic.size():
+            var k=basic[i]
+            icon=field.get_region(Rect2i(k%3*512,k/3*512,512,512))
+        else:
+            icon=source_png(PATH+names[i]+".png")
+        if not icon or icon.is_empty():return false
+        icon.convert(Image.FORMAT_RGBA8)
+        icon.resize(128,128,Image.INTERPOLATE_LANCZOS)
+        atlas.blit_rect(icon,Rect2i(0,0,128,128),Vector2i((i%12)*128,(10+i/12)*128))
+    return true
 
 func capture():
     var viewport = SubViewport.new()
@@ -51,10 +76,16 @@ func capture():
     if "trees" in args: pieces+=Pieces.BOTANY.slice(9)
     if "build" in args: pieces+=Pieces.BUILD
     if "water" in args: pieces+=Pieces.WATER
+    var swatches="swatches" in args
+    var index=0
+    var atlas:Image
+    if swatches:
+        pieces=Pieces.PAINT.keys()
+        atlas=Image.create(12*128,14*128,false,Image.FORMAT_RGBA8)
     RenderingServer.global_shader_parameter_set("mill_season",Vector4(1,0,0,0))
     for name in pieces:
         if "only" in args and name not in args: continue
-        if not args.is_empty():
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER:
             var shader="botany" if name in Pieces.BOTANY else ("joinery" if name in Pieces.BUILD else "waterworks")
             if name in ["Cherry","Apple","Maple","Willow"]: shader="canopy"
             colour.shader=load("res://shaders/"+shader+".gdshader")
@@ -91,7 +122,7 @@ func capture():
             "Lantern":
                 camera.size = 2.5
                 eye = Vector3(-1.61,.38,6.4)
-        if not args.is_empty():
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER:
             if name in ["Daisy","Fern","Poppy","Pumpkin","Strawberry","Pond","Lily","Reeds","Firepit","Footbridge","Boardwalk","Channel"]:
                 eye=Vector3(3.,5.25,4.2)
             elif name in ["Tulip","Lupin","Lavender","Sunflower","Waterwheel","Jet","Swing","Bellflower","Windmill","Fence","Garland"]:
@@ -114,6 +145,19 @@ func capture():
                 camera.size*=1.091
         camera.position = focus + eye
         camera.look_at(focus)
+        if swatches:
+            for tint in range(1,7):
+                for part in [prop,partner,link]:
+                    part.set_instance_shader_parameter("preview_dye",Pieces.PAINT[name]*8+tint)
+                for frame in (6 if tint==1 else 2): await process_frame
+                await RenderingServer.frame_post_draw
+                var icon=viewport.get_texture().get_image()
+                icon.convert(Image.FORMAT_RGBA8)
+                icon.resize(128,128,Image.INTERPOLATE_LANCZOS)
+                atlas.blit_rect(icon,Rect2i(0,0,128,128),Vector2i((index%12)*128,(index/12)*128))
+                index+=1
+            print("Farbvarianten ",name)
+            continue
         for i in 6: await process_frame
         await RenderingServer.frame_post_draw
         var file = PATH+name+".png"
@@ -123,6 +167,12 @@ func capture():
             quit(2)
             return
         print("Saved ",file)
+    if swatches:
+        if index!=120 or not tray(atlas) or atlas.save_png(PATH+"Farben.png")!=OK:
+            push_error("Unvollständige Farbpalette")
+            quit(2)
+            return
+        print("Saved ",PATH+"Farben.png")
     viewport.queue_free()
     await process_frame
     quit()

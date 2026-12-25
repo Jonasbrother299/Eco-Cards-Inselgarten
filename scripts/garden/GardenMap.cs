@@ -14,11 +14,8 @@ internal partial class GardenMap : Control
 	private bool _paths, _water;
 	private GardenWater _flow;
 	private GardenPattern _pattern;
-	private readonly List<HexCoord>[] _byTool = new List<HexCoord>[GardenPiece.Count];
 	private HashSet<HexCoord> _linked = new();
 	private readonly MapShapes _shapes = new();
-	private readonly Texture2D[] _art = new Texture2D[GardenPiece.Count];
-	private readonly Vector2[] _triangle = new Vector2[3];
 	private static readonly Color[] Beds = { new("a6c58d"),new("b8bf76"),new("dfac6c"),new("d6e5ea") };
 	private static readonly Color Lagoon = new("24585c"), Wet = new("388485"), Slate = new("224343");
 
@@ -116,19 +113,16 @@ internal partial class GardenMap : Control
 		}
 		Connections();
 		_shapes.Draw(GetCanvasItem());
-		// Draw identical textures together so the canvas can batch them.
-		Picture(Center,_art[0],r*1.62f,Colors.White);
-		for (int i=1;i<_byTool.Length;i++)
+		// All marker images, including painted variants, share the same atlas.
+		Picture(Center,default,r*1.62f,Colors.White);
+		foreach (var cell in GardenPlan.Fields)
 		{
-			if (_byTool[i] is not { Count:>0 } group) continue;
-			foreach (var cell in group)
-			{
-				var piece=_plan.At(cell);
-				bool selected=cell.Equals(_active);
-				bool dim=(_paths && !piece.Path || _water && !piece.Water && !_flow.Irrigates(cell)) && !selected;
-				if (_paths && piece.Tool==GardenTool.Stones && !selected) continue;
-				Picture(Point(cell),_art[i],r*(piece.Rotates?1.38f:1.55f),new(1f,1f,1f,dim?.304f:1));
-			}
+			var piece=_plan.At(cell);
+			if (piece.Tool==GardenTool.Erase) continue;
+			bool selected=cell.Equals(_active);
+			if (_paths && piece.Tool==GardenTool.Stones && !selected) continue;
+			bool dim=(_paths && !piece.Path || _water && !piece.Water && !_flow.Irrigates(cell)) && !selected;
+			Picture(Point(cell),piece,r*(piece.Rotates?1.38f:1.55f),new(1f,1f,1f,dim?.304f:1));
 		}
 		foreach (var cell in GardenPlan.Fields)
 		{
@@ -147,6 +141,7 @@ internal partial class GardenMap : Control
 				DrawString(Bold,warning+new Vector2(-.149f,.181f)*r,"!",fontSize:RoundToInt(r*.561f),modulate:Paper);
 			}
 		}
+		_shapes.Draw(GetCanvasItem());
 		if (_active.Equals(default)) DrawArc(Center,r*.76f,0,Tau,36,Ink,2.1f,true);
 	}
 
@@ -206,7 +201,7 @@ internal partial class GardenMap : Control
 					{
 						var d=(end-point).Normalized()*(_flow.Depth(cell)<_flow.Depth(to)?1:-1);
 						var hub=point.Lerp(end,.5f)+d*r*.092f;
-						foreach (int sign in new[]{-1,1})
+						for (int sign=-1;sign<=1;sign+=2)
 							_shapes.Strip(hub,hub-d.Rotated(.733f*sign)*r*.261f,r*.078f,Ink);
 					}
 				}
@@ -226,17 +221,14 @@ internal partial class GardenMap : Control
 	{
 		float r = Unit;
 		var p = at+facing*r*.718f;
-		_triangle[0] = p+facing*r*.15f;
-		_triangle[1] = p+facing.Rotated(Pi*.69f)*r*.186f;
-		_triangle[2] = p+facing.Rotated(-Pi*.69f)*r*.186f;
-		DrawCircle(p,r*.203f,Ink,true,-1,true);
-		DrawColoredPolygon(_triangle,accent?Gold:Paper);
+		_shapes.Dot(p,r*.203f,Ink);
+		_shapes.Triangle(p+facing*r*.15f,p+facing.Rotated(Pi*.69f)*r*.186f,
+			p+facing.Rotated(-Pi*.69f)*r*.186f,accent?Gold:Paper);
 	}
 
-	private void Picture(Vector2 center,Texture2D texture,float side,Color tone)
+	private void Picture(Vector2 center,GardenPiece piece,float side,Color tone)
 	{
-		float factor = side/Max(texture.GetWidth(),texture.GetHeight());
-		var size = texture.GetSize()*factor;
-		DrawTextureRect(texture,new(center-size*.5f,size),false,tone);
+		var size=Vector2.One*side;
+		DrawTextureRectRegion(_art.Sheet,new(center-size*.5f,size),GardenPaint.Region(GardenPaint.Index(piece)),tone);
 	}
 }

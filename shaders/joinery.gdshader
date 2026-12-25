@@ -8,6 +8,16 @@ void vertex() {
 	slope = NORMAL.y;
 	point = VERTEX;
 	pigment = pow(max(COLOR.rgb, vec3(.001)), vec3(2.2));
+	int ink=preview_dye>0?preview_dye:int(round(INSTANCE_CUSTOM.z));
+	if (preview_dye<=0 && INSTANCE_CUSTOM.w>=512.) {
+		// Two neighbouring painted fence panels or strings of lights
+		// share a gradient. Place the transition between their posts.
+		int next=int(round(INSTANCE_CUSTOM.w))-512;
+		pigment=mix(stain(pigment,finish,ink),stain(pigment,finish,next),
+			smoothstep(.306,1.859,point.z));
+	} else if (ink>0 && (finish!=31 || point.y<.815)) {
+		pigment=stain(pigment,finish,ink);
+	}
 	wet = 0.;
 	course = UV2.y;
 	float t = garden_clock;

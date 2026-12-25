@@ -14,7 +14,7 @@ internal enum GardenTool
 internal enum GardenPattern { Single, Mirror, Triple, Wreath }
 internal enum GardenWeather { Clear, Shower, Mist }
 
-internal readonly record struct GardenPiece(GardenTool Tool, int Turn)
+internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=0)
 {
 	internal const int PerPage = 9;
 	internal const int Count = (int)GardenTool.Spout+1;
@@ -80,5 +80,7 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn)
 		_ => .542f
 	};
 
-	public GardenPiece Normalized() => new(Tool,Rotates ? Mathf.PosMod(Turn,6) : 0);
+	internal bool Paintable => GardenPaint.Allows(Tool);
+	public GardenPiece Normalized() => new(Tool,Rotates ? Mathf.PosMod(Turn,6) : 0,
+		Paintable && (uint)Tint<GardenPaint.Names.Length ? Tint : 0);
 }

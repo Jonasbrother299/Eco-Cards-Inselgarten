@@ -15,7 +15,8 @@ def main():
     parser.add_argument("--source", type=Path, default=ROOT, help="Checkout to run, e.g. the original revision")
     parser.add_argument("--detail", choices=["default", "economy", "balanced", "full"], default="default")
     scenes = ("classic", "fox", "portrait", "mill", "calendar",
-              "garden", "plan", "lanterns", "arches", "walk", "workshop")
+              "garden", "plan", "lanterns", "arches", "walk", "workshop",
+              "flowers", "grove", "lake", "gardenfull", "planfull")
     parser.add_argument("--scene", choices=scenes, default="classic",
                         help="Use a fixed saved position or a dense garden of 60 pieces")
     parser.add_argument("--frame", type=Path, help="Optional PNG to inspect the camera after measurement")
@@ -25,7 +26,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="eco-bench-") as home:
         result = subprocess.run(
             [os.environ.get("GODOT", "godot"), "--windowed", "--resolution", "1280x720",
-             "--disable-vsync", "--audio-driver", "Dummy", "--script", str(ROOT / "tests" / "Benchmark.gd")],
+             "--disable-vsync", "--verbose", "--audio-driver", "Dummy", "--script", str(ROOT / "tests" / "Benchmark.gd")],
             cwd=args.source, timeout=600, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             env=dict(os.environ, XDG_DATA_HOME=home, ECO_TEST_HOME=home, ECO_DETAIL=args.detail,
                      ECO_SCENE=args.scene, ECO_FIXTURE=str(ROOT / "tests" / "moosgrund.json"),
@@ -33,7 +34,8 @@ def main():
                      ECO_FRAME=str(args.frame.resolve()) if args.frame else ""),
         )
     lines = result.stdout.splitlines()
-    errors = [line for line in lines if "ERROR:" in line or "Exception:" in line]
+    errors = [line for line in lines if "ERROR:" in line or "Exception:" in line or
+              line.startswith(("Leaked instance:", "Resource still in use:", "WARNING: ObjectDB instances leaked"))]
     rows = [line.removeprefix("BENCH ") for line in lines if line.startswith("BENCH ")]
     if len(rows) != 1:
         print("\n".join(errors + lines[-28:]), file=sys.stderr)

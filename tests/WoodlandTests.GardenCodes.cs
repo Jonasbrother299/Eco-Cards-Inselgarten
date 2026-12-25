@@ -7,6 +7,39 @@ public partial class WoodlandTests
 {
 	private void CheckGardenCodes()
 	{
+		// Extended symbols retain three low bits for the six rotations.
+		// The next three select a tint. No combination lengthens a card.
+		string terrace = "Garten2-8E8VrgL"+new string('.',114);
+		var terracePlan=GardenPlan.Parse(terrace);
+		Check(terracePlan?.Count==3 && terracePlan.Code==terrace &&
+			terracePlan.At(new(-4,0)).Tool==GardenTool.Tulip && terracePlan.At(new(-4,1)).Turn==5 &&
+			terracePlan.At(new(-4,2)).Turn==5,"Farbige Tulpe, Pavillon und Bachbrücke unabhängig aus dem Code lesen");
+		Check(GardenPlan.Parse(terrace.Replace("E8","E9"))==null &&
+			GardenPlan.Parse(terrace.Replace("E8","18"))==null &&
+			GardenPlan.Parse(terrace.Replace("Vr","Vu"))==null,
+			"Keine Farbe für Moos, keine unbekannte Farbe und keine Drehung für Tulpen");
+
+		Check(GardenPaint.Models.Length==20 && GardenPaint.Models.Select(x=>x.Tool).Distinct().Count()==20,
+			"Zwanzig Werkzeuge mit eigenem Farbauftrag");
+		foreach (var (tool,target) in GardenPaint.Models)
+		for (int shade=1;shade<=6;shade++)
+		{
+			var piece=new GardenPiece(tool,5,shade).Normalized();
+			var bed=new HexCoord(1,1);
+			var plan1=new GardenPlan().Stamp(bed,piece,GardenPattern.Wreath);
+			var swapped=plan1.Swap(bed,new(0,4));
+			Check(piece.Tint==shade && GardenPaint.Ink(piece)==target*8+shade &&
+				swapped.At(new(0,4))==piece && GardenPlan.Parse(swapped.Code)==swapped &&
+				swapped.Code.Length==129 && GardenPlan.Fields.Count(p=>swapped.At(p).Tint==shade)==6,
+				"Farbe in Drehung, Versetzen und Code "+tool+" "+shade);
+		}
+		var gap = GardenProps.SpanInk(new(GardenTool.Arbor,0,5),new(GardenTool.Pavilion,2,1),1);
+		Check(gap==default,"Rosenfarbe und Dachglasur lassen den Weg unberührt");
+		var mixed = GardenProps.SpanInk(new(GardenTool.Boardwalk,0,3),new(GardenTool.Footbridge,1,1),1);
+		Check(mixed.B==11 && mixed.A==521,"Eine Verbindung kann an beiden Enden einen anderen Anstrich haben");
+		Check(terracePlan.At(new(-4,1)).Tint==6 && terracePlan.At(new(-4,2)).Tint==2,
+			"Farben und Winkel getrennt auslesen");
+
 		// Literal positions in the public interchange format. The first
 		// two beds on the west bank hold lavender and a turned footbridge.
 		const string old = "Garten1-8.4324431622654355R42111212253158564721S254326529262S2122524.";

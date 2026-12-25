@@ -69,18 +69,13 @@ internal partial class GardenStudio
 		_redo = Tool(_shelf,"Redo","Vor",1331,64,95,55,() => StepHistory(true),19);
 		_undo.TooltipText = "Rückgängig   ·   Strg+Z";
 		_redo.TooltipText = "Wiederholen   ·   Strg+Y";
-		_rotate = Tool(_shelf,"Rotate","Drehen  ·  R",1227,127,199,56,Turn,19);
+		_rotate = Tool(_shelf,"Rotate","R · 0°",1227,127,95,56,Turn,18);
+		_rotate.TooltipText="Um 60° drehen   ·   R";
+		BuildColours();
 		_tip = Panel(_palette,0,0,847,48,new("102d2bf5"),13,1);
 		_hint = Text(_tip,"",7,1,833,46,20,Paper,true,center:true);
 		BuildMenu();
 		BuildWalk();
-	}
-
-	private static Texture2D PropIcon(GardenTool tool)
-	{
-		if (tool == GardenTool.Erase) return GD.Load<Texture2D>("res://assets/garden/Spaten.svg");
-		var path = $"res://assets/garden/{tool}.png";
-		return GD.Load<Texture2D>(path);
 	}
 
 	private void Arrange()
@@ -92,7 +87,7 @@ internal partial class GardenStudio
 		Vector2 page = _palette.Size;
 		_top.Position = new((page.X-1440)/2,19);
 		_badge.Position=new(_top.Position.X,120);
-		_shelf.Position = new((page.X-1440)/2,page.Y-209);
+		_swatches.Position = _shelf.Position = new((page.X-1440)/2,page.Y-209);
 		_tip.Position = new((page.X-_tip.Size.X)/2,page.Y-268);
 		ArrangeWalk();
 	}
@@ -152,7 +147,8 @@ internal partial class GardenStudio
 		_undo.Disabled = !_history.CanUndo;
 		_redo.Disabled = !_history.CanRedo;
 		_rotate.Disabled = !Brush.Rotates;
-		_rotate.Text = Brush.Rotates ? $"Drehen {_rotation*60}°  ·  R" : "Drehen  ·  R";
+		_rotate.Text = Brush.Rotates ? $"R · {_rotation*60}°" : "Drehen R";
+		ShowColour();
 		if (toolChanged) Hint(Advice(Brush));
 		UpdatePreview();
 	}

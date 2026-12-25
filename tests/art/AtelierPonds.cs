@@ -153,9 +153,9 @@ internal sealed partial class MillJoinery
 			var head=p+Y*.093f;
 			var axis=Y+Radial(i)*.146f;
 			Twig(p,head,.016f,.011f,Green,Finish.Float,4);
-			Corolla(head,axis,10,r*.923f,r*.251f,r*.315f,tint,i,Finish.Float);
-			Corolla(head,axis,8,r*.644f,r*.206f,r*.711f,tint.Lightened(.16f),i+.19f,Finish.Float);
-			if (!far) Corolla(head,axis,6,r*.316f,r*.153f,r*.806f,tint,i,Finish.Float);
+			Corolla(head,axis,10,r*.923f,r*.251f,r*.315f,tint,i,Finish.WaterPetal);
+			Corolla(head,axis,8,r*.644f,r*.206f,r*.711f,tint.Lightened(.16f),i+.19f,Finish.WaterPetal);
+			if (!far) Corolla(head,axis,6,r*.316f,r*.153f,r*.806f,tint,i,Finish.WaterPetal);
 			Orb(head+axis*.073f,new(.064f,.068f,.067f),Window,Finish.Float,far?4:9,far?3:4);
 		}
 	}

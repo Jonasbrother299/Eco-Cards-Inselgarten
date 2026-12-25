@@ -12,13 +12,13 @@ internal partial class GardenMap
 	private readonly TextureRect[] _thumbs = new TextureRect[10];
 	private Label _free, _existing, _placing, _pathCount, _pathTip;
 	private TextureRect _currentIcon, _brushIcon;
-	private Texture2D _spade;
+	private GardenPaint _art;
 	private Button _set, _focus, _move;
 	private HexCoord? _origin;
 	private readonly int[] _numbers = new int[GardenPiece.Count];
 	private readonly Label[] _counts = new Label[10];
 
-	internal void Build(HexCoord landing, Func<GardenTool,Texture2D> art, Action place, Action focus, Action move)
+	internal void Build(HexCoord landing, GardenPaint art, Action place, Action focus, Action move)
 	{
 		_landing = landing;
 		MouseFilter = MouseFilterEnum.Ignore;
@@ -27,9 +27,7 @@ internal partial class GardenMap
 		_stock = Panel(this,0,0,324,547,Ink,22,2);
 		_heading=Text(_stock,"",25,12,279,51,30,Paper,true);
 		_free = Text(_stock,"",26,60,270,35,21,Mint);
-		_art[0] = Icon(PlantType.Oak);
-		_spade = art(GardenTool.Erase);
-		for (int i=1;i<_art.Length;i++) _art[i]=art((GardenTool)i);
+		_art=art;
 		for (int i=1;i<=GardenPiece.PerPage;i++)
 		{
 			int y=106+(i-1)*47;
@@ -84,7 +82,6 @@ internal partial class GardenMap
 		if (changed)
 		{
 			Array.Clear(_numbers);
-			foreach (var group in _byTool) group?.Clear();
 			_roads=0;
 			foreach (var cell in GardenPlan.Fields)
 			{
@@ -92,7 +89,6 @@ internal partial class GardenMap
 				int type=(int)content.Tool;
 				_numbers[type]++;
 				if (content.Path) _roads++;
-				if (type>0) (_byTool[type]??=new()).Add(cell);
 			}
 			_free.Text=_numbers[0] switch { 0=>"Alle Felder belegt", 1=>"Noch ein freies Feld", _=>$"{_numbers[0]} freie Felder" };
 			_linked=plan.PathsFrom(_landing);
@@ -107,7 +103,7 @@ internal partial class GardenMap
 				_counts[i].Text=_numbers[(int)tool].ToString();
 				if (_tab==tab) continue;
 				_titles[i].Text=GardenPiece.Name(tool);
-				_thumbs[i].Texture=_art[(int)tool];
+				_thumbs[i].Texture=_art.Tool(new(tool,0));
 			}
 			_tab=tab;
 		}
@@ -120,10 +116,10 @@ internal partial class GardenMap
 		var piece=plan.At(active);
 		bool oak=active.Equals(default);
 		bool empty=!oak && piece.Tool==GardenTool.Erase;
-		_currentIcon.Texture=empty ? null : _art[(int)piece.Tool];
+		_currentIcon.Texture=empty ? null : _art.Picture(piece);
 		_existing.Text=oak ? "Alte Eiche" : empty ? "Freie Wiese" : Describe(piece);
 		_placing.Text=Describe(_brush);
-		_brushIcon.Texture=brush.Tool==GardenTool.Erase ? _spade : _art[(int)brush.Tool];
+		_brushIcon.Texture=_art.Tool(brush);
 		bool same=piece==_brush;
 		int count=1;
 		if (!oak && pattern!=GardenPattern.Single)
@@ -137,6 +133,7 @@ internal partial class GardenMap
 		_set.Text=oak ? "Die Eiche bleibt" : same ? "Schon gesetzt" :
 			brush.Tool==GardenTool.Erase ? "Entfernen   ·   Enter" :
 			count>1 ? $"{count} Felder   ·   Enter" : empty ? "Setzen   ·   Enter" :
+			piece.Tool==brush.Tool && piece.Tint!=brush.Tint ? "Färben  ·  Enter" :
 			piece.Tool==brush.Tool ? "Ausrichten  ·  Enter" : "Ersetzen   ·   Enter";
 		_move.Disabled=origin==null && (oak || empty);
 		_move.Text=origin!=null?"Abbruch · Esc":"Versetzen · M";
@@ -171,6 +168,11 @@ internal partial class GardenMap
 		QueueRedraw();
 	}
 
-	private static string Describe(GardenPiece p) =>
-		p.Rotates ? $"{GardenPiece.Name(p.Tool)}\n{p.Turn*60}°" : GardenPiece.Name(p.Tool);
+	private static string Describe(GardenPiece p)
+	{
+		string name=GardenPiece.Name(p.Tool);
+		if (p.Rotates) name+=$"\n{p.Turn*60}°";
+		if (p.Tint!=0) name+=(p.Rotates ? " · " : "\n")+GardenPaint.Names[p.Tint];
+		return name;
+	}
 }

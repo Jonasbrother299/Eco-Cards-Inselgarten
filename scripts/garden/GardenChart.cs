@@ -4,6 +4,10 @@ using static Godot.Mathf;
 internal partial class GardenChart : Control
 {
 	internal GardenPlan Plan;
+	private static readonly Color[] Tints = {
+		Colors.White, new("ed3e45"),new("ffbc39"),new("7dc271"),
+		new("38aeed"),new("be6af0"),new("fff0d9")
+	};
 	private static readonly Color[] Colours = {
 		new("597d59"), new("a2ce6b"), new("f2859c"), new("b35539"), new("26564c"),
 		new("d2c49b"),new("ffbc50"),new("c6874d"),new("b34462"),new("48acb9"),
@@ -28,7 +32,7 @@ internal partial class GardenChart : Control
 		{
 			var piece = Plan.At(cell);
 			Vector2 pos = center + new Vector2(1.5f*cell.Q,Sqrt(3)*(cell.R+.5f*cell.Q))*radius;
-			shapes.Hex(pos,radius*.92f,Colours[(int)piece.Tool]);
+			shapes.Hex(pos,radius*.92f,piece.Tint==0 ? Colours[(int)piece.Tool] : Tints[piece.Tint]);
 			if (piece.Glows) shapes.Dot(pos,radius*.58f,new("fff7a4"));
 		}
 		shapes.Dot(center,1.63f*radius,new("244332"));
