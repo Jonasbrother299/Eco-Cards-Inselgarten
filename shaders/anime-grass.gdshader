@@ -3,7 +3,6 @@ render_mode specular_disabled, cull_disabled;
 
 global uniform vec4 mill_season;
 
-uniform sampler2D grass_texture : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D wind_noise : repeat_enable, filter_linear_mipmap;
 
 uniform vec4 grass_shadow_color : source_color = vec4(0.028, 0.075, 0.032, 1.0);

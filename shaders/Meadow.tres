@@ -1,0 +1,33 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://duky11px7nkj0" path="res://shaders/anime-grass.gdshader" id="1_meadow"]
+[ext_resource type="Texture2D" uid="uid://dxslg4tew3fmu" path="res://shaders/leaves/windnoise.tres" id="2_wind"]
+
+[resource]
+shader = ExtResource("1_meadow")
+shader_parameter/wind_noise = ExtResource("2_wind")
+shader_parameter/grass_shadow_color = Color(0.028, 0.075, 0.032, 1)
+shader_parameter/grass_base_color = Color(0.095, 0.205, 0.07, 1)
+shader_parameter/grass_light_color = Color(0.275, 0.36, 0.125, 1)
+shader_parameter/grass_cool_color = Color(0.045, 0.145, 0.105, 1)
+shader_parameter/grass_warm_color = Color(0.205, 0.255, 0.085, 1)
+shader_parameter/grass_wind_light_color = Color(0.38, 0.46, 0.18, 1)
+shader_parameter/grass_dry_shadow_color = Color(0.135, 0.09, 0.045, 1)
+shader_parameter/grass_dry_color = Color(0.26, 0.18, 0.075, 1)
+shader_parameter/grass_dry_light_color = Color(0.385, 0.31, 0.145, 1)
+shader_parameter/grass_dry_green_color = Color(0.105, 0.155, 0.07, 1)
+shader_parameter/patch_scale = 0.085
+shader_parameter/height_patch_scale = 0.18
+shader_parameter/height_patch_min = 0.52
+shader_parameter/toon_threshold = 0.28
+shader_parameter/toon_softness = 0.24
+shader_parameter/toon_shadow_strength = 0.68
+shader_parameter/wind_direction = Vector2(0.894, 0.447)
+shader_parameter/wind_wave_scale = 0.07
+shader_parameter/wind_detail_scale = 0.24
+shader_parameter/wind_gust_strength = 0.06
+shader_parameter/wind_gust_threshold = 0.7
+shader_parameter/wind_gust_softness = 0.08
+shader_parameter/wind_gust_speed_multiplier = 0.5
+shader_parameter/wind_gust_patch_scale = 0.48
+shader_parameter/tile_color_blend_width = 0.95

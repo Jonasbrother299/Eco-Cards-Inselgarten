@@ -226,6 +226,25 @@ public partial class DroughtWorldEffect : WorldEnvironment
 	private float _cycleSunStartShadowOpacity;
 	private bool _hasCycleSunState;
 
+	private void ConfigureIslandShadows()
+	{
+		if (_directionalLight == null || _boardManager == null) return;
+
+		// At maximum zoom the island ends ~40 units from the camera. Spend
+		// texels on that area, with a fade across the far bank. Reset the
+		// global atlas on each load so a quality change works in both directions.
+		var detail = _boardManager.Detail;
+		int side = detail switch
+		{
+			GraphicsDetail.Economy => 1024,
+			GraphicsDetail.Full => 4096,
+			_ => 2048
+		};
+		RenderingServer.DirectionalShadowAtlasSetSize(side, true);
+		_directionalLight.DirectionalShadowMaxDistance = detail == GraphicsDetail.Full ? 64 : 46;
+		_directionalLight.ShadowBlur = detail == GraphicsDetail.Full ? 2f : 1.6f;
+	}
+
 	public override void _Ready()
 	{
 		if (Environment == null)
@@ -253,6 +272,7 @@ public partial class DroughtWorldEffect : WorldEnvironment
 			return;
 		}
 
+		ConfigureIslandShadows();
 		_turnManager = GetNodeOrNull<TurnManager>(TurnManagerPath);
 		SaveBaseLook();
 

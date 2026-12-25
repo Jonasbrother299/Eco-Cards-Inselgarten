@@ -448,7 +448,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 		_decorativeDetailBatches = new();
 	private readonly Dictionary<PackedScene, DecorativeGroundBatch>
 		_decorativeGroundBatches = new();
-	private readonly Dictionary<(PackedScene Scene, int Sector), DecorativeGrassBatch>
+	private readonly Dictionary<(Material Material, Material Overlay, uint Layers,
+		GeometryInstance3D.ShadowCastingSetting Shadows, int Sector), DecorativeGrassBatch>
 		_decorativeGrassBatches = new();
 	private readonly Dictionary<(PackedScene Scene, int Sector), OuterVegetationBatch>
 		_outerVegetationBatches = new();
@@ -477,6 +478,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 	private bool _hasAppliedGrassAppearance;
 	private bool _showEditorPreview;
 	private GraphicsDetail _graphicsDetail = GraphicsDetail.Full;
+	internal GraphicsDetail Detail => _graphicsDetail;
 	private MultiMesh _outerCanopy;
 	private int GrassCount => _graphicsDetail switch
 	{
@@ -1858,7 +1860,6 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 		QueueDecorativeGround(tileScene, decorativeTile);
 		QueueDecorativeGrass(
-			tileScene,
 			decorativeTile,
 			visualHash,
 			template.UsesGeneratedGrass,
@@ -2050,7 +2051,6 @@ public partial class BoardManager : Node3D, ISerializationListener
 	}
 
 	private void QueueDecorativeGrass(
-		PackedScene tileScene,
 		Node3D decorativeTile,
 		uint visualHash,
 		bool usesGeneratedGrass,
@@ -2087,7 +2087,10 @@ public partial class BoardManager : Node3D, ISerializationListener
 		// Smaller arcs allow the renderer to reject the grass behind the camera.
 		const int arcs = 12;
 		int sector = Mathf.Clamp(Mathf.FloorToInt(angle / Mathf.Tau * arcs), 0, arcs - 1);
-		var batchKey = (Scene: tileScene, Sector: sector);
+		// Ground textures differ, but the three meadow scenes share a single
+		// wind material. Keep custom variants with different render state apart.
+		var batchKey = (grassInstance.MaterialOverride, grassInstance.MaterialOverlay,
+			grassInstance.Layers, grassInstance.CastShadow, sector);
 
 		if (!_decorativeGrassBatches.TryGetValue(
 			batchKey,
@@ -2593,13 +2596,49 @@ public partial class BoardManager : Node3D, ISerializationListener
 			_outerCanopy = new MultiMesh
 			{
 				TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-				Mesh = source.Mesh, InstanceCount = count
+				Mesh = CanopyAtDistance(source.Mesh), InstanceCount = count
 			};
 			for (int i = 0; i < count; i++)
 				_outerCanopy.SetInstanceTransform(i,
 					source.GetInstanceTransform(i * source.InstanceCount / count));
 		}
 		leaves.Multimesh = _outerCanopy;
+	}
+
+	// The outer tree prefab has 16 small sprays of three crossed leaf cards.
+	// Far away the cards overlap. Keep every spray, dropping one orientation
+	// at a time through the engine's projection-based index LODs. This also
+	// responds to zoom, viewport size and FOV without any CPU per-frame work.
+	private static Mesh CanopyAtDistance(Mesh mesh)
+	{
+		if (mesh is not ArrayMesh source || source.GetSurfaceCount() != 1
+			|| source.SurfaceGetArrayIndexLen(0) != 16 * 3 * 6)
+			return mesh;
+
+		using var arrays = source.SurfaceGetArrays(0);
+		int[] all = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+		int[] middle = new int[16 * 2 * 6];
+		int[] far = new int[16 * 6];
+		for (int spray = 0; spray < 16; ++spray)
+		{
+			for (int card = 0; card < 2; ++card)
+			{
+				int start = spray * 18 + (spray + card) % 3 * 6;
+				System.Array.Copy(all, start, middle, spray * 12 + card * 6, 6);
+				if (card == 0)
+					System.Array.Copy(all, start, far, spray * 6, 6);
+			}
+		}
+
+		using var levels = new Godot.Collections.Dictionary
+		{
+			[.085f] = middle,
+			[.145f] = far
+		};
+		var crown = new ArrayMesh();
+		crown.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, lods: levels);
+		crown.SurfaceSetMaterial(0, source.SurfaceGetMaterial(0));
+		return crown;
 	}
 
 	private bool IsOuterVegetationPositionAllowed(

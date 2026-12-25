@@ -10,10 +10,8 @@
 [ext_resource type="Texture2D" path="res://assets/models/tiles/textures/tile1/tile1_Ground_Normal.png" id="7_057v8"]
 [ext_resource type="PackedScene" path="res://assets/models/plants/grass/grass.fbx" id="9_057v8"]
 [ext_resource type="PackedScene" path="res://assets/models/tiles/textures/tile1/tile1_grass.fbx" id="9_oocbi"]
-[ext_resource type="Shader" uid="uid://duky11px7nkj0" path="res://shaders/anime-grass.gdshader" id="12_ok44u"]
-[ext_resource type="Texture2D" uid="uid://dxslg4tew3fmu" path="res://shaders/leaves/windnoise.tres" id="13_d4kb3"]
-[ext_resource type="Texture2D" path="res://assets/models/plants/grass/grass_DefaultMaterial_AlbedoTransparency.png" id="14_grass"]
 [ext_resource type="Script" uid="uid://dnvos40aifygh" path="res://scripts/visuals/PlantPlacementWindIndicator.cs" id="placement_wind_indicator"]
+[ext_resource type="Material" path="res://shaders/Meadow.tres" id="15_meadow"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d4kb3"]
 albedo_texture = ExtResource("2_ymots")
@@ -37,37 +35,6 @@ roughness_texture_channel = 3
 normal_enabled = true
 normal_scale = 1.7
 normal_texture = ExtResource("7_057v8")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_brrxs"]
-render_priority = 0
-shader = ExtResource("12_ok44u")
-shader_parameter/grass_texture = ExtResource("14_grass")
-shader_parameter/wind_noise = ExtResource("13_d4kb3")
-shader_parameter/grass_shadow_color = Color(0.028, 0.075, 0.032, 1)
-shader_parameter/grass_base_color = Color(0.095, 0.205, 0.07, 1)
-shader_parameter/grass_light_color = Color(0.275, 0.36, 0.125, 1)
-shader_parameter/grass_cool_color = Color(0.045, 0.145, 0.105, 1)
-shader_parameter/grass_warm_color = Color(0.205, 0.255, 0.085, 1)
-shader_parameter/grass_wind_light_color = Color(0.38, 0.46, 0.18, 1)
-shader_parameter/grass_dry_shadow_color = Color(0.135, 0.09, 0.045, 1)
-shader_parameter/grass_dry_color = Color(0.26, 0.18, 0.075, 1)
-shader_parameter/grass_dry_light_color = Color(0.385, 0.31, 0.145, 1)
-shader_parameter/grass_dry_green_color = Color(0.105, 0.155, 0.07, 1)
-shader_parameter/patch_scale = 0.085
-shader_parameter/height_patch_scale = 0.18
-shader_parameter/height_patch_min = 0.52
-shader_parameter/toon_threshold = 0.28
-shader_parameter/toon_softness = 0.24
-shader_parameter/toon_shadow_strength = 0.68
-shader_parameter/wind_direction = Vector2(0.894, 0.447)
-shader_parameter/wind_wave_scale = 0.07
-shader_parameter/wind_detail_scale = 0.24
-shader_parameter/wind_gust_strength = 0.06
-shader_parameter/wind_gust_threshold = 0.7
-shader_parameter/wind_gust_softness = 0.08
-shader_parameter/wind_gust_speed_multiplier = 0.5
-shader_parameter/wind_gust_patch_scale = 0.48
-shader_parameter/tile_color_blend_width = 0.95
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sm764"]
 
@@ -144,7 +111,7 @@ material_override = SubResource("StandardMaterial3D_ok44u")
 
 [node name="MultiMeshInstance3D" type="MultiMeshInstance3D" parent="tile1_grass/TileNew_005" parent_id_path=PackedInt32Array(444181101, 69173090) index="0" unique_id=1115174475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4506184, 0)
-material_override = SubResource("ShaderMaterial_brrxs")
+material_override = ExtResource("15_meadow")
 cast_shadow = 0
 multimesh = SubResource("MultiMesh_brrxs")
 

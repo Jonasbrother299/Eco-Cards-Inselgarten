@@ -93,7 +93,7 @@ public partial class DroughtWorldEffect
 
 	private void PrepareDrift()
 	{
-		int count = SettingsMenu.LoadGraphicsDetail() switch
+		int count = (_boardManager?.Detail ?? GraphicsDetail.Balanced) switch
 		{
 			GraphicsDetail.Economy => 285,
 			GraphicsDetail.Full => 957,
