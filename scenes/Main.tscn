@@ -51,6 +51,7 @@
 [ext_resource type="Script" uid="uid://c43ieqr6rfnkr" path="res://scripts/UI/PlantInspectionController.cs" id="46_plant_inspection"]
 [ext_resource type="Texture2D" path="res://assets/textures/hdris/anime_sky_panorama_v2.png" id="47_cloud_panorama"]
 [ext_resource type="Script" uid="uid://cblpqjdggd5mq" path="res://scripts/effects/PestPlantSwarmEffect.cs" id="48_pest_swarm"]
+[ext_resource type="Script" uid="uid://bb8gvjobuynxh" path="res://scripts/visuals/StylizedBridgeController.cs" id="51_bridge"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("5_sky_shader")
@@ -273,6 +274,32 @@ MushroomModelScale = 1.0
 FlowerModelScale = 0.5
 BirchModelScale = 0.44
 TreeShadowStrength = 1.0
+
+[node name="Waldbruecke" type="Node3D" parent="."]
+script = ExtResource("51_bridge")
+BridgeEnabled = false
+DirectionDegrees = 345.0
+InnerFieldClearance = 0.0
+OuterShoreOverlap = 0.77
+LandingClearance = 0.18
+DeckElevation = 0.075
+BridgeWidth = 2.34
+PlankCount = 21
+PlankColorA = Color(0.117, 0.054, 0.033, 1)
+PlankColorB = Color(0.246, 0.119, 0.062, 1)
+StructureColorA = Color(0.076, 0.032, 0.014, 1)
+StructureColorB = Color(0.174, 0.067, 0.038, 1)
+RopeColor = Color(0.53, 0.36, 0.21, 1)
+PlankThickness = 0.15
+ArchHeight = 0.44
+PlankPositionJitter = 0.024
+PlankRotationJitterDegrees = 1.0
+PostPairCount = 5
+PostHeight = 0.61
+PostThickness = 0.135
+RopeSag = 0.105
+RopeRadius = 0.026
+RopeSegmentsPerSpan = 5
 
 [node name="TurnManager" type="Node3D" parent="." unique_id=1470133694]
 script = ExtResource("1_elqb8")

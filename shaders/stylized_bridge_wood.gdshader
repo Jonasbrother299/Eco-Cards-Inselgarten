@@ -9,6 +9,12 @@ uniform float brush_strength : hint_range(0.0, 0.5, 0.01) = 0.18;
 uniform float edge_darkening : hint_range(0.0, 0.7, 0.01) = 0.32;
 uniform float instance_variation : hint_range(0.0, 0.4, 0.01) = 0.20;
 
+// Only the deck receives a footprint. The soft contact darkening is
+// clipped by the actual planks, even through the gaps between boards.
+uniform vec4 footprint = vec4(0.0);
+uniform vec4 forepaws = vec4(0.0);
+uniform vec4 hindpaws = vec4(0.0);
+varying vec2 world_xz;
 varying vec2 painter_uv;
 varying vec4 instance_tint;
 varying float instance_seed;
@@ -37,10 +43,17 @@ float value_noise(vec2 position)
 
 void vertex()
 {
+	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	painter_uv = UV;
 	instance_tint = COLOR;
 	instance_seed = fract(
 		sin(float(INSTANCE_ID) * 12.9898 + 4.1414) * 43758.5453);
+}
+
+float pads(vec4 pair) {
+	vec4 delta = world_xz.xyxy - pair;
+	float d2 = min(dot(delta.xy,delta.xy), dot(delta.zw,delta.zw));
+	return 1.0 - smoothstep(0.001, 0.024, d2);
 }
 
 void fragment()
@@ -94,6 +107,13 @@ void fragment()
 	vec3 edge_color = color * vec3(0.54, 0.42, 0.30);
 	color = mix(color, edge_color, edge * edge_darkening);
 
+	if (dot(footprint.zw, footprint.zw) > 0.25) {
+		vec2 delta = world_xz - footprint.xy;
+		vec2 offset = vec2(dot(delta,vec2(footprint.w,-footprint.z)), dot(delta,footprint.zw));
+		offset *= vec2(1.67,1.14);
+		float body = 1.0 - smoothstep(0.0,1.0,dot(offset,offset));
+		color *= 1.0 - body * 0.27 - max(pads(forepaws),pads(hindpaws)) * 0.43;
+	}
 	ALBEDO = max(color, vec3(0.0));
 	ROUGHNESS = clamp(
 		roughness + (grain - 0.5) * 0.12,

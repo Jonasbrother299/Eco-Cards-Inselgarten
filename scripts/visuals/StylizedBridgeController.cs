@@ -90,6 +90,81 @@ public partial class StylizedBridgeController : Node3D
 	private readonly RandomNumberGenerator _random = new();
 	private readonly List<Node> _generatedNodes = new();
 	private bool _isRebuilding;
+	private float _halfSpan;
+	private float _shore;
+	private Vector2 _axis;
+
+	internal float HalfSpan => _halfSpan;
+	internal bool HasDen { get; set; }
+	private ShaderMaterial _planks;
+	private readonly Vector3[] _deckPlanes = new Vector3[MaximumPlankCount];
+	private static readonly StringName ShadowCentre = "footprint";
+	private static readonly StringName ForePaws = "forepaws";
+	private static readonly StringName HindPaws = "hindpaws";
+
+	// Distances on the trail increase from the woods towards the island.
+	// Use the very same arch and board thickness as the render instances.
+	internal float PathHeight(float z, float forestLevel)
+	{
+		float progress = Mathf.InverseLerp(_halfSpan, -_halfSpan, z);
+		float top = DeckElevation + PlankThickness * .5f + GetDeckHeight(progress);
+		float bank = z < 0 ? forestLevel : 0;
+		return Mathf.Lerp(top, bank, Mathf.SmoothStep(_halfSpan, _halfSpan + .49f, Mathf.Abs(z)));
+	}
+
+	internal float StepHeight(float x, float z, float forestLevel)
+	{
+		float bank = PathHeight(z, forestLevel);
+		float edge = Mathf.Abs(z)-_halfSpan;
+		if (edge >= .29f || _halfSpan <= 0) return bank;
+		int last = Mathf.Clamp(PlankCount, 6, MaximumPlankCount)-1;
+		float index = Mathf.Clamp(Mathf.InverseLerp(_halfSpan,-_halfSpan,z)*last,0,last);
+		int i = Mathf.FloorToInt(index);
+		Vector3 plane = _deckPlanes[i].Lerp(_deckPlanes[Mathf.Min(last,i+1)],
+			Mathf.SmoothStep(.35f,.65f,index-i));
+		float plank = plane.Dot(new(x,1,z));
+		return Mathf.Lerp(plank,bank,Mathf.SmoothStep(.08f,.29f,edge));
+	}
+
+	internal void ShadeDeck(Vector3 centre, Vector3 forward, Vector2[] paws)
+	{
+		if (_planks == null) return;
+		_planks.SetShaderParameter(ShadowCentre,new Vector4(centre.X,centre.Z,forward.X,forward.Z));
+		_planks.SetShaderParameter(ForePaws,new Vector4(paws[0].X,paws[0].Y,paws[1].X,paws[1].Y));
+		_planks.SetShaderParameter(HindPaws,new Vector4(paws[2].X,paws[2].Y,paws[3].X,paws[3].Y));
+	}
+
+	// Clear a narrow route through the existing forest. Coordinates are in the
+	// board's own plane, before rotation. No extra tile is created on the island.
+	internal void PrepareTrail(BoardManager board)
+	{
+		if (!BridgeEnabled || !AutomaticPlacement || board.Balance == null ||
+			board.Balance.UseRectangularBoard || !board.ShowDecorativeOuterRing)
+			return;
+		_axis = GetAutomaticBoardDirection();
+		GetPlacementDistances(board, board.Balance, _axis, out _, out _shore);
+	}
+
+	internal bool InClearing(Vector3 p, float margin = 0)
+	{
+		if (_shore <= 0)
+			return false;
+		Vector2 point = new(p.X, p.Z);
+		float along = point.Dot(_axis) - _shore;
+		return along > -1 - margin && along < 6.7f + margin &&
+			Mathf.Abs(point.Cross(_axis)) < 1.55f + margin + Mathf.Clamp(along, 0, 3.5f) * .27f;
+	}
+
+	internal float PathGrassHeight(Vector3 p)
+	{
+		if (!InClearing(p))
+			return 1;
+		Vector2 point = new(p.X, p.Z);
+		if (HasDen && point.Dot(_axis) - _shore > 4.04f && Mathf.Abs(point.Cross(_axis)) < 1.63f)
+			return 0;
+		float center = .21f * Mathf.Sin(point.Dot(_axis) * 2.3f) + .11f * Mathf.Cos(p.Z * 4);
+		return Mathf.Lerp(.22f, 1, Mathf.SmoothStep(.29f, .96f, Mathf.Abs(point.Cross(_axis) - center)));
+	}
 
 	public override void _Ready()
 	{
@@ -150,6 +225,7 @@ public partial class StylizedBridgeController : Node3D
 				boardManager,
 				balance,
 				GetBoardDirectionFromTransform(boardManager));
+		_halfSpan = bridgeLength * .5f;
 		BuildDeck(bridgeLength);
 		BuildStructure(bridgeLength);
 
@@ -359,6 +435,7 @@ public partial class StylizedBridgeController : Node3D
 			0.18f,
 			0.32f,
 			0.20f);
+		_planks = plankMaterial as ShaderMaterial;
 		BoxMesh plankMesh = new()
 		{
 			Size = new Vector3(
@@ -400,6 +477,12 @@ public partial class StylizedBridgeController : Node3D
 						PlankPositionJitter * 0.25f),
 				z);
 
+			// Cache the actual top plane in trail space, including each
+			// plank's roll, pitch, scale and irregular height. No raycasts.
+			Vector3 top = position + basis.Y * plankMesh.Size.Y * .5f;
+			Vector3 normal = basis.Z.Cross(basis.X);
+			normal /= normal.Y;
+			_deckPlanes[index] = new(normal.X, DeckElevation + top.Dot(normal), normal.Z);
 			multiMesh.SetInstanceTransform(
 				index,
 				new Transform3D(basis, position));

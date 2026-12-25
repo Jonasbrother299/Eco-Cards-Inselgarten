@@ -195,9 +195,11 @@ public partial class GameManager : Node
 			phaseStartedUsec);
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Spiel starten");
+		if (plan.Habitat != null)
+			_trail = new WildlifeTrail(_boardManager, GetNodeOrNull<StylizedBridgeController>("../Waldbruecke"), plan.Chapter);
 		_turnManager.StartGame(plan, resume);
 		if (_turnManager.HabitatFound)
-			WelcomeVisitor();
+			CreateVisitor(true);
 		LoadProfiler.EndPhase("Spiel starten", phaseStartedUsec);
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Startbaum platzieren");

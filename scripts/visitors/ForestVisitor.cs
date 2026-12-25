@@ -1,98 +1,78 @@
 using Godot;
 using static Godot.Mathf;
 
-// A small, non-playable bank just outside the island. Cosmetic animation never
-// consumes the simulation's random stream or changes the board's colliders.
+// Presentation only. The visitor never acquires a tile, collider, card or
+// turn. The board may pause while the animal and the observation camera run.
 public partial class ForestVisitor : Node3D
 {
 	private Habitat _habitat;
-	private MeshInstance3D _body;
-	private MeshInstance3D _detail;
-	private MeshInstance3D _accent;
+	private VisitorJourney _journey;
+	private WildlifeView _view;
 	private Camera3D _portrait;
+	private CameraAttributesPractical _lens;
 	private Camera3D _boardCamera;
+	private DirectionalLight3D _sun;
+	private float _boardBlur;
 	private CanvasLayer _hud;
 	private CanvasLayer _caption;
 	private Control _bar;
-	private float _time;
+	private Button _action;
+	private Button _pause;
+	private Label _location;
+	private float _clock;
+	private float _route;
+	private float _lookTime = 8;
+	private float _lastPose;
 	private float _angle;
+	private float _pitch;
 	private float _zoom;
 	private bool _drag;
+	private bool _held;
+	private bool _arrived;
+
 	public bool Visiting => _caption?.Visible == true;
 
-	public void Populate(Habitat habitat, BoardManager board, CanvasLayer hud)
+	internal void Populate(Habitat habitat, WildlifeTrail trail, CanvasLayer hud, bool resumed)
 	{
 		_habitat = habitat;
 		_hud = hud;
-		Position = board.GlobalPosition + new Vector3(7.7f, 0, -4.06f) * board.HexSize;
-		Rotation = new Vector3(0, Pi * .25f, 0);
-		var paint = new StandardMaterial3D
+		GlobalTransform = trail.Frame.GlobalTransform;
+		_journey = habitat.Id switch
 		{
-			VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, AlbedoColor = new("d1b4b1"),
-			Roughness = .92f, CullMode = BaseMaterial3D.CullModeEnum.Disabled
+			Chapter.Fox => new FoxJourney(this,trail),
+			Chapter.Owl => new OwlJourney(this,trail),
+			_ => new ButterflyJourney(this,trail)
 		};
-		using var islet = new Carving();
-		VisitorModels.Islet(islet, habitat.Id);
-		islet.Finish(this, "Ufer", paint);
-		using var body = new Carving();
-		using var detail = new Carving();
-		using var accent = new Carving();
-		switch (habitat.Id)
-		{
-			case Chapter.Fox:
-				VisitorModels.Fox(body, detail, accent);
-				_body = body.Finish(this, "Fuchs", paint);
-				_body.Position = new(0, .39f, -.06f);
-				_detail = detail.Finish(_body, "Kopf", paint);
-				_detail.Position = new(-.46f, .52f, .287f);
-				_accent = accent.Finish(this, "Schweif", paint);
-				_accent.Position = _body.Position;
-				break;
-			case Chapter.Owl:
-				VisitorModels.Owl(body, detail, accent);
-				_body = body.Finish(this, "Waldkauz", paint);
-				_body.Position = new(0, 1.04f, -.01f);
-				_detail = detail.Finish(_body, "Kopf", paint);
-				_detail.Position = new(0, 1.03f, .025f);
-				_accent = accent.Finish(_detail, "Augen", paint);
-				break;
-			case Chapter.Butterfly:
-				VisitorModels.Butterfly(body, detail, accent);
-				_body = body.Finish(this, "Falter", paint);
-				_detail = detail.Finish(_body, "Links", paint);
-				_accent = accent.Finish(_body, "Rechts", paint);
-				break;
-		}
-		_ = CreateTween().TweenProperty(this, "scale", Vector3.One, .75f)
-			.From(Vector3.One * .05f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+		_route = resumed || trail.Span <= 0 ? _journey.Duration : 0;
+		Sample();
 		SetProcessInput(false);
 	}
 
 	public override void _Process(double delta)
 	{
-		_time += (float)delta;
-		float t = _time;
-		switch (_habitat.Id)
+		if (_held || (Visiting && !_bar.Visible))
+			return;
+		_clock += (float)delta;
+		_route = Min(_route+(float)delta,_journey.Duration);
+		_lookTime += (float)delta;
+		// In the overview the animal only spans a few dozen pixels.
+		if (!Visiting && _clock-_lastPose < (_arrived ? .056f : .03f))
+			return;
+		Sample();
+	}
+
+	private void Sample()
+	{
+		_lastPose = _clock;
+		float reaction = SmoothStep(0,.39f,_lookTime)*(1-SmoothStep(2.2f,3.21f,_lookTime));
+		_view = _journey.Sample(_clock,_route,reaction,_angle);
+		bool previous = _arrived;
+		_arrived = _route >= _journey.Duration;
+		if (Visiting)
 		{
-			case Chapter.Fox:
-				float breath = Sin(1.86f * t);
-				_body.Scale = new(1, .986f + .024f * breath, 1);
-				_detail.Rotation = new(.13f - .022f * breath, .34f, -.11f);
-				_accent.Rotation = new(0, .019f * Sin(1.2f * t), .013f * breath);
-				break;
-			case Chapter.Owl:
-				_detail.Rotation = new(.04f * Sin(1.8f * t), .49f * Tanh(2.4f * Sin(.74f * t)),
-					.095f * Sin(1.39f * t));
-				float blink = Abs((t + 1.37f) % 4.8f - 2.4f);
-				_accent.Scale = new(1, Clamp(blink * 10, .06f, 1), 1);
-				break;
-			case Chapter.Butterfly:
-				_body.Position = new(.49f * Sin(1.22f * t), 1.28f + .126f * Sin(3.43f * t), .21f * Cos(t));
-				_body.Rotation = new(.60f + .09f * Sin(2 * t), .62f * Sin(.88f * t), .17f * Cos(1.22f * t));
-				float stroke = .36f + .52f * Sin(t * 18f);
-				_detail.Rotation = new(0, 0, -stroke);
-				_accent.Rotation = new(0, 0, stroke);
-				break;
+			if (previous != _arrived)
+				UpdateButtons();
+			UpdateCamera();
 		}
 	}
 
@@ -103,11 +83,17 @@ public partial class ForestVisitor : Node3D
 		_boardCamera = GetViewport().GetCamera3D();
 		if (_portrait == null)
 			SetupPortrait();
+		_sun = GetNodeOrNull<DirectionalLight3D>("../../DirectionalLight3D");
+		if (_sun != null)
+		{
+			_boardBlur = _sun.ShadowBlur;
+			_sun.ShadowBlur = 0;
+		}
 		_hud.Visible = false;
 		_caption.Show();
-		_angle = 0;
-		_zoom = 1;
-		UpdateCamera();
+		_journey.Detail(true);
+		ResetView();
+		UpdateButtons();
 		_portrait.MakeCurrent();
 		ProcessMode = ProcessModeEnum.Always;
 		SetProcessInput(true);
@@ -119,37 +105,89 @@ public partial class ForestVisitor : Node3D
 		if (!Visiting)
 			return;
 		_drag = false;
+		_held = false;
 		SetProcessInput(false);
 		_caption.Hide();
+		if (_sun != null) _sun.ShadowBlur = _boardBlur;
 		_hud.Visible = true;
 		_boardCamera.MakeCurrent();
+		_journey.Detail(false);
 		ProcessMode = ProcessModeEnum.Inherit;
 		GetTree().Paused = false;
 	}
 
 	private void SetupPortrait()
 	{
-		_portrait = new Camera3D { Name = "Nahansicht", Fov = 33, Near = .1f };
+		var detail = SettingsMenu.LoadGraphicsDetail();
+		_lens = new CameraAttributesPractical
+		{
+			DofBlurFarEnabled = detail != GraphicsDetail.Economy, DofBlurFarTransition = 7.7f,
+			DofBlurAmount = detail == GraphicsDetail.Full ? .067f : .053f
+		};
+		_portrait = new Camera3D { Name = "Nahansicht", Fov = 32, Near = .06f, Far = 68, Attributes = _lens };
 		AddChild(_portrait);
 		_caption = new CanvasLayer { Layer = 68, Name = "Beobachtung", Visible = false };
 		AddChild(_caption);
-		_bar = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+		_bar = new Control { Name = "Leiste", MouseFilter = Control.MouseFilterEnum.Ignore };
 		_caption.AddChild(_bar);
 		GetViewport().SizeChanged += Arrange;
 		Arrange();
-		var ribbon = ForestUI.Panel(_bar, 31, 26, 369, 107, new Color("102d2bf4"), 16, 2);
-		ForestUI.Text(ribbon, _habitat.Animal, 21, 5, 335, 54, 35, ForestUI.Gold, true);
-		ForestUI.Text(ribbon, _habitat.Title + "   ·   Lebensraum", 21, 55, 330, 39, 21, ForestUI.Mint);
-		var back = ForestUI.Action(_bar, "BackToIsland", "Zur Insel   ·   V", 0, 0, 238, 70, 24, ReturnToBoard, true);
+		var ribbon = ForestUI.Panel(_bar, 31, 26, 355, 102, new Color("102d2bf4"), 16, 2);
+		ForestUI.Text(ribbon, _habitat.Animal, 21, 4, 313, 52, 34, ForestUI.Gold, true);
+		_location = ForestUI.Text(ribbon, _habitat.Title, 21, 53, 321, 39, 20, ForestUI.Mint);
+		var back = ForestUI.Action(_bar,"BackToIsland","Zur Insel   ·   V",0,0,227,66,23,ReturnToBoard,true);
 		back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
-		back.Position = new(_bar.Size.X - 269, 26);
-		var photo = ForestUI.Action(_bar, "Photo", "Foto   ·   P", 0, 0, 167, 70, 24, OpenPostcard);
+		back.Position = new(_bar.Size.X - 258,26);
+		var photo = ForestUI.Action(_bar,"Photo","Foto   ·   P",0,0,161,66,23,OpenPostcard);
 		photo.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
-		photo.Position = new(_bar.Size.X - 456, 26);
-		var tip = ForestUI.Panel(_bar, 0, 0, 468, 59, new Color("102d2be8"), 15, 1);
-		tip.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom, Control.LayoutPresetMode.KeepSize);
-		tip.Position = new(_bar.Size.X / 2 - 234, _bar.Size.Y - 86);
-		ForestUI.Text(tip, "Ziehen zum Drehen   ·   Mausrad zum Zoomen", 10, 2, 448, 55, 19, ForestUI.Paper, center: true);
+		photo.Position = new(_bar.Size.X - 438,26);
+		var strip = ForestUI.Add(_bar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },0,0,877,62);
+		strip.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom,Control.LayoutPresetMode.KeepSize);
+		strip.Position = new(_bar.Size.X*.5f-438.5f,_bar.Size.Y-89);
+		var play = ForestUI.Action(strip,"Replay","Ankunft   ·   A",0,0,259,62,21,Replay);
+		play.TooltipText = "Den Weg vom Wald zur Insel noch einmal ansehen.";
+		_pause = ForestUI.Action(strip,"Still","",274,0,300,62,21,Hold);
+		_action = ForestUI.Action(strip,"Call","",589,0,288,62,21,Interact);
+		var reset = ForestUI.Action(_bar,"ResetView","Kamera   ·   Pos1",0,0,240,62,20,ResetView);
+		reset.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft,Control.LayoutPresetMode.KeepSize);
+		reset.Position = new(31,_bar.Size.Y-89);
+		reset.TooltipText = "Ziehen zum Drehen, Mausrad zum Zoomen. Pos1 setzt die Kamera zurück.";
+	}
+
+	private void UpdateButtons()
+	{
+		_pause.Text = _held ? "Weiter   ·   Leertaste" : "Halt   ·   Leertaste";
+		_action.Text = !_arrived ? "Zum Ufer   ·   E" : _habitat.Id == Chapter.Butterfly ?
+			"Flügel öffnen   ·   E" : "Anlocken   ·   E";
+		_location.Text = _habitat.Title + (_arrived ? "   ·   Am Ufer" : "   ·   Unterwegs");
+	}
+
+	private void Replay()
+	{
+		_held = false;
+		_route = 0;
+		_lookTime = 8;
+		ResetView();
+		UpdateButtons();
+	}
+
+	private void Hold()
+	{
+		_held = !_held;
+		UpdateButtons();
+	}
+
+	private void Interact()
+	{
+		_held = false;
+		if (!_arrived)
+		{
+			_route = _journey.Duration;
+			ResetView();
+		}
+		else
+			_lookTime = 0;
+		UpdateButtons();
 	}
 
 	public override void _ExitTree()
@@ -166,20 +204,31 @@ public partial class ForestVisitor : Node3D
 		_bar.Size = size / scale;
 	}
 
+	private void ResetView()
+	{
+		_angle = _pitch = 0;
+		_zoom = 1;
+		Sample();
+	}
+
 	private void UpdateCamera()
 	{
-		float y = _habitat.Id == Chapter.Owl ? 1.48f : _habitat.Id == Chapter.Butterfly ? 1.34f : .91f;
-		float radius = (_habitat.Id == Chapter.Owl ? 5.02f : 4.14f) * _zoom;
-		Vector3 target = Vector3.Up * y;
-		var offset = new Vector3(Sin(_angle), _habitat.Id == Chapter.Butterfly ? .76f : .39f, Cos(_angle));
-		_portrait.Position = target + offset.Normalized() * radius;
+		float range = Lerp(.89f,Pi,_view.Openness);
+		_angle = range >= Pi ? Wrap(_angle,-Pi,Pi) : Clamp(_angle,-range-_view.Yaw,range-_view.Yaw);
+		float azimuth = _view.Yaw+_angle;
+		float elevation = Clamp(_view.Pitch+_pitch,.093f,1.43f);
+		float radius = _view.Distance*_zoom;
+		Vector3 target = _view.Target.Lerp(_view.Face,1-SmoothStep(.53f,.968f,_zoom));
+		var offset = new Vector3(Sin(azimuth)*Cos(elevation),Sin(elevation),Cos(azimuth)*Cos(elevation));
+		_portrait.Position = target+offset*radius;
 		_portrait.LookAt(ToGlobal(target));
+		_lens.DofBlurFarDistance = radius + (_habitat.Id == Chapter.Butterfly ? .44f : 1.12f);
 	}
 
 	private void OpenPostcard()
 	{
 		_drag = false;
-		PostcardCamera.Open(this, _bar, portrait: true);
+		PostcardCamera.Open(this,_bar,portrait:true);
 	}
 
 	public override void _Input(InputEvent e)
@@ -188,26 +237,47 @@ public partial class ForestVisitor : Node3D
 			return;
 		switch (e)
 		{
-			case InputEventKey { Pressed: true, Echo: false, Keycode: Key.P }:
-				OpenPostcard();
-				break;
-			case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.V }:
-				ReturnToBoard();
+			case InputEventKey { Pressed: true } key when _bar.Visible:
+				if (key.Echo && key.Keycode is not (Key.Left or Key.Right or Key.Up or Key.Down))
+					return;
+				switch (key.Keycode)
+				{
+					case Key.P: OpenPostcard(); break;
+					case Key.V or Key.Escape: ReturnToBoard(); break;
+					case Key.A: Replay(); break;
+					case Key.Space: Hold(); break;
+					case Key.E: Interact(); break;
+					case Key.Home: ResetView(); break;
+					case Key.Left or Key.Right:
+						_angle += key.Keycode == Key.Left ? -.087f : .087f;
+						UpdateCamera();
+						break;
+					case Key.Up or Key.Down:
+						Zoom(key.Keycode == Key.Up ? -.085f : .085f);
+						break;
+					default: return;
+				}
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse:
 				_drag = mouse.Pressed && GetViewport().GuiGetHoveredControl() is not BaseButton;
 				return;
 			case InputEventMouseMotion motion when _drag:
-				_angle -= motion.Relative.X * .007f;
+				_angle -= motion.Relative.X*.007f;
+				_pitch = Clamp(_pitch+motion.Relative.Y*.006f,-.89f,1.16f);
 				UpdateCamera();
 				break;
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
-				_zoom = Clamp(_zoom + (wheel.ButtonIndex == MouseButton.WheelUp ? -.09f : .09f), .59f, 1.36f);
-				UpdateCamera();
+				Zoom(wheel.ButtonIndex==MouseButton.WheelUp ? -.083f : .083f);
 				break;
 			default:
 				return;
 		}
 		GetViewport().SetInputAsHandled();
+	}
+
+	private void Zoom(float step)
+	{
+		_zoom = Clamp(_zoom+step,.52f,1.66f);
+		UpdateCamera();
 	}
 }

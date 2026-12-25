@@ -50,15 +50,19 @@ internal static class ForestHorizon
 					float width = rng.RandfRange(.18f, .29f) * height;
 					Vector3 axis = new Vector3(p.Z, 0, -p.X).Normalized();
 					Color pine = tint.Darkened(rng.RandfRange(.09f, .33f));
-					for (int level = 0; level < 3; level++)
+					float lean = .118f*Sin(i*3.16f+j*7.51f);
+					int levels = band < 2 ? 5 : 3;
+					for (int level = 0; level < levels; level++)
 					{
-						Vector3 basePoint = p + Vector3.Up * (height * level * .24f - .23f);
-						Vector3 span = axis * (width * (1f - .174f * level));
-						Vector3 top = basePoint + Vector3.Up * (.57f * height);
+						float u = level/(float)levels;
+						Vector3 basePoint = p + Vector3.Up * (height*u*.87f-.189f) + axis*(u*lean);
+						Vector3 span = axis * width * (1f-.76f*u);
+						Vector3 top = basePoint + Vector3.Up * ((levels==5?.358f:.49f) * height) + axis*(.19f*lean);
 						Vector3 middle = basePoint + Vector3.Up * (.052f * height);
-						Color color = pine.Lightened(.026f * level);
-						mesh.Face(basePoint - span, top, middle, color, -p);
-						mesh.Face(middle, top, basePoint + span, color.Darkened(.075f), -p);
+						Color color = pine.Lightened(.078f*u);
+						Vector3 drop = Vector3.Up*(.042f*height*Sin(i*1.56f+level*13+j));
+						mesh.Face(basePoint - span + drop, top, middle, color, -p);
+						mesh.Face(middle, top, basePoint + span - drop, color.Darkened(.098f), -p);
 					}
 				}
 			}

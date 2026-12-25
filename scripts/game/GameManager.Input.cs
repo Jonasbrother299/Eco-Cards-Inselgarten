@@ -3,14 +3,29 @@ using Godot;
 public partial class GameManager
 {
 	private ForestVisitor _visitor;
+	private WildlifeTrail _trail;
 
-	private void WelcomeVisitor()
+	// All siblings have entered the tree before the board generates its shore.
+	// Keep classic and tutorial islands intact.
+	public override void _EnterTree()
+	{
+		var bridge = GetNodeOrNull<StylizedBridgeController>("../Waldbruecke");
+		if (bridge != null)
+		{
+			bridge.BridgeEnabled = _nextPlan.Habitat != null;
+			bridge.HasDen = _nextPlan.Habitat?.Id == Chapter.Fox;
+		}
+	}
+
+	private void WelcomeVisitor() => CreateVisitor(false);
+
+	private void CreateVisitor(bool resumed)
 	{
 		if (_visitor != null || _turnManager.Plan.Habitat == null)
 			return;
 		_visitor = new ForestVisitor { Name = "Visitor" };
 		AddChild(_visitor);
-		_visitor.Populate(_turnManager.Plan.Habitat, _boardManager, GetNode<CanvasLayer>("../UI/CanvasLayer"));
+		_visitor.Populate(_turnManager.Plan.Habitat, _trail, GetNode<CanvasLayer>("../UI/CanvasLayer"), resumed);
 	}
 
 	public void Visit()

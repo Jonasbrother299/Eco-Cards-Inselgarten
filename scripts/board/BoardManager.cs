@@ -771,6 +771,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		ulong phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Vorhandenes Board zurücksetzen");
 		_stylizedBridge = FindStylizedBridgeController();
+		_stylizedBridge?.PrepareTrail(this);
 		ClearBoard();
 		BoardData = new BoardData();
 		LoadProfiler.EndPhase(
@@ -1864,8 +1865,11 @@ public partial class BoardManager : Node3D, ISerializationListener
 			coord,
 			innerRadius,
 			outerRadius);
-		QueueDecorativeDetails(tileScene, decorativeTile);
-		RegisterDecorativeTileStonePositions(decorativeTile);
+		if (_stylizedBridge?.InClearing(decorativeTile.Position, .35f) != true)
+		{
+			QueueDecorativeDetails(tileScene, decorativeTile);
+			RegisterDecorativeTileStonePositions(decorativeTile);
+		}
 
 		return decorativeTile;
 	}
@@ -2109,6 +2113,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 			GraphicsDetail.Balanced => Mathf.Lerp(.65f, .19f, depth),
 			_ => Mathf.Lerp(1f, .34f, depth)
 		};
+		if (_stylizedBridge?.InClearing(decorativeTile.Position, .82f) == true)
+			density = Mathf.Min(1, density * 2.2f);
 		int selectedCount = Mathf.Clamp(
 			Mathf.RoundToInt(sourceCount * OuterGrassDensity * density), 1, sourceCount);
 		int sourceOffset = (int)(visualHash % (uint)sourceCount);
@@ -2158,6 +2164,14 @@ public partial class BoardManager : Node3D, ISerializationListener
 			if (IsInsideBridgeLanding(instanceTransform.Origin, 0.1f))
 				continue;
 
+			// Keep the meadow's own wind, patch colour and drought state. Shorter
+			// grass traces the passage from the den to the bridge.
+			if (_stylizedBridge is { BridgeEnabled: true })
+			{
+				float height = _stylizedBridge.PathGrassHeight(instanceTransform.Origin);
+				if (height <= 0) continue;
+				instanceTransform.Basis.Y *= height;
+			}
 			batch.Instances.Add(instanceTransform);
 		}
 	}
@@ -2300,6 +2314,38 @@ public partial class BoardManager : Node3D, ISerializationListener
 				FrustumCullMargin);
 			batchIndex++;
 		}
+	}
+
+	// Root mounds share the exact same material, colour patches and wind as
+	// the surrounding meadow. Include them in drought and visibility updates.
+	internal void AddMeadowCover(Node3D surface, Transform3D[] tufts)
+	{
+		if (_decorativeGrassInstances.Count == 0 || tufts.Length == 0)
+			return;
+		MultiMeshInstance3D source = _decorativeGrassInstances[0];
+		var cover = new MultiMesh
+		{
+			TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+			UseCustomData = true,
+			Mesh = MeadowMesh.Get(_graphicsDetail == GraphicsDetail.Economy),
+			InstanceCount = tufts.Length
+		};
+		for (int i = 0; i < tufts.Length; i++)
+		{
+			cover.SetInstanceTransform(i,tufts[i]);
+			cover.SetInstanceCustomData(i,Colors.White);
+		}
+		var grass = new MultiMeshInstance3D
+		{
+			Name = "Wiesengras", Multimesh = cover,
+			MaterialOverride = source.MaterialOverride, CastShadow = source.CastShadow
+		};
+		surface.AddChild(grass);
+		ApplyDecorativeGrassState(grass, _decorativeGrassInstances.Count);
+		grass.SetInstanceShaderParameter("grass_wind",source.GetInstanceShaderParameter("grass_wind"));
+		ApplyGrassAppearanceTo(grass, GetGrassAppearanceSettings());
+		_decorativeGrassInstances.Add(grass);
+		_outerRingVisualNodes[grass] = OuterRingVisualGroup.OuterGrass;
 	}
 
 	public void SetDecorativeGrassDroughtActive(bool active)
@@ -2551,6 +2597,9 @@ public partial class BoardManager : Node3D, ISerializationListener
 		int innerRadius,
 		int outerRadius)
 	{
+		if (_stylizedBridge?.InClearing(position, shoreClearance + .6f) == true)
+			return false;
+
 		// Die tatsächliche Position nach dem Zufallsversatz muss auf Land liegen.
 		float hexSize = Mathf.Max(HexSize, 0.1f);
 		Vector3 rawPosition = position + _boardWorldCenter;
@@ -3237,7 +3286,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		}
 	}
 
-	private static Mesh CreateBatchMesh(MeshInstance3D meshInstance)
+	internal static Mesh CreateBatchMesh(MeshInstance3D meshInstance)
 	{
 		Mesh sourceMesh = meshInstance.Mesh;
 		bool hasSurfaceOverride = false;

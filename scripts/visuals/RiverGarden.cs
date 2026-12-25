@@ -2,7 +2,7 @@ using Godot;
 using static Godot.Mathf;
 
 // Non-interactive shoreline, built in a single mesh. Stay outside the stone
-// rim and leave a gap in the east for the visitor and its portrait camera.
+// rim and leave the stream below the footbridge open.
 internal static class RiverGarden
 {
 	private static readonly Color Green = new("578c49");
@@ -14,7 +14,7 @@ internal static class RiverGarden
 		using var mesh = new Carving();
 		using var random = new RandomNumberGenerator { Seed = 9961 };
 		float scale = board.HexSize / 1.25f;
-		float[] angles = { 2, 26, 63, 109, 136, 166, 198, 225, 251, 286, 333, 349 };
+		float[] angles = { 1, 26, 63, 109, 136, 166, 198, 225, 251, 286, 314, 329 };
 		for (int i = 0; i < angles.Length; i++)
 		{
 			float angle = DegToRad(angles[i]);
@@ -30,18 +30,17 @@ internal static class RiverGarden
 				float radius = j == 1 ? .64f : random.RandfRange(.31f, .56f);
 				Pad(mesh, point, radius, angle + j * 2.4f, i + j);
 				bool bloom = chapter == Chapter.Butterfly && (j == 1 || (j == 2 && i % 2 == 0));
-				if (bloom || (chapter == Chapter.Owl && j == 1 && i % 3 != 0))
+				if (bloom || (chapter == Chapter.Owl && j == 1 && i % 3 != 0) ||
+					(chapter == Chapter.Fox && j == 1 && i % 4 == 0))
 					Lily(mesh, point + Vector3.Up * .07f, radius, chapter == Chapter.Owl ? new("bfb8ff") :
-						i % 2 == 0 ? new Color("f37c9b") : new Color("f9dcac"));
+						chapter == Chapter.Fox ? new Color("fff3d4") : i % 2 == 0 ? new Color("f37c9b") : new Color("f9dcac"));
 			}
 			if (chapter == Chapter.Fox && i % 3 != 1)
 				Reeds(mesh, center - radial * .93f, tangent, random);
 		}
-		var garden = mesh.Finish(board, "Ufergarten", new StandardMaterial3D
-		{
-			VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true,
-			AlbedoColor = new("bfbbb5"), Roughness = .83f, CullMode = BaseMaterial3D.CullModeEnum.Disabled
-		});
+		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/river_garden.gdshader") };
+		material.SetShaderParameter("brush",GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres"));
+		var garden = mesh.Finish(board, "Ufergarten", material);
 		garden.Scale = Vector3.One * scale;
 		garden.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
 	}
@@ -51,12 +50,25 @@ internal static class RiverGarden
 		Color leaf = Green.Lerp(Bud, (variation % 4) * .23f);
 		Vector3 Rim(int i)
 		{
-			float a = angle + (Tau - .47f) * i / 13;
-			return center + new Vector3(Cos(a), .08f + .035f * Sin(3 * a), Sin(a) * .9f) * radius;
+			float a = angle + (Tau - .47f) * i / 22;
+			return center + new Vector3(Cos(a), .08f + .035f * Sin(3 * a), Sin(a) * .9f) *
+				(radius * (1+.025f*Sin(7*a+variation)));
 		}
-
-		for (int i = 0; i < 13; i++)
-			mesh.Face(center, Rim(i), Rim(i + 1), i % 3 == 0 ? leaf.Lightened(.11f) : leaf, Vector3.Up);
+		Vector3 hub = center + Vector3.Up*(radius*.036f);
+		for (int i = 0; i < 22; i++)
+		{
+			Vector3 a = Rim(i), b = Rim(i+1);
+			Vector3 c = hub.Lerp(a,.81f), d = hub.Lerp(b,.81f);
+			Color paint = leaf.Lightened(.031f+.027f*Sin(i+variation));
+			mesh.Face(hub, c, d, paint, Vector3.Up);
+			mesh.Quad(c,a,b,d,paint.Lerp(Bud,.33f).Lightened(.048f),Vector3.Up);
+			if (i%2 == 0)
+			{
+				Vector3 ridge = (a-center).Cross(Vector3.Up)*.021f;
+				mesh.Face(hub+Vector3.Up*.005f+ridge,hub+Vector3.Up*.005f-ridge,
+					c+Vector3.Up*.004f,paint.Lightened(.155f),Vector3.Up);
+			}
+		}
 	}
 
 	private static void Lily(Carving mesh, Vector3 center, float radius, Color petals)
@@ -70,7 +82,14 @@ internal static class RiverGarden
 			Vector3 tip = center + (direction * (inner ? .37f : .67f) + Vector3.Up * (inner ? .52f : .35f)) * radius;
 			Vector3 mid = center.Lerp(tip, .54f) - Vector3.Up * .04f;
 			Color paint = inner ? petals.Lerp(new Color("fff3dc"), .6f) : petals;
-			mesh.Quad(center, mid + width, tip, mid - width, paint, Vector3.Up);
+			var hollow = mid-Vector3.Up*(radius*.052f);
+			var edge = mid.Lerp(tip,.54f)+Vector3.Up*(radius*.023f);
+			for (int s=-1; s<=1; s+=2)
+			{
+				var side = width*s;
+				mesh.Face(center,mid+side,hollow,paint.Lerp(new Color("ec9343"),.19f),Vector3.Up);
+				mesh.Quad(hollow,mid+side,edge+side*.65f,tip,paint.Lightened(s==-1?.12f:0),Vector3.Up);
+			}
 		}
 		mesh.Oval(center + Vector3.Up * .13f, new Vector3(.21f, .17f, .21f) * radius, new("ffbc39"), 8, 4);
 	}
@@ -84,16 +103,34 @@ internal static class RiverGarden
 			float height = random.RandfRange(.41f, .85f);
 			if (i % 5 == 0)
 			{
-				Vector3 top = foot + Vector3.Up * (height + .55f) + bend * .12f;
-				mesh.Stem(foot, top, .036f, .014f, Stem, 4);
-				mesh.Stem(top - Vector3.Up * .33f, top, .087f, .061f, new("99572e"), 6);
+				var axis = (Vector3.Up + bend * .127f).Normalized();
+				Vector3 top = foot + axis * (height + .523f);
+				var head = top - axis*.309f;
+				mesh.Stem(foot, head, .021f,.014f,Stem,6);
+				var brown = new Color("915331");
+				mesh.Sweep(new[] { head-axis*.029f, head, head+axis*.05f, top-axis*.054f, top, top+axis*.028f },
+					new[] {.013f,.047f,.06f,.056f,.044f,.009f},
+					new[] { new Color("674430"),brown,brown,new("aa6640"),new("b97b48") },9);
+				mesh.Stem(top,top+axis*.141f,.012f,.004f,new("cea35b"),5);
 			}
 			else
 			{
-				Vector3 mid = foot + Vector3.Up * height * .63f;
-				Vector3 width = bend.Cross(Vector3.Up) * .098f;
-				mesh.Quad(foot, mid + width, foot + Vector3.Up * height + bend * .36f,
-					mid - width, i % 2 == 0 ? Bud : Stem, Vector3.Up);
+				var width = bend.Cross(Vector3.Up);
+				Vector3 Point(float t) => foot + Vector3.Up*(height*(1.73f*t-.83f*t*t)) + bend*(.49f*t*t);
+				var green = Stem.Lerp(Bud,(i%4)*.26f);
+				for (int j=0;j<4;j++)
+				{
+					float t = j*.25f;
+					var a = Point(t);
+					var b = Point(t+.25f);
+					float radius = .058f*(1-t*t), end = .058f*(1-(t+.25f)*(t+.25f));
+					for (int s=-1;s<=1;s+=2)
+					{
+						var folded = width*s-bend*.38f;
+						mesh.Quad(a,a+folded*radius,b+folded*end,b,
+							green.Lightened(.04f*j+(s>0?.06f:0)),Vector3.Up);
+					}
+				}
 			}
 		}
 	}
