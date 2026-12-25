@@ -114,6 +114,23 @@ internal sealed class MillYear
 		}
 	}
 
+	// A ceiling, not a forecast. Count every remaining day as a possible
+	// milling day and every outstanding seal, even when water will be tight.
+	public int PowerCeiling => Score.Power + (Days - Today + 1) +
+		((int)Season.Winter - (int)Current) + (SealDay(Current) == 0 ? 1 : 0);
+
+	public bool LastChance(BoardData board)
+	{
+		if (_state.IsContinuingAfterVictory || _state.IsGameOver) return false;
+		int before = PowerCeiling;
+		if (before < Target || before > Target + 1) return false;
+		int after = before - (Gate == Sluice.Mill ? 0 : 1);
+		if (Today == LastDay(Current) && SealDay(Current) == 0 &&
+			!MeetsGoal(board, Current, Gate == Sluice.Irrigate ? 2 : 1))
+			after--;
+		return after < Target;
+	}
+
 	public MillEntry Settle(BoardData board) =>
 		new(Gate, SealDay(Current) == 0 && MeetsGoal(board, Current));
 

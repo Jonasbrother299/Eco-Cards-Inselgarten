@@ -500,6 +500,7 @@ public partial class GameManager : Node
 
 		_mainTreeTile = _boardManager.GetTileView(mainTreeCoord);
 		_cameraRig.ConfigureBoardContext(_boardManager, _mainTreeTile);
+		if (_mill != null) _cameraRig.FrameMill();
 	}
 
 	public bool ContinueAfterVictory()

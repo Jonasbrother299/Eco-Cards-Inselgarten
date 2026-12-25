@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
 
+global uniform vec4 mill_season;
+
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 varying vec3 paint;
 varying vec2 grain;
@@ -21,7 +23,10 @@ void vertex() {
 
 void fragment() {
 	float stroke = texture(brush, grain).r;
-	ALBEDO = paint * (0.425 + 0.16 * stroke);
+	vec3 pad = paint * (0.425 + 0.16 * stroke);
+	pad = mix(pad,pad * vec3(2.61,.71,.42),mill_season.z);
+	pad = mix(pad,vec3(.37,.566,.66)*(.66+stroke*.5),mill_season.w);
+	ALBEDO = pad;
 	EMISSION = paint * 0.062;
 	ROUGHNESS = 0.93;
 }

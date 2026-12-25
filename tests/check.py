@@ -27,3 +27,4 @@ def run(*arguments):
 if __name__ == "__main__":
     run("tests/WoodlandTests.tscn")
     run("--script", "res://tests/Playthrough.gd")
+    run("--script", "res://tests/MillPlaythrough.gd")

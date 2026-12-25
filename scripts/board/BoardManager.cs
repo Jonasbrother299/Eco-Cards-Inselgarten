@@ -2040,7 +2040,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 				Name = $"DecorativeTile_GroundMultiMesh_{batchIndex}",
 				Multimesh = multiMesh,
 				CastShadow = batch.CastShadow,
-				Layers = batch.Layers,
+				Layers = batch.Layers | HexTile.GroundLayer,
 				MaterialOverride = batch.MaterialOverride,
 				MaterialOverlay = batch.MaterialOverlay
 			};

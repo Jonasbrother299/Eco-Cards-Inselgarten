@@ -4,6 +4,8 @@
 code = "shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, depth_test_default, cull_disabled, diffuse_lambert, specular_disabled;
 
+global uniform vec4 mill_season;
+
 uniform sampler2D WindNoise : repeat_enable, filter_linear;
 uniform sampler2D LeaveTexture;
 uniform float UVScaleX : hint_range(0, 10.0);
@@ -73,7 +75,23 @@ void fragment() {
 
 // Output:0
 	float luminance = dot(n_out7p0, vec3(0.2126, 0.7152, 0.0722));
-	ALBEDO = mix(vec3(luminance), n_out7p0, foliage_saturation);
+	vec3 leaves = mix(vec3(luminance), n_out7p0, foliage_saturation);
+	// Vary by branch. Shared canopy geometry, no seasonal texture copies.
+	if (dot(mill_season,vec4(1.0)) > 0.0) {
+		float sprig = .5+.5*sin(dot(instance_pos,vec3(3.43,1.1,2.1)));
+		float half_tone = mix(.74,1.15,colour_mix);
+		vec3 spring = leaves * vec3(1.12,1.48,1.46) + vec3(.009,.015,.006);
+		spring = mix(spring,vec3(.69,.31,.32)*half_tone, .61*smoothstep(.954,1.,sprig)*colour_mix);
+		vec3 amber = mix(vec3(.69,.33,.041),vec3(.398,.044,.014),sprig*.62+colour_mix*.36);
+		amber *= .45+2.6*luminance;
+		vec3 rime = mix(vec3(.107,.185,.235),vec3(.67,.8,.93),smoothstep(.26,.86,colour_mix));
+		rime *= .4+2.85*luminance;
+		leaves = mix(leaves,spring,mill_season.x);
+		leaves = mix(leaves,leaves*vec3(.74,1.13,.91),mill_season.y);
+		leaves = mix(leaves,amber,mill_season.z);
+		leaves = mix(leaves,rime,mill_season.w);
+	}
+	ALBEDO = leaves;
 	SPECULAR = 0.0;
 	ALPHA = n_out3p4;
 	ALPHA_SCISSOR_THRESHOLD = 0.1;

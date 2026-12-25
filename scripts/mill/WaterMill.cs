@@ -48,8 +48,6 @@ internal partial class WaterMill : Node3D
 	{
 		float frost = year.Current == Season.Winter ? 1f : 0f;
 		_smoke.SetShaderParameter("cold",frost);
-		_paint.SetShaderParameter("snow",frost);
-		_paint.SetShaderParameter("autumn",year.Current == Season.Autumn ? 1f : 0f);
 		_paint.SetShaderParameter("warmth",Clamp(.18f+.82f*year.Score.Power/year.Target,0f,1f));
 		_target = year.Gate switch { Sluice.Mill => .94f, Sluice.Irrigate => .39f, _ => 0 };
 		SetProcess(!IsZeroApprox(_target) || !IsZeroApprox(_speed));

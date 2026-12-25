@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, fog_disabled;
 
+global uniform vec4 mill_season;
+
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 
@@ -595,6 +597,12 @@ void fragment()
 			rain_highlight);
 	}
 
+	if (mill_season.w > 0.) {
+		// Thin patches gather near the banks, leaving dark, fast water in the middle.
+		float rime = smoothstep(.29,.72,cell_tone*.46 + .37*line + max(.0,.63-vertical_gap));
+		vec3 ice = line_color.rgb * vec3(.85,.94,1.) * (.89+.14*cell_tone);
+		water_color = mix(water_color, ice, rime*mill_season.w*.62);
+	}
 	ALBEDO = water_color;
 	ROUGHNESS = 0.78;
 	SPECULAR = 0.12;

@@ -460,6 +460,10 @@ public partial class HexTile : Node3D
 			settings);
 	}
 
+	// Only the ground receives projected snow. The river, plants and stones
+	// at the same height must keep their own colours and shading.
+	internal const uint GroundLayer = 1u << 17;
+
 	public void Setup(HexTileData data)
 	{
 		Data = data;
@@ -471,6 +475,8 @@ public partial class HexTile : Node3D
 		{
 			GD.PrintErr($"{Name}: No renderable tile mesh found.");
 		}
+		else
+			_tileMesh.Layers |= GroundLayer;
 
 		_plantAnchor = GetNodeOrNull<Node3D>("PlantAnchor");
 		_grassMultiMesh = FindNodeByNamePart(this, "MultiMeshInstance3D") as MultiMeshInstance3D;

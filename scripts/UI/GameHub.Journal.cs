@@ -180,12 +180,17 @@ public partial class GameHub
 			return true;
 		int supply = _turnManager.State.Water;
 		int missing = _turnManager.MissingWater(supply, _balance.NetChange);
-		if (missing == 0)
+		if (missing == 0 && _turnManager.State.Mill?.LastChance(_boardManager.BoardData) != true)
 			return true;
 		ulong now = Time.GetTicksMsec();
 		if (now < _confirmUntil)
 			return true;
 		_confirmUntil = now + 5000;
+		if (missing == 0)
+		{
+			Notice("So reicht die Kraft am Ende nicht.\nErneut drücken, um fortzufahren.", Danger, 4.7f);
+			return false;
+		}
 		string help = _turnManager.State.Mill is { } year && MillYear.Water(Sluice.Store) -
 			MillYear.Water(year.Gate) >= missing ? "Mit Stauen rettest du die Eiche." :
 			_turnManager.DewWaterAt(supply) >= missing

@@ -70,6 +70,22 @@ public partial class WoodlandTests
 		Check(dry.State is { HasLost: true, HasWon: false, CurrentRound: < 20, Water: 0 },
 			"Ein leerer Speicher verliert sofort");
 
+		using var limit = new Match(new(Chapter.Mill,Rapids:true));
+		var brook = limit.State.Mill;
+		Check(brook.PowerCeiling == 24, "Zu Jahresbeginn sind alle 24 Punkte offen");
+		for (int day = 0; day < 4; day++)
+		{
+			Check(!brook.LastChance(limit.Board.BoardData), "Frühes Stauen bleibt möglich");
+			limit.Turn.EndTurn();
+		}
+		Check(brook.PowerCeiling == 20 && brook.LastChance(limit.Board.BoardData),
+			"Tag fünf kann zugleich den Mahltag und das Siegel kosten");
+		limit.Turn.SetGate(Sluice.Mill);
+		Check(brook.LastChance(limit.Board.BoardData), "Nur Mahlen genügt am Stichtag nicht");
+		limit.Turn.EndTurn();
+		Check(brook.PowerCeiling == 19 && !brook.LastChance(limit.Board.BoardData),
+			"Verpasstes Frühlingssiegel nicht zweimal anmahnen");
+
 		CheckForecast();
 		CheckMillSeeds(false,100);
 		CheckMillSeeds(true,100);

@@ -1,11 +1,11 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
+global uniform vec4 mill_season;
+
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform bool distant = false;
 uniform bool paddles = false;
-uniform float snow = 0.0;
-uniform float autumn = 0.0;
 uniform float warmth = 0.25;
 varying vec3 pigment;
 varying vec3 point;
@@ -53,10 +53,10 @@ void fragment() {
 		light = pigment * vec3(1.14,1.0,.62) * (.39 + warmth*1.57)
 			* (.91 + .093 * wash + .023 * sin(TIME*3.+point.x*4.));
 	} else if (finish == 7) {
-		base = mix(base,vec3(.66,.16,.03)*(.6+wash),autumn);
+		base = mix(base,vec3(.66,.16,.03)*(.6+wash),mill_season.z);
 	}
-	if (!paddles && snow > 0.) {
-		float frost = smoothstep(.31,.67,slope + bristle*.28) * snow;
+	if (!paddles && mill_season.w > 0.) {
+		float frost = smoothstep(.31,.67,slope + bristle*.28) * mill_season.w;
 		base = mix(base,vec3(.83,.91,1.)*(.81+.22*wash),frost);
 	}
 	float wet = 1.0-smoothstep(-.05,paddles ? .47 : .28,height);

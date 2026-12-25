@@ -293,6 +293,7 @@ public partial class DroughtWorldEffect : WorldEnvironment
 
 	public override void _ExitTree()
 	{
+		LeaveYear();
 		if (_turnManager != null)
 		{
 			_turnManager.TurnStarted -= OnTurnStarted;
@@ -372,6 +373,7 @@ public partial class DroughtWorldEffect : WorldEnvironment
 
 	public void CancelDayNightCycle()
 	{
+		FinishSeason();
 		if (_dayNightTween != null && _dayNightTween.IsValid())
 			_dayNightTween.Kill();
 		if (_sunPathTween != null && _sunPathTween.IsValid())
@@ -495,7 +497,8 @@ public partial class DroughtWorldEffect : WorldEnvironment
 			_chapterReady = true;
 			EnterChapter(_turnManager.Plan.Chapter);
 		}
-		ApplyLook(GetLook(_turnManager.State.ActiveEvents), immediate: first);
+		bool shift = ChangeSeason(_turnManager.State.Mill);
+		ApplyLook(GetLook(_turnManager.State.ActiveEvents), immediate: first, force: shift);
 	}
 
 	// Adapt the normal daylight values. Rain, heat and the day-night tween

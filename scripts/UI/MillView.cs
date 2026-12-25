@@ -246,6 +246,26 @@ internal partial class MillView : CanvasLayer
 		_sight?.Frame(_mill.Position+_camera.Position,_mill.Position+focus);
 	}
 
+	internal bool FrameKey(Key key)
+	{
+		switch (key)
+		{
+			case Key.Home: ResetView(); return true;
+			case Key.Left or Key.Right:
+				_angle = Clamp(_angle+(key==Key.Left ? -.087f : .087f),-.41f,.913f);
+				break;
+			case Key.W or Key.S:
+				_pitch = Clamp(_pitch+(key==Key.W ? .073f : -.073f),-.024f,.81f);
+				break;
+			case Key.Up or Key.Down:
+				_radius = Clamp(_radius+(key==Key.Up ? -.8f : .8f),6.2f,17.2f);
+				break;
+			default: return false;
+		}
+		Aim();
+		return true;
+	}
+
 	public override void _Input(InputEvent e)
 	{
 		if (!Visible) return;
@@ -264,7 +284,9 @@ internal partial class MillView : CanvasLayer
 					_selected = (Season)(((int)_selected + (key.Keycode==Key.Left ? 3 : 1))%4);
 					DrawCalendar();
 					break;
-				default: return;
+				default:
+					if (!FrameKey(key.Keycode)) return;
+					break;
 			}
 			GetViewport().SetInputAsHandled();
 		}

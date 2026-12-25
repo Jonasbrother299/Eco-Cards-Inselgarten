@@ -56,8 +56,12 @@ public partial class GameHub
 		_seasons[(int)year.Current].Show();
 		_season.Text = $"{MillYear.Name(year.Current)}    ·    {day}/{MillYear.Days}";
 		_power.Text = $"Kraft  {score.Power}/{year.Target}    ·    Bach  {flow:+0;−0;±0}";
+		int ceiling = year.PowerCeiling;
+		bool free = _turnManager.State.IsContinuingAfterVictory;
+		_power.AddThemeColorOverride("font_color",free || ceiling >= year.Target ? Water : Danger);
+		_millButton.TooltipText = $"Zur Mühle und zum Jahreskalender   ·   M\n" +
+			$"Mit allen übrigen Siegeln sind höchstens {ceiling} Kraft möglich.";
 		int stamp = year.SealDay(year.Current);
-		bool summer = year.Current == Season.Summer;
 		string name = year.Current switch
 		{
 			Season.Spring => "Frühlingssiegel", Season.Summer => "Sommersiegel",
@@ -70,8 +74,8 @@ public partial class GameHub
 		_goal.Text = stamp > 0 ? day == MillYear.Days ? "Halte Wasser bis zum Abend im Speicher." :
 			$"Als Nächstes\n{MillYear.Task((Season)(((int)year.Current+1)%4))}" :
 			ready ? "Am Abend erhältst du 1 Kraft extra." :
-			year.Current == Season.Winter ? "Reifer Pfad zur Brücke. L zeigt die Lücken." :
-			MillYear.Task(year.Current) + (summer ? " in voller Blüte" : " · alle reif");
+			year.Current == Season.Winter ? "Reifer Pfad zur Brücke\nL zeigt dir die Lücken." :
+			MillYear.Task(year.Current) + "\nAlle drei müssen reif sein.";
 		_journalHint.Text = "Tab  Buch    ·    L  Karte    ·    G  Wehr";
 		_millButton.Disabled = _presenting;
 		foreach (var button in _gates) button.Disabled = _presenting;

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
+global uniform vec4 mill_season;
+
 uniform vec4 base_tint : source_color = vec4(1.0);
 uniform float roughness : hint_range(0.0, 1.0, 0.01) = 0.88;
 uniform float grain_scale : hint_range(1.0, 20.0, 0.1) = 7.2;
@@ -113,6 +115,11 @@ void fragment()
 		offset *= vec2(1.67,1.14);
 		float body = 1.0 - smoothstep(0.0,1.0,dot(offset,offset));
 		color *= 1.0 - body * 0.27 - max(pads(forepaws),pads(hindpaws)) * 0.43;
+	}
+	if (mill_season.w > 0.) {
+		float rim = smoothstep(.49,.97,abs(painter_uv.x-.5)*2.);
+		float layer = smoothstep(.27,.69,rim*.56+broad_tone*.55+.21*grain);
+		color = mix(color, vec3(.607,.743,.87)*(.89+.16*grain),layer*mill_season.w);
 	}
 	ALBEDO = max(color, vec3(0.0));
 	ROUGHNESS = clamp(

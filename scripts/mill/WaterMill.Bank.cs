@@ -35,6 +35,21 @@ internal partial class WaterMill
 			(-6.191f,-.39f,-3.73f,1.326f,1.483f),(-9.102f,-.51f,-5.514f,1.274f,1.39f),
 			(-11.39f,-1.13f,-3.65f,1.16f,1.31f),(3.04f,-.29f,-7.42f,1.43f,1.15f),
 			(9.318f,-.583f,-2.58f,1.347f,1.241f),(8.061f,-.413f,-5.137f,1.25f,1.533f));
+
+		// The grove shares two imported assets with the other chapters.
+		// Keep their bark and only animate the local copies of the leaf surface.
+		foreach (MultiMeshInstance3D trees in _grove.GetChildren())
+		{
+			var source = trees.Multimesh.Mesh;
+			if (source.GetSurfaceCount() < 2 || source.SurfaceGetMaterial(1) is not StandardMaterial3D leaves)
+				continue;
+			var local = (Mesh)source.Duplicate();
+			var paint = Surface("grove");
+			paint.SetShaderParameter("leaf",leaves.AlbedoTexture);
+			paint.SetShaderParameter("evergreen",trees.Name.ToString().Contains("Pine"));
+			local.SurfaceSetMaterial(1,paint);
+			trees.Multimesh.Mesh = local;
+		}
 	}
 
 	private void Turbulence()

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 
+global uniform vec4 mill_season;
+
 uniform sampler2D grass_texture : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D wind_noise : repeat_enable, filter_linear_mipmap;
 
@@ -433,6 +435,17 @@ void fragment() {
 		clamp(canopy_shadow.a, 0.0, 1.0)
 	);
 
+	// Preserve the existing wind, canopy shade, blockers and grass density.
+	// Use the very same painted variation to break up straw and patches of snow.
+	if (dot(mill_season,vec4(1.)) > 0.) {
+		grass_color *= vec3(1.)+mill_season.x*vec3(.07,.38,.24)+mill_season.y*vec3(-.07,.08,-.15);
+		float value = dot(grass_color,vec3(.23,.66,.11));
+		vec3 straw = mix(vec3(.592,.144,.038),vec3(.785,.537,.131),large_patch);
+		grass_color = mix(grass_color,straw*(.096+1.637*value),mill_season.z*.75);
+		float frost = smoothstep(.274,.618,large_patch*.62+secondary_patch*.38+blade_tip*.2);
+		vec3 winter = mix(vec3(.109,.164,.174),vec3(.524,.678,.807),frost);
+		grass_color = mix(grass_color,winter*(.325+1.125*value+.082*blade_tip),mill_season.w);
+	}
 	ALBEDO = grass_color;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
