@@ -1,4 +1,4 @@
-ECO CARDS   ·   WALDCHRONIK                                     1.0.0
+ECO CARDS   ·   WALDCHRONIK                                     1.1.0
 
 Eine kleine Flussinsel, drei Karten und eine Eiche, die Wasser braucht.
 
@@ -33,7 +33,27 @@ Tipp   Das Tagebuch zeigt dir die Wasserbilanz. Morgentau gibt dir einmal
        kannst du jederzeit ohne Zeitdruck und Wetter tüfteln.
 
 
-DIE WICHTIGSTEN TASTEN
+VOM WURZELBAU ZUR INSEL
+
+Mit V besuchst du den Fuchs. Drücke A und schau zum anderen Flussufer.
+Der Fuchs schlüpft aus dem Bau. Halte ihn mit der Leertaste auf dem Steg an.
+Mit dem Zeitregler oder Komma und Punkt triffst du den richtigen Augenblick.
+Ziehe mit der linken Maustaste, um die Kamera zu drehen. Das Mausrad zoomt.
+Auch die Pfeiltasten sowie W und S bewegen die Kamera. Pos1 setzt sie zurück.
+
+E bringt dich direkt zum Ufer. Drücke dort noch einmal E und beobachte den
+Fuchs beim Lauschen. Mit P und Enter kommt das Bild ins Waldalbum. Zu jedem
+Tier gibt es drei Motive. B öffnet das Album. Unter Waldchronik → Waldalbum
+kannst du die Tiere wieder besuchen, auch während einer anderen Partie.
+
+Mit L findest du den Weg von der Eiche zum Steg. Pflanze eine lückenlose
+Kette und warte, bis alle Pflanzen reif sind. Die Laternen leuchten und F
+schaltet beim Tier das Abendlicht ein. Im Kapitel Schilfbucht lockst du
+auf diesem Weg die Entenfamilie aus dem Schilf. In den anderen Kapiteln
+darfst du den Weg auch später oder auf einem Umweg fertigstellen.
+
+
+DIE WICHTIGSTEN TASTEN AUF DER INSEL
 
 1, 2, 3           Karte auswählen
 Pfeile, Enter     Feld aussuchen und pflanzen
@@ -44,7 +64,7 @@ L                 Lichtkarte öffnen
 T                 Ab dem dritten Tag Saatgut tauschen
 R                 Wasserverlauf ansehen
 Pos1              Kamera zurücksetzen
-V                 Ein eingezogenes Tier besuchen
+V                 Tier besuchen, auch in der Auswertung
 P                 Fotomodus öffnen, mit Tab Rahmen wechseln, Enter speichert
 Esc               Zurück, abbrechen oder pausieren
 
@@ -57,7 +77,9 @@ DEINE DATEN
 
 Das Spiel speichert lokal. „Fortsetzen“ führt dich zur laufenden Partie.
 Die Waldchronik verwendet einen eigenen Profilordner. Die Spielstände
-der ursprünglichen Fassung bleiben erhalten.
+der ursprünglichen Fassung bleiben erhalten. Version 1.1 liest die
+Spielstände aus Waldchronik 1.0. Beide verwenden dasselbe Profil.
+Wenn du später mit 1.0 weiterspielen willst, kopiere vorher diesen Ordner.
 
 Windows   %APPDATA%\Godot\app_userdata\Eco Cards - Waldchronik\
 Linux     ~/.local/share/godot/app_userdata/Eco Cards - Waldchronik/

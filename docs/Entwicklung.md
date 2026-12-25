@@ -2,14 +2,14 @@
 
 ## Die unabhängige Kopie öffnen
 
-Das vollständige Git-Bundle enthält die Historie beider Stände. Du kannst es ohne Verbindung zu GitHub klonen. Führe diesen Befehl im Ordner der heruntergeladenen Datei aus.
+Das vollständige Git-Bundle enthält die Historie des Ausgangsprojekts, der Waldchronik 1.0 und der Version 1.1. Du kannst es ohne Verbindung zu GitHub klonen. Führe diesen Befehl im Ordner der heruntergeladenen Datei aus.
 
 ```sh
-git clone --branch feature/waldchronik EcoCards-Waldchronik.bundle Eco-Cards-Waldchronik
+git clone --branch feature/waldchronik EcoCards-Waldchronik-1.1.bundle Eco-Cards-Waldchronik
 cd Eco-Cards-Waldchronik
 ```
 
-Der ursprüngliche Stand ist über den Commit `93984da` und im vollständigen Bundle über `origin/archiv/eco-cards-93984da` erreichbar. Der Remote `origin` dieses Klons zeigt zunächst auf die lokale Bundle-Datei. Ein späteres Veröffentlichen in einem eigenen Repository erfordert eine eigene Zieladresse.
+Der ursprüngliche Stand ist über den Commit `93984da` und im vollständigen Bundle über `origin/archiv/eco-cards-93984da` erreichbar. Die Fassung 1.0 liegt auf `origin/archiv/waldchronik-1.0` bei `2890122`. Der Remote `origin` dieses Klons zeigt zunächst auf die lokale Bundle-Datei. Ein späteres Veröffentlichen in einem eigenen Repository erfordert eine eigene Zieladresse.
 
 ### Kleines Update für eine vorhandene Kopie
 
@@ -18,9 +18,19 @@ Das Update-Bundle setzt die Historie bis einschließlich `93984da` voraus. Wenn 
 ```sh
 git clone --no-hardlinks Game_Design_Prototyp_2026 Eco-Cards-Waldchronik
 cd Eco-Cards-Waldchronik
-git bundle verify ../EcoCards-Waldchronik-Update.bundle
-git fetch ../EcoCards-Waldchronik-Update.bundle refs/heads/feature/waldchronik
+git bundle verify ../EcoCards-Waldchronik-1.1-Update.bundle
+git fetch ../EcoCards-Waldchronik-1.1-Update.bundle refs/heads/feature/waldchronik
 git switch -c feature/waldchronik FETCH_HEAD
+```
+
+Für eine bestehende, unveränderte Waldchronik 1.0 genügen diese Befehle im Projektordner. Die alte Fassung bleibt auf dem Archivzweig erhalten.
+
+```sh
+git switch feature/waldchronik
+git bundle verify ../EcoCards-Waldchronik-1.1-Update.bundle
+git branch archiv/waldchronik-1.0 2890122
+git fetch ../EcoCards-Waldchronik-1.1-Update.bundle refs/heads/feature/waldchronik
+git merge --ff-only FETCH_HEAD
 ```
 
 ## Start aus dem Quellcode
@@ -57,9 +67,13 @@ Für die Grafikmessung ist ein Desktop mit Vulkan-Unterstützung nötig. Das Spi
 python3 tests/benchmark.py
 python3 tests/benchmark.py --detail economy
 python3 tests/benchmark.py --detail full
+python3 tests/benchmark.py --scene fox
+python3 tests/benchmark.py --scene portrait --frame fuchs.png
 ```
 
 Mit `--source /pfad/zur/anderen/kopie` lässt sich ein zweiter, bereits kompilierter und importierter Projektstand prüfen. `--frame vergleich.png` speichert ein Vergleichsbild nach der Messung. Die Ausgabe enthält Median, 90. Perzentil, alle Messwerte, Kameratransformation und Renderstatistiken als JSON. Engine-Fehler führen auch dann zu einem Fehlercode, wenn die Messwerte bereits vorliegen.
+
+Ohne `--scene` öffnet der Test die klassische Insel. Die Varianten `fox` und `portrait` laden denselben [Moosgrund-Spielstand](../tests/moosgrund.json). Die erste misst die Insel mit dem Fuchs am Ufer. Die zweite öffnet zusätzlich die jeweilige Tierkamera. Vor einer Messreihe alle anderen 3D-Anwendungen und laufenden Builds beenden.
 
 ## Desktop-Builds
 
@@ -82,10 +96,25 @@ Der Editor bietet dieselben Vorlagen unter **Projekt → Exportieren**. Für die
 | Licht, Wasser und Nachbarschaft | [BoardData](../scripts/board/BoardData.cs), [WaterBalanceCalculator](../scripts/game/turn/WaterBalanceCalculator.cs) |
 | Pflanzen und Wetter | [GameConfig](../scripts/game/GameConfig.cs), [Balancing-Ressource](../data/balance/game_balance.tres), [Pflanzen](../data/plants), [Ereignisse](../data/events) |
 | Kapitel, Tageswald und Rätsel | [Woodland](../scripts/chronicle/Woodland.cs), [GrovePuzzle](../scripts/chronicle/GrovePuzzle.cs) |
-| Grafik und Tiere | [BoardManager](../scripts/board/BoardManager.cs), [Ufer](../scripts/visuals/RiverGarden.cs), [Tiermodelle](../scripts/visitors/VisitorModels.cs) |
+| Grafik und Tiere | [BoardManager](../scripts/board/BoardManager.cs), [Ufer](../scripts/visuals/RiverGarden.cs), [Tiermodelle](../tests/art), [Gelenke](../scripts/visitors/WildlifeRig.cs), [Kamera](../scripts/visitors/ForestVisitor.cs) |
+| Brücke und Weg | [Waldpfad](../scripts/visitors/WildlifeTrail.cs), [Brücke](../scripts/visuals/StylizedBridgeController.cs), [Lichterpfad](../scripts/chronicle/LightPath.cs) |
+| Waldalbum | [Motive](../scripts/chronicle/ForestAlbum.cs), [Begegnungen](../scripts/chronicle/ForestVisit.cs), [Albumseiten](../scripts/UI/AlbumBook.cs) |
 | Speichern | [ForestSave](../scripts/chronicle/ForestSave.cs), [Wiederherstellung](../scripts/game/TurnManager.Chronicle.cs) |
 
-Änderungen an Wachstumsdauer, Licht, Pilzbonus und Verbrauch können die Rätsel beeinflussen. Die Tests prüfen alle erreichbaren Endstellungen der sechs Aufgaben. Bei geänderten Regeln auch die Hinweise und Texte im Buch kontrollieren.
+Änderungen an Wachstumsdauer, Licht, Pilzbonus und Verbrauch können die Rätsel beeinflussen. Die Tests prüfen alle erreichbaren Endstellungen der neun Aufgaben. Bei geänderten Regeln auch die Hinweise und Texte im Buch kontrollieren.
+
+## Figuren und Pflanzen bearbeiten
+
+Die fertigen Godot-Ressourcen sind im Repository enthalten. Nach Änderungen an den Formen unter [tests/art](../tests/art) lassen sie sich neu erzeugen. Das Kommando überschreibt die zugehörigen `.res`-Dateien im Projekt.
+
+```sh
+dotnet build GameDesign-Prototyp.sln
+godot --headless tests/art/BakeWildlife.tscn
+```
+
+Für die Insel und für die Nahaufnahme gibt es je eine eigene Detailstufe mit demselben Skelett. Die Bewegung entsteht beim Abspielen aus der Position auf dem Weg, der verstrichenen Zeit und der Reaktion des Tieres. Die Zeit lässt sich deshalb auch zurückdrehen. Die Bohlenhöhen aus dem Brückengenerator bestimmen die Höhe der Pfoten. Die Lichtung am Bau verwendet den [Grasshader der Insel](../shaders/anime-grass.gdshader). Knospen, Lilien, Moos und Pilze besitzen vereinfachte Geometrie für größere Entfernungen.
+
+Auf Mesa llvmpipe korrigiert [PortraitPixels](../scripts/visitors/PortraitPixels.cs) einzelne ungültige Farbwerte vor Tiefenunschärfe und Leuchteffekt. Die Korrektur ist auf die Tierkamera dieses Software-Renderers beschränkt.
 
 ## Profile und Bilder
 
@@ -95,6 +124,10 @@ Der Ordner `user://` gehört zur Waldchronik. Die ursprüngliche Fassung verwend
 - Linux verwendet üblicherweise `~/.local/share/godot/app_userdata/Eco Cards - Waldchronik/`. Ist `XDG_DATA_HOME` gesetzt, ersetzt es `~/.local/share`.
 
 Die laufende Partie liegt in `waldpartie.json`, die letzte gültige Fassung in `waldpartie.json.bak`. Sie enthalten auch die Reihenfolge der heutigen Pflanzungen, den Zufallszustand, die Tauschfrist und den Tagesverlauf. Bestzeiten und goldene Eicheln liegen in `waldchronik.cfg` und `waldraetsel.cfg`. Für ein eigenes Backup bei geschlossenem Spiel den gesamten Profilordner kopieren. Der Fotomodus zeigt mit **Ordner öffnen** direkt den Unterordner `Postkarten`.
+
+Version 1.1 teilt sich das Profil mit Waldchronik 1.0 und kann deren Tageswälder mit der bisherigen Dreierfolge laden. Neue Tageswälder rotieren durch vier Kapitel. Vor einer Rückkehr zu Version 1.0 das gesicherte Profil verwenden, da die Schilfbucht dort fehlt.
+
+Das Album ordnet die PNG-Dateien unter `Postkarten` anhand des Dateinamens zu und zeigt pro Motiv die neueste Aufnahme. Die älteren Fotos bleiben erhalten. Unter `Waldalbum` liegt je Tier eine kleine Momentaufnahme des Lebensraums für den nächsten Besuch. Sie enthält weder Karten noch den Zustand des Zufallsgenerators. Auch beim Schließen während dieses Besuchs bleibt die laufende Partie erhalten.
 
 ## ZIP mit Hinweisen erstellen
 
