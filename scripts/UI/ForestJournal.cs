@@ -48,7 +48,7 @@ public partial class ForestJournal : ColorRect
 
 	private void ShowPage(Key page)
 	{
-		if (page == Key.T && _turn.Plan.Habitat == null)
+		if (page == Key.T && !_turn.Plan.HasBridge)
 			return;
 		_page = page;
 		_map = null;
@@ -80,9 +80,9 @@ public partial class ForestJournal : ColorRect
 
 		Action(_book, "Balance", "Bilanz  ·  Tab", 45, 661, 183, 66, 22, () => ShowPage(Key.Tab), page == Key.Tab);
 		Action(_book, "Map", "Lichtkarte  ·  L", 246, 661, 210, 66, 22, () => ShowPage(Key.L), page == Key.L);
-		if (plan.Habitat != null)
+		if (plan.HasBridge)
 			Action(_book, "Trade", "Saatguttausch  ·  T", 474, 661, 264, 66, 22, () => ShowPage(Key.T), page == Key.T);
-		Action(_book, "History", "Verlauf  ·  R", plan.Habitat == null ? 474 : 756, 661, 199, 66, 22,
+		Action(_book, "History", "Verlauf  ·  R", !plan.HasBridge ? 474 : 756, 661, 199, 66, 22,
 			() => ShowPage(Key.R), page == Key.R);
 		Action(_book, "Close", "Zurück", 996, 661, 219, 66, 25, Close).GrabFocus();
 	}

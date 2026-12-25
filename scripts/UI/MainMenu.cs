@@ -9,6 +9,7 @@ public partial class MainMenu : Control
 	private Button _playButton;
 	private Button _resumeButton;
 	private Button _chronicleButton;
+	private Button _millButton;
 	private ChapterPicker _picker;
 	private ForestSave _save;
 	private MenuMusicPlayer _player;
@@ -33,6 +34,7 @@ public partial class MainMenu : Control
 	{
 		_resumeButton = GetNode<Button>("%ResumeButton");
 		_chronicleButton = GetNode<Button>("%ChronicleButton");
+		_millButton = GetNode<Button>("%MillButton");
 		_player = GetNode<MenuMusicPlayer>("MenuMusicPlayer");
 		_playButton = GetNodeOrNull<Button>("%PlayButton");
 		_tutorialButton = GetNodeOrNull<Button>("%TutorialButton");
@@ -64,6 +66,27 @@ public partial class MainMenu : Control
 		ForestUI.Style(_playButton, 29);
 		foreach (Button button in new[] { _tutorialButton, _encyclopediaButton, _achievementsButton, _settingsButton, _quitButton })
 			ForestUI.Style(button, 30, quiet: true);
+
+		var millSave = ForestSave.Load(mill:true);
+		if (millSave != null) _millButton.Text = $"Mühlenjahr   ·   Tag {millSave.Round}";
+		ForestUI.Style(_millButton, 30);
+		var wheel = MillSymbol.Put(_millButton, MillSymbol.Mark.Wheel, ForestUI.Gold, 18, 12, 49);
+		_millButton.MouseEntered += wheel.Spin;
+		_millButton.FocusEntered += wheel.Spin;
+		_millButton.TooltipText = "Vier Jahreszeiten am Fluss. Eigener Speicherplatz.";
+		var millBook = new MillBook { Name = "MillBook" };
+		AddChild(millBook);
+		millBook.Selected += Launch;
+		millBook.Closed += () =>
+		{
+			SetMenuButtonsDisabled(false);
+			_millButton.GrabFocus();
+		};
+		_millButton.Pressed += () =>
+		{
+			SetMenuButtonsDisabled(true);
+			millBook.Open(millSave);
+		};
 
 		_picker = new ChapterPicker { Name = "ChapterPicker" };
 		AddChild(_picker);
@@ -369,6 +392,7 @@ public partial class MainMenu : Control
 	{
 		_resumeButton.Disabled = disabled;
 		_chronicleButton.Disabled = disabled;
+		_millButton.Disabled = disabled;
 		_menuMargin.Visible = !disabled;
 		_player.Visible = !disabled;
 		_playButton.Disabled = disabled;

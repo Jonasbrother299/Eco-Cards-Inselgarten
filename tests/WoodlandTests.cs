@@ -33,6 +33,7 @@ public partial class WoodlandTests : Node
 			CheckColorTables();
 			CheckAwards();
 			CheckTrade();
+			CheckMill();
 			CheckDailyGames(120);
 			GD.Print($"PASS {_checks} Waldprüfungen");
 			GetTree().Quit();
@@ -590,6 +591,12 @@ public partial class WoodlandTests : Node
 		Check(AchievementCatalog.UnlockNewAchievements(data).Single().Id == "album" &&
 			AchievementCatalog.UnlockNewAchievements(data).Count == 0, "Nur einmal EP für das vollständige Album");
 		data.CompletedGames.Add(new() { Chapter = Chapter.Fox, HasWon = true });
+		Check(AchievementCatalog.UnlockNewAchievements(data).Single().Id == "fox_den", "Erfolg im Moosgrund");
+		data.CompletedGames.Add(new() { Chapter = Chapter.Mill, HasWon = true, Seals = 3 });
+		Check(AchievementCatalog.UnlockNewAchievements(data).Single().Id == "mill",
+			"Ein Mühlenjahr benötigt für den ersten Erfolg keine Siegel");
+		data.CompletedGames.Add(new() { Chapter = Chapter.Mill, HasWon = true, Seals = 4, Rapids = true });
+		Check(AchievementCatalog.UnlockNewAchievements(data).Count == 2, "Wildbach und vier Siegel");
 		while (data.CompletedGames.Count < 50)
 			data.CompletedGames.Add(new());
 		data.SpecialEvents.Add(new() { EventTypeId = "mass_plant_death", Value = 10 });

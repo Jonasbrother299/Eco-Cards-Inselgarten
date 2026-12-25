@@ -6,6 +6,7 @@ public class GameState
 	public int CurrentRound { get; set; } = 1;
 
 	public int Water { get; set; }
+	internal MillYear Mill { get; set; }
 
 	public int CardsPlayedThisTurn { get; set; } = 0;
 

@@ -31,7 +31,7 @@ public partial class GameManager
 		var bridge = GetNodeOrNull<StylizedBridgeController>("../Waldbruecke");
 		if (bridge != null)
 		{
-			bridge.BridgeEnabled = _nextPlan.Habitat != null;
+			bridge.BridgeEnabled = _nextPlan.HasBridge;
 			bridge.HasDen = _nextPlan.Habitat?.Id == Chapter.Fox;
 		}
 	}
@@ -172,7 +172,7 @@ public partial class GameManager
 			UndoLastPlacement();
 			return true;
 		}
-		if (key.Keycode is Key.Tab or Key.L or Key.R || (key.Keycode == Key.T && _turnManager.Plan.Habitat != null))
+		if (key.Keycode is Key.Tab or Key.L or Key.R || (key.Keycode == Key.T && _turnManager.Plan.HasBridge))
 		{
 			_gameHub.OpenJournalAt(key.Keycode);
 			return true;
@@ -257,10 +257,12 @@ public partial class GameManager
 	}
 
 	internal bool GuideToBridge => LanternPath != null &&
-		(_turnManager.HabitatFound || _turnManager.Plan.Chapter == Chapter.Duck);
+		(_turnManager.HabitatFound || _turnManager.Plan.Chapter == Chapter.Duck ||
+			_turnManager.State.Mill?.Current == Season.Winter);
 
 	internal bool HelpsGoal(HexTileData tile, PlantType plantType) =>
 		GuideToBridge ? LanternPath.Steps.Contains(tile) :
+		_turnManager.State.Mill?.Helps(_boardManager.BoardData,tile,plantType) == true ||
 		_turnManager.Plan.Habitat?.WouldHelp(_boardManager.BoardData,tile,plantType,LanternPath) == true;
 
 	private void StartGuide(PlantType plantType)

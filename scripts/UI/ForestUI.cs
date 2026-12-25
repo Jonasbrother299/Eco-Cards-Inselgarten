@@ -105,6 +105,24 @@ internal static class ForestUI
 
 	public static TextureRect Cover(Control parent, Chapter id, float x, float y, float width, float height)
 	{
+		if (id == Chapter.Mill)
+		{
+			var mill = GD.Load<Texture2D>("res://assets/mill/Muehlenjahr.png");
+			Vector2 size = mill.GetSize();
+			var crop = Mathf.Min(size.X, size.Y * width / height);
+			return Add(parent, new TextureRect
+			{
+				Texture = new AtlasTexture
+				{
+					Atlas = mill, FilterClip = true,
+					Region = new Rect2((size.X - crop) * .66f, 0, crop, size.Y)
+				},
+				TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
+				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+				StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+				MouseFilter = Control.MouseFilterEnum.Ignore
+			}, x, y, width, height);
+		}
 		if (id != Chapter.Classic)
 			return Animal(parent, id, x, y, width, height);
 		return Add(parent, new TextureRect

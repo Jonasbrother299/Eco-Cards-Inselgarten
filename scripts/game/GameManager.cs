@@ -200,7 +200,7 @@ public partial class GameManager : Node
 			phaseStartedUsec);
 
 		phaseStartedUsec = LoadProfiler.BeginPhase("Spiel starten");
-		if (plan.Habitat != null)
+		if (plan.HasBridge)
 			_trail = new WildlifeTrail(_boardManager, GetNodeOrNull<StylizedBridgeController>("../Waldbruecke"), plan.Chapter);
 		_turnManager.StartGame(plan, resume);
 		if (_turnManager.HabitatFound)
@@ -565,9 +565,9 @@ public partial class GameManager : Node
 		UpdateShovelButtonState();
 		if (!_tutorialRun)
 		{
-			ForestSave.Clear();
+			ForestSave.Clear(_turnManager.Plan.IsMill);
 			_rotateSave = false;
-			if (state?.HasWon == true)
+			if (state?.HasWon == true && !_turnManager.Plan.IsMill)
 				ForestRecords.Record(_turnManager.Plan, state.CurrentRound);
 		}
 

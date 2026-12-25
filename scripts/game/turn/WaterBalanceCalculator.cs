@@ -38,16 +38,18 @@ public static class WaterBalanceCalculator
 	public static WaterBalanceCalculation Calculate(
 		BoardManager boardManager,
 		IReadOnlyList<ActiveGameEvent> activeEvents,
-		WaterManagementMode waterManagement = WaterManagementMode.CurrentAllPlants) =>
-		CalculateBoard(boardManager?.BoardData, activeEvents, waterManagement);
+		WaterManagementMode waterManagement = WaterManagementMode.CurrentAllPlants,
+		int flow = 0) =>
+		CalculateBoard(boardManager?.BoardData, activeEvents, waterManagement, flow);
 
 	// Puzzle boards use the very same calculation without constructing a 3D scene.
 	public static WaterBalanceCalculation CalculateBoard(
 		BoardData board,
 		IReadOnlyList<ActiveGameEvent> activeEvents = null,
-		WaterManagementMode waterManagement = WaterManagementMode.CurrentAllPlants)
+		WaterManagementMode waterManagement = WaterManagementMode.CurrentAllPlants,
+		int flow = 0)
 	{
-		int eventWaterModifier = CalculateEventModifier(activeEvents);
+		int eventWaterModifier = CalculateEventModifier(activeEvents) + flow;
 		int totalProduction = 0;
 		int totalConsumption = 0;
 		List<PlantWaterResult> plants = new();

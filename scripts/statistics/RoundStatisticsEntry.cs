@@ -10,6 +10,7 @@ public sealed class RoundStatisticsEntry
 	public DateTimeOffset CompletedAt { get; set; }
 	public int WaterAtRoundEnd { get; set; }
 	public DayBalance Balance { get; set; }
+	public MillEntry Mill { get; set; }
 	public int LivingPlantCount { get; set; }
 	public int PlantsDiedThisRound { get; set; }
 	public int DeadPlantCountTotal { get; set; }

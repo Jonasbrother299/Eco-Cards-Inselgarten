@@ -19,6 +19,8 @@ public sealed class GrowthPhase
 				continue;
 
 			tile.Plant.GrowOneRound();
+			if (context.State.Mill?.Gate == Sluice.Irrigate && !tile.Plant.IsMature)
+				tile.Plant.GrowOneRound();
 			plants.Add(new PlantGrowthResult(
 				tile.Plant.Definition.Type,
 				tile.Coord,

@@ -12,7 +12,8 @@ public sealed class WaterPhase
 		WaterBalanceCalculation balance = WaterBalanceCalculator.Calculate(
 			context.BoardManager,
 			context.State.ActiveEvents,
-			waterManagement);
+			waterManagement,
+			context.State.Mill?.Modifier ?? 0);
 
 		TickActiveEvents(context.State.ActiveEvents);
 		context.State.Water += balance.NetChange;

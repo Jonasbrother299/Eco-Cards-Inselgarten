@@ -18,6 +18,9 @@ public sealed class CompletedGameStatisticsEntry
 	public bool HasWon { get; set; }
 	public Chapter Chapter { get; set; }
 	public int DailyNumber { get; set; }
+	public int MillPower { get; set; }
+	public int Seals { get; set; }
+	public bool Rapids { get; set; }
 	public bool DewUsed { get; set; }
 	public int FinalRound { get; set; }
 	public int FinalWater { get; set; }
@@ -175,6 +178,24 @@ public static class AchievementCatalog
 			},
 			new()
 			{
+				Id = "mill", DisplayName = "Es klappert am Bach", Chapter = Chapter.Mill,
+				Description = "Gewinne ein Mühlenjahr.",
+				BadgeTier = AchievementBadgeTier.Silver, ExperienceReward = 250
+			},
+			new()
+			{
+				Id = "four_seasons", DisplayName = "Vier Jahreszeiten",
+				Description = "Gewinne ein Mühlenjahr mit allen vier Siegeln.",
+				BadgeTier = AchievementBadgeTier.Verdant, ExperienceReward = 350
+			},
+			new()
+			{
+				Id = "rapids", DisplayName = "Gegen den Strom",
+				Description = "Gewinne am Wildbach.",
+				BadgeTier = AchievementBadgeTier.Gold, ExperienceReward = 500
+			},
+			new()
+			{
 				Id = "no_dew", DisplayName = "Unberührter Tau",
 				Description = "Gewinne ein Kapitel ohne Morgentau.",
 				BadgeTier = AchievementBadgeTier.Gold, ExperienceReward = 350
@@ -259,10 +280,14 @@ public static class AchievementCatalog
 		return achievement.Id switch
 		{
 			"album" => data.CompletedAlbum,
+			"four_seasons" => data.CompletedGames.Exists(game =>
+				game.Chapter == Chapter.Mill && game.HasWon && game.Seals == 4),
+			"rapids" => data.CompletedGames.Exists(game =>
+				game.Chapter == Chapter.Mill && game.HasWon && game.Rapids),
 			"springkeeper" => data.CompletedGames.Exists(game => game.HasWon),
 			"daily" => data.CompletedGames.Exists(game => game.HasWon && game.DailyNumber > 0),
 			"no_dew" => data.CompletedGames.Exists(game =>
-				game.HasWon && game.Chapter != Chapter.Classic && !game.DewUsed),
+				game.HasWon && game.Chapter is not (Chapter.Classic or Chapter.Mill) && !game.DewUsed),
 			"storm_chronicler" => HasMassPlantDeath(data.SpecialEvents),
 			_ => false
 		};

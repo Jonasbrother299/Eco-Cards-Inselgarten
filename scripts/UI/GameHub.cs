@@ -455,10 +455,7 @@ public partial class GameHub : Control
 			return;
 		}
 
-		WaterBalanceCalculation balance = WaterBalanceCalculator.Calculate(
-			_boardManager,
-			_turnManager.State.ActiveEvents,
-			_turnManager.WaterManagement);
+		WaterBalanceCalculation balance = _turnManager.CalculateBalance();
 
 		UpdateJournal(balance);
 		_waterDisplay.ShowPreview(

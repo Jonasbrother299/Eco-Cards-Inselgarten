@@ -5,12 +5,24 @@ using System.Collections.Generic;
 public partial class TurnManager
 {
 	public RunPlan Plan { get; private set; }
+
+	internal WaterBalanceCalculation CalculateBalance() =>
+		WaterBalanceCalculator.Calculate(_boardManager, State.ActiveEvents, WaterManagement, State.Mill?.Modifier ?? 0);
+
+	internal bool SetGate(Sluice gate)
+	{
+		if (State is not { IsGameOver: false, Mill: { } year } || !Enum.IsDefined(gate) || year.Gate == gate)
+			return false;
+		year.Gate = gate;
+		return true;
+	}
+
 	public bool HabitatFound { get; private set; }
 	public bool DewUsed { get; private set; }
 	public const int TradeCost = 2;
 	public const int TradeInterval = 3;
 	public int NextTradeDay { get; private set; } = TradeInterval;
-	public bool CanTrade => Plan.Habitat != null && State is { IsGameOver: false } &&
+	public bool CanTrade => Plan.HasBridge && State is { IsGameOver: false } &&
 		State.CurrentRound >= NextTradeDay && State.HandCards.Count > 0 &&
 		State.Water - TradeCost > Config.LoseWaterLimit;
 
@@ -111,7 +123,7 @@ public partial class TurnManager
 			CardsPlayed = State.CardsPlayedTotal, PlantsDied = State.PlantsDiedTotal,
 			Seconds = State.PlayTimeSeconds, Continuing = State.IsContinuingAfterVictory,
 			Found = HabitatFound, DewUsed = DewUsed, RandomState = _rng.State,
-			NextTradeDay = NextTradeDay,
+			NextTradeDay = NextTradeDay, Gate = State.Mill?.Gate,
 			HadWeather = _eventPhase.HasActivatedEvent,
 			Hand = State.HandCards.ConvertAll(c => c.PlantType),
 			Pile = State.DrawPile.ConvertAll(c => c.PlantType),

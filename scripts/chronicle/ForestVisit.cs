@@ -31,7 +31,7 @@ internal sealed record ForestVisit(Chapter Species, int Day, int Water, bool Lit
 			using var file = File.OpenRead(path);
 			if (file.Length > 131072) return null;
 			var visit = JsonSerializer.Deserialize<ForestVisit>(file);
-			if (visit == null || visit.Species != species || species == Chapter.Classic ||
+			if (visit == null || visit.Species != species || species is Chapter.Classic or Chapter.Mill ||
 				visit.Day <= 0 || !visit.Scene.IsValid(GameConfig.LoadDefault()))
 				return null;
 			return visit;
@@ -46,7 +46,7 @@ internal sealed record ForestVisit(Chapter Species, int Day, int Water, bool Lit
 	{
 		var chapter = turn.Plan.Chapter;
 		var state = turn.State;
-		if (chapter == Chapter.Classic || !turn.HabitatFound || state.Water <= 0)
+		if (turn.Plan.Habitat == null || !turn.HabitatFound || state.Water <= 0)
 			return false;
 		// Once a lit crossing has been earned, a subsequent playthrough
 		// with an incomplete path should not take the twilight view away.

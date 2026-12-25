@@ -83,7 +83,7 @@ mouse_filter = 2
 [node name="MenuContent" type="VBoxContainer" parent="MenuMargin"]
 layout_mode = 2
 theme = SubResource("MenuTextTheme")
-theme_override_constants/separation = 13
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="Acorn" type="TextureRect" parent="MenuMargin/MenuContent"]
@@ -112,7 +112,7 @@ text = "D I E   A L T E   E I C H E"
 horizontal_alignment = 1
 
 [node name="Space" type="Control" parent="MenuMargin/MenuContent"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 13)
 layout_mode = 2
 mouse_filter = 2
 
@@ -130,44 +130,51 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Waldchronik"
 
+[node name="MillButton" type="Button" parent="MenuMargin/MenuContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(464, 73)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Mühlenjahr"
+
 [node name="PlayButton" type="Button" parent="MenuMargin/MenuContent"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 61)
+custom_minimum_size = Vector2(464, 57)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Klassisch spielen"
 
 [node name="TutorialButton" type="Button" parent="MenuMargin/MenuContent"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 61)
+custom_minimum_size = Vector2(464, 57)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Tutorial"
 
 [node name="EncyclopediaButton" type="Button" parent="MenuMargin/MenuContent"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 61)
+custom_minimum_size = Vector2(464, 57)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Lexikon"
 
 [node name="AchievementsButton" type="Button" parent="MenuMargin/MenuContent"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 61)
+custom_minimum_size = Vector2(464, 57)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Erfolge"
 
 [node name="SettingsButton" type="Button" parent="MenuMargin/MenuContent"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 61)
+custom_minimum_size = Vector2(464, 57)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Einstellungen"
 
 [node name="QuitButton" type="Button" parent="MenuMargin/MenuContent"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(464, 61)
+custom_minimum_size = Vector2(464, 57)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Beenden"

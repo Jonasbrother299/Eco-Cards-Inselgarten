@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public enum Chapter { Classic, Fox, Butterfly, Owl, Duck }
+public enum Chapter { Classic, Fox, Butterfly, Owl, Duck, Mill }
 
 public sealed record Habitat(
 	Chapter Id, string Title, string Animal, string Story, string Goal, string Tip,
@@ -83,7 +83,7 @@ public sealed record Habitat(
 	}
 }
 
-public readonly record struct RunPlan(Chapter Chapter, int DailyNumber = 0, int DailyPool = 0)
+public readonly record struct RunPlan(Chapter Chapter, int DailyNumber = 0, int DailyPool = 0, bool Rapids = false)
 {
 	// Original saves have no pool field. They use the three habitats from
 	// 1.0 even when today's rotation would now select another habitat.
@@ -91,12 +91,14 @@ public readonly record struct RunPlan(Chapter Chapter, int DailyNumber = 0, int 
 	public static RunPlan Daily(DateOnly day) =>
 		new(Habitat.Chapters[day.DayNumber % Habitat.Chapters.Length].Id, day.DayNumber, Habitat.Chapters.Length);
 
+	public bool IsMill => Chapter == Chapter.Mill;
+	public bool HasBridge => Habitat != null || IsMill;
 	public bool IsDaily => DailyNumber > 0;
 	public bool IsValid
 	{
 		get
 		{
-			if (!Enum.IsDefined(Chapter)) return false;
+			if (!Enum.IsDefined(Chapter) || (Rapids && !IsMill)) return false;
 			if (DailyNumber == 0) return DailyPool == 0;
 			if (DailyNumber < 0 || DailyNumber > DateOnly.MaxValue.DayNumber) return false;
 			int pool = DailyPool == 0 ? OriginalPool : DailyPool;
@@ -104,8 +106,8 @@ public readonly record struct RunPlan(Chapter Chapter, int DailyNumber = 0, int 
 				Habitat.Chapters[DailyNumber % pool].Id == Chapter;
 		}
 	}
-	public Habitat Habitat => Chapter == Chapter.Classic ? null : Habitat.Chapters[(int)Chapter - 1];
-	public string Title => IsDaily ? $"Tageswald · {Habitat.Title}" : Habitat?.Title ?? "Klassisch";
+	public Habitat Habitat => Chapter is Chapter.Classic or Chapter.Mill ? null : Habitat.Chapters[(int)Chapter - 1];
+	public string Title => IsMill ? "Mühlenjahr" : IsDaily ? $"Tageswald · {Habitat.Title}" : Habitat?.Title ?? "Klassisch";
 	public string DateLabel => IsDaily ? DateOnly.FromDayNumber(DailyNumber).ToString("dd.MM.yyyy") : "";
 	public ulong Seed => 0xEC0CA4DUL + (ulong)DailyNumber * 1000003UL;
 }

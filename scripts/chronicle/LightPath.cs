@@ -12,9 +12,9 @@ internal sealed class LightPath
 	public bool Connected => Steps.Count > 1 && Gaps == 0 && Growing == 0;
 	public HexTileData Landing => Steps[^1];
 
-	public static LightPath ToBridge(BoardData board) => Find(board, board.Landing);
+	public static LightPath ToBridge(BoardData board, int growth = 0) => Find(board, board.Landing, growth);
 
-	public static LightPath Find(BoardData board, HexTileData landing)
+	public static LightPath Find(BoardData board, HexTileData landing, int growth = 0)
 	{
 		var oak = board.GetTile(default);
 		if (oak?.Plant?.Definition.Type != PlantType.Oak || landing == null ||
@@ -39,7 +39,7 @@ internal sealed class LightPath
 				{
 					route.Steps.Add(step);
 					if (step.Plant == null) route.Gaps++;
-					else if (!step.Plant.IsMature) route.Growing++;
+					else if (step.Plant.RemainingGrowthRounds > growth) route.Growing++;
 				}
 				route.Steps.Add(oak);
 				route.Steps.Reverse();
@@ -47,7 +47,7 @@ internal sealed class LightPath
 			}
 			foreach (var next in board.GetNeighbors(field.Coord))
 			{
-				long add = next.Plant == null ? (long)n*n : next.Plant.IsMature ? 0 : n;
+				long add = next.Plant == null ? (long)n*n : next.Plant.RemainingGrowthRounds <= growth ? 0 : n;
 				if (next.IsBlocked) add *= n;
 				long total = priority.Cost+add+1;
 				if (cost.TryGetValue(next,out var best) && best <= total) continue;

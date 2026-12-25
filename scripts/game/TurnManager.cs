@@ -91,9 +91,19 @@ public partial class TurnManager : Node
 			Config.StartingWater = habitat.StartingWater;
 			Config.WinWaterLimit = habitat.TargetWater;
 		}
+		if (Plan.IsMill)
+		{
+			Config.StartingWater = MillYear.Start(Plan.Rapids);
+			Config.WinWaterLimit = MillYear.Capacity;
+			Config.EventsUnlocked = false;
+			Config.ForceRainAsFirstEvent = false;
+			Config.SpreadCheckInterval = 0;
+		}
 		if (Plan.IsDaily)
 			_rng.Seed = Plan.Seed;
 		State = new GameState(Config);
+		if (Plan.IsMill)
+			State.Mill = new MillYear(State, Plan.Rapids, save?.Gate ?? Sluice.Store);
 		if (save != null)
 		{
 			Restore(save);
@@ -179,13 +189,23 @@ public partial class TurnManager : Node
 
 		_boardManager.RecalculateLightLevels();
 		CheckHabitat();
-		State.CheckWinLose(Config, Plan.Habitat == null || HabitatFound);
+		State.CheckWinLose(Config, !Plan.IsMill && (Plan.Habitat == null || HabitatFound));
 		State.PlantsDiedTotal += eventResult.PlantDeaths.Count;
 		RoundStatisticsEntry statisticsEntry = RecordRoundStatistics(
 			resolvedRound,
 			eventResult.PlantDeaths.Count,
 			new DayBalance(waterResult.StartingWater, waterResult.PlantWaterProduction,
 				waterResult.PlantWaterConsumption, waterResult.EventWaterModifier, weather));
+
+		if (State.Mill is { } year)
+		{
+			statisticsEntry.Mill = year.Settle(_boardManager.BoardData);
+			if (!State.HasLost && !State.IsContinuingAfterVictory && year.Today == MillYear.Days)
+			{
+				State.HasWon = year.Score.Power >= year.Target;
+				State.HasLost = !State.HasWon;
+			}
+		}
 
 		if (State.IsGameOver)
 		{
@@ -356,7 +376,7 @@ public partial class TurnManager : Node
 
 	public bool AddEvent(GameEventType eventType)
 	{
-		if (State == null || State.IsGameOver || State.ActiveEvents.Count > 0)
+		if (Plan.IsMill || State == null || State.IsGameOver || State.ActiveEvents.Count > 0)
 			return false;
 
 		EventDefinition eventDefinition = EventDatabase.Get(eventType);
@@ -386,6 +406,9 @@ public partial class TurnManager : Node
 			HasWon = State.HasWon,
 			Chapter = Plan.Chapter,
 			DailyNumber = Plan.DailyNumber,
+			MillPower = State.Mill?.Score.Power ?? 0,
+			Seals = State.Mill?.Score.Seals ?? 0,
+			Rapids = Plan.Rapids,
 			DewUsed = DewUsed,
 			FinalRound = State.CurrentRound,
 			FinalWater = State.Water,
@@ -711,6 +734,11 @@ public partial class TurnManager : Node
 
 	private void PrintGameOver()
 	{
+		if (State.Mill is { } year)
+		{
+			GD.Print($"Mühlenjahr: {year.Score.Power}/{year.Target} Kraft, {State.Water} Wasser.");
+			return;
+		}
 		if (State.HasWon)
 		{
 			GD.Print($"You won. Water reached {Config.WinWaterLimit}.");
