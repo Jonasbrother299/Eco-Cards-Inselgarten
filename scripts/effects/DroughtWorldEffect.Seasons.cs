@@ -9,12 +9,21 @@ public partial class DroughtWorldEffect
 	private Decal _snow;
 	private Vector4 _blend;
 
-	private bool ChangeSeason(MillYear year)
+	private bool ChangeSeason(MillYear year) => year != null && SetSeason(year.Current);
+
+	// Reading the calendar never touches the day, plant ages, gate or score.
+	internal void PreviewSeason(Season season)
 	{
-		if (year == null || _season == year.Current) return false;
+		if (_season.HasValue && SetSeason(season))
+			ApplyLook(WorldLook.Normal, immediate: true);
+	}
+
+	private bool SetSeason(Season season)
+	{
+		if (_season == season) return false;
 		if (_drift == null) PrepareDrift();
 		bool first = !_season.HasValue;
-		_season = year.Current;
+		_season = season;
 		switch (_season)
 		{
 			case Season.Spring:
@@ -35,7 +44,7 @@ public partial class DroughtWorldEffect
 		// Skipping the night should also skip the colour transition.
 		_changeSeason?.Kill();
 		Vector4 target = new();
-		target[(int)year.Current] = 1;
+		target[(int)season] = 1;
 		if (first || !_isDayNightCycleActive) BlendSeason(target);
 		else
 		{

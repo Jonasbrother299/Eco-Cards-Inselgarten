@@ -78,8 +78,9 @@ public partial class PostcardCamera : CanvasLayer
 		string title = turn.State.Mill is { } year ? MillYear.Stream(year.IsRapids) : _portrait ? turn.Plan.Habitat.Animal : turn.Plan.Habitat?.Title ?? "Die alte Eiche";
 		Text(_stamp, title, 110, 9, 267, 48, 32, Gold, true);
 		int day = scene.GetNode<GameManager>("GameManager").DisplayDay;
-		string caption = turn.State.Mill is { } mill ? MillYear.Name(mill.Current) : "Eco Cards";
-		Text(_stamp, $"{caption}   ·   Tag {day}", 111, 58, 268, 38, 22, Paper);
+		string caption = turn.State.Mill is { } mill ? MillYear.Name(_mill?.Shown ?? mill.Current) : "Eco Cards";
+		string when = _mill != null && _mill.Shown != turn.State.Mill.Current ? "Kalender" : $"Tag {day}";
+		Text(_stamp, $"{caption}   ·   {when}", 111, 58, 268, 38, 22, Paper);
 		var strip = Add(_toolbar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },
 			0, 39, 1070, 64);
 		Action(strip, "Take", "Aufnehmen   ·   Enter", 0, 0, 304, 64, 23, Capture, true);

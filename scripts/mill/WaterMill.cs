@@ -46,12 +46,15 @@ internal partial class WaterMill : Node3D
 
 	public void SetYear(MillYear year)
 	{
-		float frost = year.Current == Season.Winter ? 1f : 0f;
-		_smoke.SetShaderParameter("cold",frost);
+		DisplaySeals(year);
+		if (!_close) ShowSeason(year.Current);
 		_paint.SetShaderParameter("warmth",Clamp(.18f+.82f*year.Score.Power/year.Target,0f,1f));
 		_target = year.Gate switch { Sluice.Mill => .94f, Sluice.Irrigate => .39f, _ => 0 };
 		SetProcess(!IsZeroApprox(_target) || !IsZeroApprox(_speed));
 	}
+
+	internal void ShowSeason(Season season) =>
+		_smoke.SetShaderParameter("cold",season == Season.Winter ? 1f : 0f);
 
 	private OmniLight3D _lamp;
 	public void Evening(float amount)

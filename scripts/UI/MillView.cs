@@ -19,10 +19,12 @@ internal partial class MillView : CanvasLayer
 	private CameraAttributesPractical _lens;
 	private PortraitPixels _pixels;
 	private PortraitSightlines _sight;
+	private DroughtWorldEffect _world;
 	private DroughtWorldEffect.TwilightView _evening;
 	private float _light, _angle, _pitch, _radius;
 	private bool _drag;
 	private Season _selected;
+	internal Season Shown => _selected;
 	private Action _closed;
 	private MillYear Year => _turn.State.Mill;
 
@@ -72,7 +74,8 @@ internal partial class MillView : CanvasLayer
 		_mill.ProcessMode = ProcessModeEnum.Always;
 		_hud.Visible = false;
 		_selected = Year.Current;
-		_evening = _game.GetNodeOrNull<DroughtWorldEffect>("../WorldEnvironment")?.PreviewTwilight();
+		_world = _game.GetNodeOrNull<DroughtWorldEffect>("../WorldEnvironment");
+		_evening = _world?.PreviewTwilight();
 		_dusk.Visible = _evening != null;
 		_dusk.Text = "Abendlicht   ·   F";
 		_back.Text = closed == null ? "Zur Insel   ·   M" : "Ergebnis   ·   M";
@@ -123,7 +126,7 @@ internal partial class MillView : CanvasLayer
 			bool focus = season==_selected;
 			Color tone = focus ? Ink : MillSymbol.Tone(season);
 			var choice = Action(_page,season.ToString(),"",23+106*i,130,97,77,18,
-				() => { _selected = season; DrawCalendar(); },focus);
+				() => Browse(season),focus);
 			choice.TooltipText = MillYear.Name(season) + (year.SealDay(season)>0 ? "   ·   Siegel erhalten" : "");
 			MillSymbol.Put(choice,(MillSymbol.Mark)i,tone,29,5,39);
 			Text(choice,MillYear.Name(season),1,44,95,27,17,tone,true,center:true);
@@ -160,7 +163,7 @@ internal partial class MillView : CanvasLayer
 		int total = state.Water+balance.NetChange;
 		int end = Clamp(total,0,MillYear.Capacity);
 		string forecast = end == 0 ? "Speicher wird leer!" : $"Abends {end}";
-		Text(_page,$"Wasser {state.Water}   ·   {forecast}",25,495,415,44,24,end == 0 ? Danger : Paper,true);
+		Text(_page,$"Heute {state.Water} Wasser  ·  {forecast}",25,495,415,44,21,end == 0 ? Danger : Paper,true);
 		for (int i=0;i<3;i++)
 		{
 			var gate = (Sluice)i;
@@ -177,6 +180,18 @@ internal partial class MillView : CanvasLayer
 		}
 		Text(_page,_game.SaveFailed ? "Speichern fehlgeschlagen" : "Die Wahl gilt bis zur nächsten Umstellung.",
 			21,794,421,36,18,_game.SaveFailed ? Danger : Fog,center:true);
+	}
+
+	private void Browse(Season season)
+	{
+		if (_selected == season) return;
+		_selected = season;
+		if (_light > 0) _evening?.Apply(0);
+		_world?.PreviewSeason(season);
+		_mill.ShowSeason(season);
+		_evening = _world?.PreviewTwilight();
+		if (_light > 0) _evening?.Apply(_light);
+		DrawCalendar();
 	}
 
 	private void Select(Sluice gate)
@@ -206,6 +221,11 @@ internal partial class MillView : CanvasLayer
 	{
 		if (!Visible || !_bar.Visible) return;
 		if (_light > 0) Twilight();
+		if (_selected != Year.Current)
+		{
+			_world?.PreviewSeason(Year.Current);
+			_mill.ShowSeason(Year.Current);
+		}
 		_evening = null;
 		_drag = false;
 		SetProcessInput(false);
@@ -281,8 +301,7 @@ internal partial class MillView : CanvasLayer
 				case Key.Key1 or Key.Key2 or Key.Key3 when !_turn.State.IsGameOver:
 					Select((Sluice)((int)key.Keycode-(int)Key.Key1)); break;
 				case Key.Left or Key.Right:
-					_selected = (Season)(((int)_selected + (key.Keycode==Key.Left ? 3 : 1))%4);
-					DrawCalendar();
+					Browse((Season)(((int)_selected + (key.Keycode==Key.Left ? 3 : 1))%4));
 					break;
 				default:
 					if (!FrameKey(key.Keycode)) return;
