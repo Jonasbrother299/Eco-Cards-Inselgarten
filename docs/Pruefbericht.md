@@ -72,3 +72,24 @@ Je ein Durchlauf in der mittleren Grafikstufe. Die beiden Zeilen zur Abendrunde 
 | 60 Laternen | 358,83 ms | 388,31 ms | 421 |
 
 Auf der klassischen Insel ergab die Sparstufe 264,98 ms, die höchste Stufe 667,92 ms. Im Plan und an der Werkbank pausiert die 3D-Ausgabe. Die Szene bleibt im Speicher. Im Plan erfasst der Editor jede Aktion im Verlauf und in der Gartendatei. Erst wenn wieder eine 3D-Ansicht gebraucht wird, gleicht er den sichtbaren Garten mit dem Entwurf ab.
+
+## Paketprüfung
+
+Die Desktop-Fassungen stammen aus einem frischen Klon des lokalen Forks bei `4604ac1`. Das .NET SDK 8.0.428 kompilierte das Projekt ohne Warnungen oder Fehler. Godot 4.6.3 .NET importierte die Quelldateien ohne bestehendes `.godot`-Verzeichnis. Beide Release-Exporte ließen sich mitsamt .NET-Laufzeit, Kurzanleitung und Lizenzhinweisen entpacken.
+
+- **Regeln und Spielablauf** umfassen 1.220 Prüfungen zu Regeln und Ressourcen, 162 zur Waldpartie, 146 zum Mühlenjahr im Exportlauf, 137 zum Garten und 155 zur Werkstatt. Im Mühlenjahr hängt die genaue Zahl der Bedieneingaben von den gezogenen Karten ab. Fehlt eine Pflanze, tauscht der Test über das normale Angebot.
+- **Grafik und Bedienung** umfassen 31 Prüfungen mit echten Bilddateien, 22 beim schnellen Beenden und 92 beim Wechsel zwischen Hauptmenü, Garten, Werkstatt und Mühlenjahr. Nach der Rückkehr ins Hauptmenü blieb in allen acht Fällen keine alte Kamera aktiv. Das Menü hatte bei der Einzelmessung jedes Mal 375 Knoten und die Anzahl verwaister Knoten blieb bei null.
+- **Fenstergrößen** umfassen insgesamt 896 Prüfungen sichtbarer Bedienelemente auf 23 Seiten in vier Formaten. Geprüft wurden 960 × 540, 1.024 × 768, 1.680 × 720 und 1.280 × 800. Nach jeder Größenänderung setzte der Test auf vier Randfeldern im Gartenplan eine Pflanze, prüfte die genaue Stelle in der gespeicherten Datei und nahm die Änderung zurück.
+
+Die Mühlenkamera verwendet auf llvmpipe dieselbe Korrektur ungültiger Farbwerte wie die Nahansichten. Bei einer frühen Testreihe über mehrere Szenenwechsel meldete Godot erst beim Beenden noch belegte Grafikressourcen. Der Kameraeffekt gibt seine Referenzen jetzt beim Verlassen der Szene frei. Das Spiel entfernt beim Schließen auch im Hauptmenü die zwischengespeicherte Szene vor dem Ende des Renderers. Die erneuten Tests schlossen ohne diese Meldungen.
+
+### Spielstände in den entpackten Fassungen
+
+Für jeden Lauf erhielt das Spiel ein eigenes Profil mit einer Kopie einer älteren Partie. In beiden Fällen stimmte die Datei `waldpartie.json` nach dem Spielen der neuen Modi und vor dem Fortsetzen der Waldpartie Byte für Byte mit der ursprünglichen Kopie überein.
+
+- **Linux x86-64** lud das Mühlenjahr am ersten Tag mit der Einstellung „Mahlen“. Die Vorschau berechnete für Tag 4 beim Stauen 30 Wasser und 3 Überlauf, beim Gießen 17 Wasser ohne Überlauf. Nach dem Verwerfen stand das Wehr weiter auf „Mahlen“. In der Mühlenansicht entstand eine PNG. Der eigene Garten mit 48 belegten Feldern blieb beim Besuch der Winterpostkarte „Lichterufer“ unverändert. Danach ließ sich Moosgrund aus 1.1 an Tag 3 mit 16 Wasser fortsetzen und der Fuchs am Steg besuchen.
+- **Windows x86-64 unter Wine 10** schloss die ersten beiden Aufgaben der Werkstatt in einem und sieben Zügen ab. Nach Übernahme der freigespielten Rosenlaube zeigte der Gartenplan 47 belegte Felder und neun verbundene Wege. Vom Steg ging es zu Fuß zurück in die Werkstatt und zur achten Aufgabe. Danach ließ sich Mondhain aus 1.0 an Tag 1 mit 22 Wasser fortsetzen. Die neue Wasservorschau war auch dort verfügbar.
+
+Beide Prozesse beendeten sich über das Pausenmenü mit Status 0. Godot meldete in beiden Läufen die Umwandlung von RGB8 in RGBA8 für den verwendeten Vulkan-Treiber. Es gab keine Skriptfehler oder Meldungen über verbliebene Renderressourcen. Beide Läufe verwendeten Xvfb, llvmpipe mit LLVM 19.1.7 und den Dummy-Audiotreiber. Die Tests sagen nichts über die Bildrate auf einer Grafikkarte, den Klang über Lautsprecher oder die Ausführung unter nativem Windows aus.
+
+Die automatischen Prüfungen lassen sich mit `python3 tests/check.py --photos --layouts --cycles` in einer grafischen Sitzung wiederholen. Die [Entwicklungsanleitung](Entwicklung.md) beschreibt Einrichtung und Export. Für die Weitergabe gelten die [Hinweise zu Quellen und Nutzungsrechten](Quellen.md).
