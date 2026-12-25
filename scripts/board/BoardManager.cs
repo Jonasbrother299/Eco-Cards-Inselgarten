@@ -2076,9 +2076,9 @@ public partial class BoardManager : Node3D, ISerializationListener
 			: source.InstanceCount;
 		if (sourceCount <= 0)
 			return;
-		// Detailed imported blades stay on the playable island. Even close to
-		// the shore, the far bank is only seen across the width of the river.
-		Mesh grassPieceMesh = MeadowMesh.Get(simple: _graphicsDetail != GraphicsDetail.Full);
+		// Keep the full set of wind and pigment parameters on both banks.
+		// At a distance the visitor sees the same silhouettes from fewer tips.
+		Mesh grassPieceMesh = MeadowMesh.Get(simple: _graphicsDetail != GraphicsDetail.Full, outerBank: true);
 
 		Vector3 sectorPosition = decorativeTile.Position - _boardWorldCenter;
 		float angle = Mathf.PosMod(
@@ -2115,6 +2115,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 		};
 		if (_stylizedBridge?.InClearing(decorativeTile.Position, .82f) == true)
 			density = Mathf.Min(1, density * 2.2f);
+		else if (_graphicsDetail != GraphicsDetail.Full)
+			density *= 1f - .5f * Mathf.SmoothStep(.25f, 1, depth);
 		int selectedCount = Mathf.Clamp(
 			Mathf.RoundToInt(sourceCount * OuterGrassDensity * density), 1, sourceCount);
 		int sourceOffset = (int)(visualHash % (uint)sourceCount);

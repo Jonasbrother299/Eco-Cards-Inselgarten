@@ -153,7 +153,7 @@ public partial class ForestVisitor : Node3D
 	{
 		var detail = SettingsMenu.LoadGraphicsDetail();
 		RenderingServer.CameraAttributesSetDofBlurQuality(
-			detail == GraphicsDetail.Full ? RenderingServer.DofBlurQuality.Medium : RenderingServer.DofBlurQuality.Low,
+			detail == GraphicsDetail.Full ? RenderingServer.DofBlurQuality.Medium : RenderingServer.DofBlurQuality.VeryLow,
 			false);
 		_lens = new CameraAttributesPractical
 		{
