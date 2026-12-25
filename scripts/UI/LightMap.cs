@@ -13,6 +13,7 @@ public partial class LightMap : Control
 	private Texture2D _art;
 	public HexTileData Current => _selected;
 	internal LightPath Path { get; set; }
+	internal IReadOnlyList<TrialPlant> Draft { get; set; }
 	public Func<HexTileData, bool> Legal { get; set; }
 	public event Action<HexTileData> Activated;
 	private float _radius;
@@ -40,7 +41,7 @@ public partial class LightMap : Control
 		Select(board.GetTile(default));
 	}
 
-	private void Select(HexTileData tile)
+	internal void Select(HexTileData tile)
 	{
 		if (tile == null || tile == _selected)
 			return;
@@ -103,6 +104,14 @@ public partial class LightMap : Control
 		Select(tile);
 	}
 
+	private CardData Trial(HexTileData cell)
+	{
+		if (Draft != null)
+			foreach (var plan in Draft)
+				if (plan.Field == cell) return plan.Card;
+		return null;
+	}
+
 	public override void _Draw()
 	{
 		if (_art == null)
@@ -118,18 +127,19 @@ public partial class LightMap : Control
 			if (cell.IsBlocked)
 				tint = new("dd9981");
 			bool selected = _selected == cell;
+			bool trial = Trial(cell) != null;
 			bool legal = Legal?.Invoke(cell) == true;
 			if (Legal != null && !cell.IsOccupied && !legal)
 				tint = tint.Lerp(Spruce, .67f);
 			bool path = Path?.Steps.Contains(cell) == true;
-			if (selected || legal || path)
-				_shapes.Hex(point,_radius*.97f,selected ? Gold : legal ? Paper : Ink);
+			if (selected || legal || path || trial)
+				_shapes.Hex(point,_radius*.97f,selected ? Gold : trial ? Mint : legal ? Paper : Ink);
 			if (path && !selected)
 				_shapes.Hex(point,_radius*(legal?.868f:.902f),cell.Plant?.IsMature == true ? Mint : new Color("dc8c30"));
-			Color background = selected ? Ink : tint;
+			Color background = trial ? Paper : selected ? Ink : tint;
 			_shapes.Hex(point,_radius*(selected?.82f:path?.788f:legal?.85f:.91f),background);
 			Color mark = selected ? Paper : Ink;
-			if (cell.Plant != null)
+			if (cell.Plant != null || trial)
 				continue;
 			if (cell.IsBlocked)
 			{
@@ -151,6 +161,12 @@ public partial class LightMap : Control
 		// All plant images are regions on a single atlas.
 		foreach (var (cell, point) in _centers)
 		{
+			if (Trial(cell) is { } preview)
+			{
+				Vector2 extent = Vector2.One * (_radius*.69f);
+				DrawTextureRectRegion(_art,new Rect2(point-extent,2*extent),IconRegion(preview.PlantType));
+				continue;
+			}
 			if (cell.Plant is not { } plant) continue;
 			float radius = _radius * (plant.IsMature ? .66f : .54f);
 			var center = plant.IsMature ? point : point + Vector2.Up * 3;

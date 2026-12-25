@@ -231,6 +231,8 @@ public partial class ForestJournal : ColorRect
 			ApplyTrial();
 		else if (_page == Key.B && key.Keycode == Key.G)
 			CycleGate();
+		else if (_page == Key.B && (key.Keycode == Key.Backspace || ((key.CtrlPressed || key.MetaPressed) && key.Keycode == Key.Z)))
+			UndoTrial();
 		else if (_map != null && key.Keycode is Key.Key1 or Key.Key2 or Key.Key3)
 		{
 			int slot = (int)key.Keycode - (int)Key.Key1;

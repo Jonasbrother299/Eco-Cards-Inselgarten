@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+internal readonly record struct TrialPlant(CardData Card, HexTileData Field);
+
 internal readonly record struct Outlook(int Day, int Produced, int Spent, int Weather, int Reserve,
 	int Change, int Matured, int Power, bool Seal, bool Won);
 
@@ -10,19 +12,37 @@ internal static class WaterForecast
 {
 	public const int Days = 5;
 
-	public static List<Outlook> For(TurnManager turn, BoardData board, HexTileData field = null,
-		CardData card = null, Sluice? previewGate = null)
+	// All cards in the hand are young, so they cannot cast new shadows
+	// until the next growth phase. Validate the entire hand before planting.
+	public static bool CanApply(TurnManager turn, BoardData board, IReadOnlyList<TrialPlant> plants)
+	{
+		var state = turn.State;
+		if (state.IsGameOver || plants.Count + state.CardsPlayedThisTurn > turn.Config.CardsPerTurnLimit)
+			return false;
+		for (int i=0;i<plants.Count;i++)
+		{
+			var (card,field) = plants[i];
+			if (field == null || card == null || board.GetTile(field.Coord) != field ||
+				!state.HandCards.Contains(card) || !field.CanPlacePlant(card.PlantDefinition))
+				return false;
+			for (int j=0;j<i;j++)
+				if (plants[j].Card == card || plants[j].Field == field) return false;
+		}
+		return true;
+	}
+
+	public static List<Outlook> For(TurnManager turn, BoardData board,
+		IReadOnlyList<TrialPlant> plants = null, Sluice? previewGate = null)
 	{
 		var state = turn.State;
 		if (state.IsGameOver) return new();
 		var plan = turn.Plan;
 		var copy = board.Projection();
-		if (card != null)
+		if (plants != null)
 		{
-			if (field == null || board.GetTile(field.Coord) != field || !state.HandCards.Contains(card) ||
-				!field.CanPlacePlant(card.PlantDefinition))
-				throw new ArgumentException("Karte oder Vorschaufeld ungültig");
-			copy.GetTile(field.Coord).PlacePlant(new PlantInstance(card.PlantDefinition,false));
+			if (!CanApply(turn,board,plants)) throw new ArgumentException("Pflanzplan ungültig",nameof(plants));
+			foreach (var (card,field) in plants)
+				copy.GetTile(field.Coord).PlacePlant(new PlantInstance(card.PlantDefinition,false));
 		}
 
 		var year = state.Mill;

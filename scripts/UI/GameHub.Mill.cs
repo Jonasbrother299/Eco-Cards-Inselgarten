@@ -71,7 +71,9 @@ public partial class GameHub
 			$"{name}   ·   bis Tag {MillYear.LastDay(year.Current)}";
 		bool ready = stamp == 0 && MillYear.MeetsGoal(_boardManager.BoardData,year.Current,
 			year.Gate == Sluice.Irrigate ? 2 : 1);
-		_goal.Text = stamp > 0 ? day == MillYear.Days ? "Halte Wasser bis zum Abend im Speicher." :
+		_goal.Text = stamp > 0 ? year.Current == Season.Winter ?
+			(score.Power >= year.Target ? "Ziel erreicht. Halte den Vorrat bis Tag 20 über null." :
+				$"Bis Tag 20 fehlen noch {year.Target-score.Power} Kraft. Mahle bei Überschuss.") :
 			$"Als Nächstes\n{MillYear.Task((Season)(((int)year.Current+1)%4))}" :
 			ready ? "Am Abend erhältst du 1 Kraft extra." :
 			year.Current == Season.Winter ? "Reifer Pfad zur Brücke\nL zeigt dir die Lücken." :

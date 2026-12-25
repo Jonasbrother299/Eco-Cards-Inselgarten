@@ -269,6 +269,33 @@ public partial class GameManager
 		_gameHub.Notice($"{card.PlantDefinition.DisplayName} gepflanzt   ·   Strg+Z zurück", ForestUI.Mint);
 	}
 
+	internal void ApplyPlan(TrialPlant[] plants, Sluice? gate)
+	{
+		if (GetTree().Paused || TutorialVisible || IsGameplayInputLocked || _gameHub.IsPresenting ||
+			!WaterForecast.CanApply(_turnManager,_boardManager.BoardData,plants))
+			return;
+		CancelTools();
+		if (gate is { } choice) _turnManager.SetGate(choice);
+		foreach (var (card,field) in plants)
+			if (!_turnManager.TryPlayCardOnTile(card,field,out var reason))
+			{
+				GD.PrintErr($"Pflanzplan konnte nicht übernommen werden: {reason}");
+				RefreshGameInterfaces();
+				SaveRun();
+				_gameHub.Notice("Prüfe deinen Wald. Der Plan war nicht mehr vollständig möglich.",ForestUI.Danger);
+				return;
+			}
+		RefreshGameInterfaces();
+		SaveRun();
+		string summary = plants.Length switch
+		{
+			0 => "Wehr umgestellt",
+			1 => $"{plants[0].Card.CardName} gepflanzt   ·   Strg+Z zurück",
+			_ => $"{plants.Length} Karten gepflanzt   ·   Strg+Z einzeln zurück"
+		};
+		_gameHub.Notice(summary,ForestUI.Mint);
+	}
+
 	public void ExchangeCard(int slot, PlantType plant)
 	{
 		if (GetTree().Paused || IsGameplayInputLocked || !_turnManager.Trade(slot, plant))

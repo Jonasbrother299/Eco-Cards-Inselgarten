@@ -105,14 +105,19 @@ public partial class WoodlandTests
 				turn.Config.EventsUnlocked = false;
 				turn.AddEvent(GameEventType.Rain);
 			}
-			run.Play(PlantType.Mushroom,1,-1);
-			run.Play(PlantType.Flower,2,-2);
+			var board = run.Board.BoardData;
+			TrialPlant At(PlantType type,int q,int r) =>
+				new(run.State.HandCards.Single(c => c.PlantType == type),board.GetTile(new(q,r)));
+			var plants = new[] { At(PlantType.Mushroom,1,-1), At(PlantType.Flower,2,-2), At(PlantType.Moss,1,0) };
 			var save = JsonSerializer.Serialize(turn.Capture());
-			var forecast = WaterForecast.For(turn,run.Board.BoardData,run.Board.BoardData.GetTile(new(1,0)),
-				run.State.HandCards.Single(),plan.IsMill ? gate : null);
+			Check(!WaterForecast.CanApply(turn,board,new[] {plants[0], At(PlantType.Mushroom,1,0)}) &&
+				!WaterForecast.CanApply(turn,board,new[] {plants[0], At(PlantType.Moss,1,-1)}),
+				"Jede Handkarte und jedes Feld kann nur einmal verplant werden");
+			var forecast = WaterForecast.For(turn,board,plants,plan.IsMill ? gate : null);
 			Check(save == JsonSerializer.Serialize(turn.Capture()), "Vorschau verändert weder Hand, Felder noch Zufallsfolge");
 			turn.SetGate(gate);
-			Check(run.Play(PlantType.Moss,1,0), "Die Probekarte ist verfügbar");
+			Check(run.Play(PlantType.Mushroom,1,-1) && run.Play(PlantType.Flower,2,-2) &&
+				run.Play(PlantType.Moss,1,0), "Alle Probekarten sind verfügbar");
 			foreach (var step in forecast)
 			{
 				turn.EndTurn();
