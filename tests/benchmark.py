@@ -1,4 +1,4 @@
-"""Measure the classic board, Moosgrund or the fox portrait on Linux. Use a built and imported Godot .NET project."""
+"""Measure islands, portraits, Mühlenjahr and gardens on Linux. Use a built and imported Godot .NET project."""
 import argparse
 import json
 import os
@@ -14,8 +14,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT, help="Checkout to run, e.g. the original revision")
     parser.add_argument("--detail", choices=["default", "economy", "balanced", "full"], default="default")
-    parser.add_argument("--scene", choices=["classic", "fox", "portrait"], default="classic",
-                        help="Measure the classic island or a reproducible Moosgrund save")
+    scenes = ("classic", "fox", "portrait", "mill", "calendar",
+              "garden", "lanterns", "arches", "walk", "workshop")
+    parser.add_argument("--scene", choices=scenes, default="classic",
+                        help="Use a fixed saved position or a dense garden of 60 pieces")
     parser.add_argument("--frame", type=Path, help="Optional PNG to inspect the camera after measurement")
     args = parser.parse_args()
     if args.frame and args.frame.exists():
@@ -27,6 +29,7 @@ def main():
             cwd=args.source, timeout=600, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             env=dict(os.environ, XDG_DATA_HOME=home, ECO_TEST_HOME=home, ECO_DETAIL=args.detail,
                      ECO_SCENE=args.scene, ECO_FIXTURE=str(ROOT / "tests" / "moosgrund.json"),
+                     ECO_MILL=str(ROOT / "tests" / "muehlenjahr.json"),
                      ECO_FRAME=str(args.frame.resolve()) if args.frame else ""),
         )
     lines = result.stdout.splitlines()

@@ -29,7 +29,12 @@ func run():
 			node.FocusOffset = Vector3(0, -0.2, 0)
 	)
 	var scene := OS.get_environment("ECO_SCENE")
-	if scene == "fox" or scene == "portrait":
+	if scene in ["mill", "calendar", "garden", "lanterns", "arches", "walk", "workshop"]:
+		if not await river_scene(scene):
+			push_error("Diese Version kann die Vergleichsszene nicht laden: " + scene)
+			quit(1)
+			return
+	elif scene == "fox" or scene == "portrait":
 		if DirAccess.copy_absolute(OS.get_environment("ECO_FIXTURE"),
 				ProjectSettings.globalize_path("user://waldpartie.json")) != OK:
 			quit(1)
@@ -94,6 +99,10 @@ func run():
 		await process_frame
 	if scene == "portrait":
 		toggle_visit()
+	if scene == "calendar":
+		send_key(KEY_M)
+	if scene == "workshop":
+		send_key(KEY_ESCAPE)
 	for audio_player in root.find_children("*", "AudioStreamPlayer", true, false):
 		audio_player.stop()
 	await create_timer(.5).timeout
@@ -108,3 +117,58 @@ func toggle_visit():
 		event.keycode = KEY_V
 		event.pressed = down
 		root.push_input(event, true)
+
+func river_scene(scene):
+	var year = scene in ["mill", "calendar"]
+	if year:
+		if DirAccess.copy_absolute(OS.get_environment("ECO_MILL"),
+				ProjectSettings.globalize_path("user://muehlenjahr.json")) != OK:
+			return false
+	elif scene in ["lanterns","arches"]:
+		var file=FileAccess.open("user://inselgarten-1.txt", FileAccess.WRITE)
+		file.store_string("Garten1-C"+"6".repeat(60) if scene=="lanterns" else "Garten1-8"+"8".repeat(60))
+		file.close()
+	if change_scene_to_file("res://scenes/UI/MainMenu.tscn") != OK:
+		return false
+	await scene_changed
+	for i in 6: await process_frame
+	var tab = current_scene.get_node_or_null("%MillButton" if year else "%GardenButton")
+	if tab==null: return false
+	tab.pressed.emit()
+	var entry = current_scene.find_child("ResumeYear" if year else "Garden1",true,false)
+	if not entry or not entry.is_visible_in_tree() or entry.disabled: return false
+	entry.pressed.emit()
+	while not current_scene or current_scene.name != "Main":
+		await process_frame
+	for i in 15: await process_frame
+	if year and not current_scene.has_node("UI/CanvasLayer/GameHub/MillView"): return false
+	if not year and not current_scene.has_node("GardenStudio"): return false
+	if scene=="calendar":
+		send_key(KEY_M)
+		for i in 9: await process_frame
+		if not paused: return false
+	if scene in ["garden","walk","workshop"]:
+		send_key(KEY_ESCAPE)
+		await process_frame
+		var editor=current_scene.get_node("GardenStudio")
+		editor.find_child("Idea2",true,false).pressed.emit()
+		editor.find_child("Apply",true,false).pressed.emit()
+		for i in 15: await process_frame
+		if scene in ["walk","workshop"]:
+			send_key(KEY_TAB)
+			for i in 7: await process_frame
+			if root.get_camera_3d().name!="Gartenweg": return false
+		if scene=="workshop":
+			send_key(KEY_E)
+			await process_frame
+			send_key(KEY_8)
+			for i in 9: await process_frame
+			if not paused or not root.disable_3d or not editor.has_node("Werkstatt"): return false
+	return true
+
+func send_key(code):
+	for down in [true,false]:
+		var event=InputEventKey.new()
+		event.keycode=code
+		event.pressed=down
+		root.push_input(event,true)
