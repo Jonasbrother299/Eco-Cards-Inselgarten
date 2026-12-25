@@ -2,6 +2,11 @@ using Godot;
 
 public partial class LoadingScreen : Control
 {
+	// Only retain the immutable scene template. Instantiating a fresh
+	// board avoids recycling node state while keeping imported resources
+	// alive across restarts, album visits and changes of garden.
+	private static PackedScene _island;
+	private bool _warm;
 	private const string GameScenePath = "res://scenes/Main.tscn";
 	private const string MainMenuScenePath = "res://scenes/UI/MainMenu.tscn";
 	private const float MinimumDisplayTime = 0.65f;
@@ -86,6 +91,9 @@ public partial class LoadingScreen : Control
 
 		_resourceLoadStartedUsec = LoadProfiler.BeginPhase(
 			"Main.tscn einschließlich Abhängigkeiten laden");
+		_warm = GodotObject.IsInstanceValid(_island);
+		if (_warm) return;
+
 		ulong requestStartedUsec = LoadProfiler.BeginPhase(
 			"Asynchrone Ladeanfrage starten");
 		Error error = ResourceLoader.LoadThreadedRequest(
@@ -125,8 +133,9 @@ public partial class LoadingScreen : Control
 		_elapsedTime += (float)delta;
 		UpdateTip((float)delta);
 		_loadProgress.Clear();
-		ResourceLoader.ThreadLoadStatus loadStatus =
-			ResourceLoader.LoadThreadedGetStatus(
+		ResourceLoader.ThreadLoadStatus loadStatus = _warm
+			? ResourceLoader.ThreadLoadStatus.Loaded
+			: ResourceLoader.LoadThreadedGetStatus(
 				GameScenePath,
 				_loadProgress);
 
@@ -149,7 +158,7 @@ public partial class LoadingScreen : Control
 				}
 
 				CompleteDisplayedProgress();
-				if (_elapsedTime >= MinimumDisplayTime)
+				if (_elapsedTime >= (_warm ? 0.18f : MinimumDisplayTime))
 					OpenGameScene();
 				break;
 			case ResourceLoader.ThreadLoadStatus.Failed:
@@ -211,8 +220,9 @@ public partial class LoadingScreen : Control
 		_isChangingScene = true;
 		ulong phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Geladene PackedScene übernehmen");
-		PackedScene gameScene =
-			ResourceLoader.LoadThreadedGet(GameScenePath) as PackedScene;
+		if (!_warm)
+			_island = ResourceLoader.LoadThreadedGet(GameScenePath) as PackedScene;
+		PackedScene gameScene = _island;
 		LoadProfiler.EndPhase(
 			"Geladene PackedScene übernehmen",
 			phaseStartedUsec);
@@ -283,7 +293,7 @@ public partial class LoadingScreen : Control
 			this,
 			"modulate:a",
 			0.0f,
-			SceneFadeDuration);
+			_warm ? 0.34f : SceneFadeDuration);
 		await ToSignal(fadeTween, Tween.SignalName.Finished);
 		LoadProfiler.EndPhase(
 			"Ladebildschirm ausblenden",
