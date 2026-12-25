@@ -150,7 +150,8 @@ func run():
 		for i in shapes.get_child_count():
 			var shape = shapes.get_child(i)
 			var model = field.get_child(i)
-			check(shape.shape.get_faces().size() == 30 and shape.transform.is_equal_approx(model.transform),
+			check(shape.owner == null and shape.shape.get_faces().size() == 30 and
+					shape.transform.is_equal_approx(model.transform),
 					"Zehn Kollisionsdreiecke am Platz des Modells")
 			check(model.mesh == field.get_child(0).mesh and model.material_override == field.get_child(0).material_override,
 					"Geteiltes Pflanzenmodell und Material")

@@ -29,6 +29,8 @@ internal static class UnderstoryCluster
 			var shape = part.GetNode<CollisionShape3D>("StaticBody3D/CollisionShape3D");
 			var oldBody = shape.GetParent<Node3D>();
 			var placement = part.Transform * oldBody.Transform * shape.Transform;
+			// This collider leaves the authored scene for a runtime-only body.
+			shape.Owner = null;
 			oldBody.RemoveChild(shape);
 			oldBody.Free();
 			shape.Transform = placement;

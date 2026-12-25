@@ -68,7 +68,9 @@ public partial class PlacementGuide : Control
 			return null;
 		int index = _targets.FindIndex(t => t.Tile == from);
 		bool first = index < 0 || direction == Vector2.Zero;
-		if (first && index >= 0)
+		// A number key can begin a pick with the pointer still over a
+		// different legal tile. Keep a useful hover but prefer a star.
+		if (first && index >= 0 && (!HasPartners || _targets[index].Helpful))
 			return from;
 
 		Vector2 start = first ? GetViewportRect().GetCenter() : camera.UnprojectPosition(_targets[index].Position);
