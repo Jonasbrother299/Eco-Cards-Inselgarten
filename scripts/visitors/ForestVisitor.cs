@@ -14,6 +14,7 @@ public partial class ForestVisitor : Node3D
 	private VisitorJourney _journey;
 	private WildlifeView _view;
 	private Camera3D _portrait;
+	private PortraitPixels _pixels;
 	private PortraitSightlines _sightlines;
 	private CameraAttributesPractical _lens;
 	private Camera3D _boardCamera;
@@ -184,6 +185,7 @@ public partial class ForestVisitor : Node3D
 			DofBlurAmount = detail == GraphicsDetail.Full ? .067f : .053f
 		};
 		_portrait = new Camera3D { Name = "Nahansicht", Fov = 32, Near = .06f, Far = 68, Attributes = _lens };
+		_pixels = PortraitPixels.Attach(_portrait);
 		AddChild(_portrait);
 		_caption = new CanvasLayer { Layer = 68, Name = "Beobachtung", Visible = false };
 		AddChild(_caption);
@@ -343,6 +345,7 @@ public partial class ForestVisitor : Node3D
 	public override void _ExitTree()
 	{
 		_sightlines?.Restore();
+		_pixels?.Detach(_portrait);
 		if (_portrait != null)
 			GetViewport().SizeChanged -= Arrange;
 	}
