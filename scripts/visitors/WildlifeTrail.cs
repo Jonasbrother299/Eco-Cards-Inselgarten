@@ -18,6 +18,7 @@ internal sealed class WildlifeTrail
 	public float Landing => Span - .98f;
 	public Vector3 Flower => new(.90f,Floor(Span)+.94f,Span-.227f);
 	public Vector3 ForestFlower => new(.756f,Floor(Glade)+.69f,Glade);
+	public Vector3 Roost => new(-.76f, _forestY + 2.34f, Den + .128f);
 	public Vector3 Perch => new(-.906f,Floor(Span)+.926f,Span);
 
 	public WildlifeTrail(BoardManager board, StylizedBridgeController bridge, Chapter chapter)
@@ -90,6 +91,19 @@ internal sealed class WildlifeTrail
 				MaterialOverride = material
 			});
 			GreenRoof(board,bank);
+		}
+		else if (chapter == Chapter.Owl)
+		{
+			// A full-size birch from the board grows behind the take-off
+			// branch. Leave its planting collider and particle emitter off.
+			var tree = GD.Load<PackedScene>("res://scenes/board/plants/Birch.tscn").Instantiate<Node3D>();
+			foreach (var body in tree.FindChildren("*", "CollisionObject3D", true, false))
+				body.Free();
+			tree.GetNodeOrNull("FallingLeaves")?.Free();
+			tree.Name = "Nistbirke";
+			tree.Position = new(Roost.X - 1.59f, -.071f, -1.08f);
+			tree.Scale *= .52f;
+			bank.AddChild(tree);
 		}
 
 		// The same authored rocks, flowers and brush used by the board. Batch

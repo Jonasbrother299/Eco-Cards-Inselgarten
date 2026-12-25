@@ -53,31 +53,38 @@ internal sealed class OwlRig : WildlifeRig
 
 internal sealed class OwlJourney : VisitorJourney
 {
-	public override float Duration => 8.82f;
+	public override float Duration => 9.87f;
 	public OwlJourney(Node3D owner, WildlifeTrail trail) : base(trail,new OwlRig(owner)) { }
 
 	public override WildlifeView Sample(float t, float route, float attention, float cameraAngle)
 	{
-		float flight = 1-SmoothStep(6.91f,7.88f,route);
-		float move = Travel(route/7.8f,.17f);
-		float phase = route * 16.9f + 1.49f*Sin(route*2.35f);
-		float flap = (.82f-.695f*Window(route,1.9f,2.7f,4.52f,5.21f)) * flight;
-		float landing = Window(route,7.53f,7.97f,8.07f,8.64f);
+		// Compress above the fixed claws, unfold the primaries, then push
+		// off. The first downstroke carries the owl clear of its own branch.
+		float airborne = route - 1.05f;
+		float push = SmoothStep(.78f,1.51f,route);
+		float flight = push * (1-SmoothStep(6.91f,7.88f,airborne));
+		float move = Travel(airborne/7.8f,.14f);
+		float phase = airborne * 16.9f + 1.49f*Sin(airborne*2.35f) + .71f;
+		float flap = (.82f-.695f*Window(airborne,1.9f,2.7f,4.52f,5.21f)) * flight;
+		float landing = Window(airborne,7.53f,7.97f,8.07f,8.64f) +
+			.83f*Window(route,.31f,.78f,.87f,1.27f);
 		float bank = -.304f*Sin(move*Tau+.67f)*flight;
 		Vector3 perch = Trail.Perch;
-		Vector3 start = new(-1.31f,2.93f,Trail.Den-.14f);
+		Vector3 start = Trail.Roost;
 		Vector3 place = start.BezierInterpolate(new(3.12f,1.6f,Trail.Glade),
 			new(1.3f,2.23f,Trail.Landing-1.84f),perch,move);
-		place.Y += -.087f*Sin(phase-.56f)*flap + .26f*Sin(move*Pi*3)*flight;
+		place.Y += .63f*Window(route,.85f,1.56f,1.94f,3.54f) -
+			.087f*Sin(phase-.56f)*flap + .26f*Sin(move*Pi*3)*flight;
 		Actor.Position = place;
 		Actor.Rotation = new(0,.394f*Cos(move*Pi)*flight+.098f,0);
-		float yaw = .341f+.387f*Sin(move*Pi);
+		float yaw = .341f+.387f*Sin(move*Pi)-.23f*(1-SmoothStep(0,2.48f,route));
 		float look = Clamp(Wrap(yaw+cameraAngle,-Pi,Pi),-1.05f,1.05f);
 		var head = ((OwlRig)Rig).Animate(t,phase,flight,flap,bank,landing,attention,look);
 		var face = Actor.Transform * head;
 		var target = place + new Vector3(.025f,.623f-.107f*flight,.313f*flight);
-		var moment = route < 2.45f ? WildlifeMoment.Home
+		var moment = airborne < 2.45f ? WildlifeMoment.Home
 			: flight>.17f ? WildlifeMoment.Crossing : attention>.44f ? WildlifeMoment.Trust : WildlifeMoment.None;
-		return new(target,face,yaw,.156f+.179f*flight,3.88f+1.82f*flight,moment,move);
+		float frame = SmoothStep(.07f,1.23f,route)*(1-SmoothStep(6.68f,8.1f,airborne));
+		return new(target,face,yaw,.156f+.179f*flight,3.88f+1.82f*frame,moment,move);
 	}
 }

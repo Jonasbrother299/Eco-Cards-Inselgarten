@@ -19,20 +19,20 @@ internal static class ButterflySculpt
 			float t = r/22f;
 			float w = Sqrt(Max(0,1-Pow(2*t-1,2))) * (.025f+.022f*SmoothStep(.21f,.92f,t));
 			Color ink = Abs(Cos(a))<.43f || (r%2==0 && t<.58f) ? Ochre : Ink;
-			return new(new(w*Sin(a),w*Cos(a),t*.423f-.26f),ink,Body);
+			return new(new(w*Sin(a),w*Cos(a),t*.456f-.26f),ink,Body);
 		});
-		m.Oval(Body,new(0,.003f,.167f),new(.048f,.047f,.052f),Ink,14,9);
+		m.Oval(Body,new(0,.014f,.197f),new(.052f,.051f,.059f),Ink,14,9);
 		for (int side=0;side<2;side++)
 		{
 			int s = side*2-1;
 			Fore(m,side);
 			Hind(m,side);
-			m.Oval(Body,new(s*.032f,.015f,.186f),new(.023f,.028f,.027f),Black,11,8);
-			m.Oval(Body,new(s*.037f,.031f,.206f),Vector3.One*.0063f,new("fff7de",.58f),8,5);
-			Vector3 tip = new(s*.132f,.107f,.339f);
-			m.Line(Antenna+side,new[] {new Vector3(s*.014f,.043f,.18f),new Vector3(s*.052f,.113f,.269f),
-				new Vector3(s*.096f,.132f,.314f),tip},new[] {.006f,.0047f,.0037f,.008f},Ink,6);
-			m.Oval(Antenna+side,tip,new(.009f,.009f,.019f),Ink,9,7);
+			m.Oval(Body,new(s*.035f,.023f,.225f),new(.024f,.03f,.031f),Black,11,8);
+			m.Oval(Body,new(s*.041f,.043f,.246f),Vector3.One*.0084f,new("fff7de",.58f),8,5);
+			Vector3 tip = new(s*.114f,.123f,.467f);
+			m.Line(Antenna+side,new[] {new Vector3(s*.014f,.053f,.206f),new Vector3(s*.034f,.133f,.307f),
+				new Vector3(s*.076f,.153f,.406f),tip},new[] {.0065f,.0057f,.005f,.008f},Ink,6);
+			m.Oval(Antenna+side,tip,new(.011f,.011f,.023f),Ink,9,7);
 			for (int i=0;i<3;i++)
 				m.Line(Body,new Vector3[] {new(.019f*s,-.013f,.064f-i*.043f),
 					new(.068f*s,-.055f,.117f-.085f*i),new(.092f*s,-.099f,.148f-.139f*i)},
@@ -42,7 +42,7 @@ internal static class ButterflySculpt
 
 	private static void Fore(CoatMesh m,int side)
 	{
-		Vector2[] edge = {new(.033f,.173f),new(.169f,.334f),new(.407f,.47f),new(.641f,.544f),
+		Vector2[] edge = {new(.033f,.121f),new(.205f,.277f),new(.407f,.446f),new(.641f,.544f),
 			new(.738f,.519f),new(.711f,.376f),new(.633f,.213f),new(.526f,.083f),
 			new(.389f,-.024f),new(.236f,-.067f),new(.044f,-.058f)};
 		Wing(m,side,edge,false);

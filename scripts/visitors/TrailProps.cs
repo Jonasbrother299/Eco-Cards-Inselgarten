@@ -16,13 +16,23 @@ internal static class TrailProps
 		if (chapter == Chapter.Fox)
 			Woodland(mesh,new(0,trail.Floor(trail.Den),trail.Den));
 		else if (chapter == Chapter.Owl)
+		{
 			Birch(mesh,trail.Perch);
+			Roost(mesh,trail.Roost);
+		}
 		else
 		{
 			Cluster(mesh,trail.ForestFlower,false);
 			Cluster(mesh,trail.Flower,true);
 		}
 		string name = chapter switch { Chapter.Fox => "Farn", Chapter.Owl => "Birkenast", _ => "Uferblüten" };
+		if (chapter == Chapter.Owl)
+		{
+			var birch = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/roost.gdshader") };
+			birch.SetShaderParameter("brush",GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres"));
+			mesh.Finish(trail.Frame,name,birch);
+			return;
+		}
 		mesh.Finish(trail.Frame,name,new StandardMaterial3D
 		{
 			VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, AlbedoColor = new("cab9b2"),
@@ -75,6 +85,42 @@ internal static class TrailProps
 		}
 	}
 
+	private static void Roost(Carving m, Vector3 perch)
+	{
+		Vector3 P(float x,float y,float z) => perch + new Vector3(x,y,z);
+		m.Sweep(new[] {P(-1.61f,-.574f,-1.23f), P(-1.414f,-.55f,-1.04f),
+			P(-1.025f,-.346f,-.757f), P(-.815f,-.326f,-.534f), P(-.534f,-.167f,-.257f),
+			P(-.352f,-.143f,-.02f), P(-.153f,-.132f,.005f), P(.183f,-.123f,0),
+			P(.345f,-.142f,.018f), P(.644f,-.094f,.083f), P(.828f,.011f,.027f),
+			P(1.12f,.075f,.096f), P(1.28f,.217f,.083f)},
+			new[] {.192f,.17f,.169f,.141f,.144f,.137f,.13f,.117f,.114f,.092f,.062f,.035f,.017f},
+			new[] {Char,Bark,Bark,Bark,Char,Bark,Bark,Bark,Bark,Bark,Char,Bark}, 12);
+		m.Sweep(new[] {P(-.794f,-.335f,-.542f), P(-.854f,-.19f,-.391f),
+			P(-1.03f,.056f,-.22f), P(-1.08f,.167f,-.171f), P(-1.23f,.351f,-.149f)},
+			new[] {.075f,.061f,.047f,.035f,.01f}, new[] {Bark,Bark,Char,Bark},9);
+		for (int i=0; i<5; i++)
+		{
+			bool left = i < 2;
+			var stem = left ? P(-1.01f,.038f,-.226f) : P(.827f,.018f,.062f);
+			Vector3 end = stem + new Vector3((left?-1:1)*(.13f+.083f*i),
+				.4f*Cos(2.49f*i)+.1f, .29f*Sin(3.38f*i));
+			Spray(m,stem,end, i);
+		}
+	}
+
+	private static void Spray(Carving m, Vector3 stem, Vector3 end, int phase)
+	{
+		m.Stem(stem,end,.021f,.005f,Char);
+		for (int k=0;k<8;k++)
+		{
+			int s = k%2==0?1:-1;
+			Vector3 root = stem.Lerp(end,.19f+k*.113f);
+			var tip = root + new Vector3(s*(.161f+.051f*Cos(k+phase)),
+				.173f*Sin(k*.76f+phase)+.093f, .134f*Cos(2.6f*k+phase));
+			Leaf(m,root,tip,.084f-.024f*Sin(k+phase),phase+k);
+		}
+	}
+
 	private static void Birch(Carving m,Vector3 perch)
 	{
 		Vector3 P(float x,float y,float z) => perch + new Vector3(x,y,z);
@@ -106,13 +152,9 @@ internal static class TrailProps
 		{
 			var stem = j==0?P(-.859f,.09f,-.12f):P(.596f,-.085f,-.087f);
 			var tip = stem+new Vector3(j==0?-.218f:.244f,.317f,-.002f);
-			m.Stem(stem,tip,.022f,.005f,Char);
-			for (int k=0;k<6;k++)
-			{
-				float s = k%2==0?1:-1;
-				var root = stem.Lerp(tip,.21f+k*.146f);
-				Leaf(m,root,root+new Vector3(.21f*s,.136f,.043f*Sin(k*4)),.078f);
-			}
+			Spray(m,stem,tip,j);
+			var shoot = stem.Lerp(tip,.56f);
+			Spray(m,shoot,shoot + new Vector3(j==0?-.324f:.281f,-.156f,.029f),3-j);
 		}
 	}
 

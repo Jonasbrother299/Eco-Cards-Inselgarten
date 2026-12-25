@@ -24,7 +24,7 @@ internal sealed class ButterflyRig : WildlifeRig
 			Pose(Forewing+side,pivot,root,pivot);
 			Pose(Tip+side,pivot+root*(bend-pivot),tip,bend);
 			Pose(Hindwing+side,pivot,back,pivot);
-			var head = new Vector3(0,.028f,.18f);
+			var head = new Vector3(0,.046f,.206f);
 			var feeler = Basis.FromEuler(new(.093f*Sin(t*5+s),s*.088f*Sin(t*3+s*.45f),0));
 			Pose(Antenna+side,head,feeler,head);
 		}
