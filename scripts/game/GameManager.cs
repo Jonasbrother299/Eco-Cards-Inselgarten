@@ -17,6 +17,9 @@ public partial class GameManager : Node
 	private static RunPlan _nextPlan;
 	private static ForestSave _resume;
 	private bool _tutorialRun;
+	private int _visitDay;
+	private bool InAlbum => _visitDay > 0;
+	internal int DisplayDay => InAlbum ? _visitDay : _turnManager.State.CurrentRound;
 	private bool _saveFailed;
 	private bool _rotateSave;
 	private bool _loading;
@@ -66,6 +69,7 @@ public partial class GameManager : Node
 	internal void SetLoading(bool visible)
 	{
 		_loading = visible;
+		if (InAlbum && _visitor != null) _visitor.WaitForReveal(visible);
 		UpdatePlayTime();
 	}
 
@@ -73,7 +77,7 @@ public partial class GameManager : Node
 	// for each active interval once, on a pause, save or completed turn.
 	private void UpdatePlayTime()
 	{
-		if (!IsInsideTree() || _turnManager?.State is not { IsGameOver: false } state)
+		if (InAlbum || !IsInsideTree() || _turnManager?.State is not { IsGameOver: false } state)
 		{
 			_playingSince = null;
 			return;
@@ -86,7 +90,7 @@ public partial class GameManager : Node
 
 	internal void SaveRun()
 	{
-		if (_tutorialRun || _turnManager?.State == null || _turnManager.State.IsGameOver)
+		if (InAlbum || _tutorialRun || _turnManager?.State == null || _turnManager.State.IsGameOver)
 			return;
 		UpdatePlayTime();
 		bool success = _turnManager.Capture().Write(_rotateSave);
@@ -182,6 +186,7 @@ public partial class GameManager : Node
 		_tutorialRun = shouldStartTutorial;
 		var plan = _nextPlan;
 		var resume = _resume;
+		_visitDay = resume?.VisitDay ?? 0;
 		_nextPlan = default;
 		_resume = null;
 		_turnManager.ResetProgressStateForNewGame();
@@ -213,6 +218,11 @@ public partial class GameManager : Node
 			"Kamera und Spielanzeigen aktualisieren");
 		ConfigureCameraRig();
 		RefreshGameInterfaces();
+		if (InAlbum)
+		{
+			_visitor.Visit(BackToAlbum,"Waldalbum");
+			_visitor.WaitForReveal(_loading);
+		}
 		LoadProfiler.EndPhase(
 			"Kamera und Spielanzeigen aktualisieren",
 			phaseStartedUsec);
@@ -449,7 +459,7 @@ public partial class GameManager : Node
 	}
 
 	private bool IsGameplayInputLocked =>
-		_isDayNightPresentationLocked || _isPlantInspectionLocked;
+		InAlbum || _isDayNightPresentationLocked || _isPlantInspectionLocked;
 
 	private void ApplyGameplayInputLock()
 	{
@@ -548,6 +558,7 @@ public partial class GameManager : Node
 
 	private void OnGameEnded(GameState state)
 	{
+		if (InAlbum) return;
 		// Stop the night tween before the player inspects the final board.
 		_gameHub.RefreshFromRestoredState();
 		CancelShovelDrag();

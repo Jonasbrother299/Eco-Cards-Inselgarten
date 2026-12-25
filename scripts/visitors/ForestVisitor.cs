@@ -30,7 +30,7 @@ public partial class ForestVisitor : Node3D
 	private Label _location;
 	private Button _collection;
 	private Button _back;
-	private System.Action _returnToResult;
+	private System.Action _returnToPage;
 	private AlbumBook _book;
 	private readonly ForestAlbum _album = new();
 	internal ForestPhoto Subject => ForestAlbum.Find(_habitat.Id,_view.Moment);
@@ -100,11 +100,17 @@ public partial class ForestVisitor : Node3D
 		}
 	}
 
-	internal bool Visit(System.Action returnToResult = null)
+	internal void WaitForReveal(bool loading)
 	{
-		if (Visiting || (GetTree().Paused && returnToResult == null))
+		SetProcess(!loading);
+		SetProcessInput(!loading);
+	}
+
+	internal bool Visit(System.Action returnToPage = null, string pageName = "Auswertung")
+	{
+		if (Visiting || (GetTree().Paused && returnToPage == null))
 			return false;
-		_returnToResult = returnToResult;
+		_returnToPage = returnToPage;
 		_boardCamera = GetViewport().GetCamera3D();
 		if (_portrait == null)
 			SetupPortrait();
@@ -122,8 +128,8 @@ public partial class ForestVisitor : Node3D
 		_album.Read();
 		_sightlines = new PortraitSightlines(_trail, _portrait);
 		_journey.Detail(true);
-		_back.Text = returnToResult == null ? "Zur Insel   ·   V" : "Auswertung   ·   V";
-		if (returnToResult != null) Replay();
+		_back.Text = returnToPage == null ? "Zur Insel   ·   V" : $"{pageName}   ·   V";
+		if (returnToPage != null) Replay();
 		else ResetView();
 		UpdateButtons();
 		_portrait.MakeCurrent();
@@ -154,8 +160,8 @@ public partial class ForestVisitor : Node3D
 		_lanterns = false;
 		_dusk = 0;
 		if (_sun != null) _sun.ShadowBlur = _boardBlur;
-		var result = _returnToResult;
-		_returnToResult = null;
+		var result = _returnToPage;
+		_returnToPage = null;
 		_hud.Visible = result == null;
 		_sightlines?.Restore();
 		_sightlines = null;

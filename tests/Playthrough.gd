@@ -481,6 +481,42 @@ func run():
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
 	check(not paused and not root.disable_3d, "Von den Enten zur Insel")
+	# Open the recorded fox encounter while the real autosave belongs
+	# to the duck chapter. Include a simulated window close while viewing.
+	var actual := FileAccess.get_file_as_string(SLOT)
+	var backup := FileAccess.get_file_as_string(SLOT + ".bak")
+	var record_path := "user://statistics/global_statistics.json"
+	var games_before := FileAccess.get_file_as_string(record_path)
+	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Zum Album im Hauptmenü")
+	await scene_ready("MainMenu")
+	current_scene.get_node("%ChronicleButton").pressed.emit()
+	current_scene.find_child("Album",true,false).pressed.emit()
+	var memory = current_scene.find_child("VisitFox",true,false)
+	check(memory != null and current_scene.find_child("VisitDuck",true,false) != null,
+			"Beide Begegnungen sind unabhängig vom Spielstand im Album")
+	memory.pressed.emit()
+	await scene_ready("Main")
+	visit = current_scene.get_node("GameManager/Visitor")
+	check(paused and visit.Visiting and visit.has_node("Rotfuchs") and not root.disable_3d and
+			visit.find_child("Dusk",true,false).visible, "Lichterpfad im wiederbesuchten Moosgrund")
+	await key(KEY_F)
+	await key(KEY_P)
+	check(current_scene.has_node("PostcardCamera"), "Postkarten beim späteren Besuch")
+	await key(KEY_ESCAPE)
+	current_scene.get_node("GameManager").notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await key(KEY_ESCAPE)
+	await scene_ready("MainMenu")
+	var again = current_scene.find_child("VisitFox",true,false)
+	check(not paused and again.is_visible_in_tree() and again.has_focus() and root.disable_3d,
+			"Aus der Begegnung zur richtigen Albumseite")
+	check(FileAccess.get_file_as_string(SLOT) == actual and
+			FileAccess.get_file_as_string(SLOT + ".bak") == backup and
+			FileAccess.get_file_as_string(record_path) == games_before,
+			"Tierausflug lässt Partie, Sicherung und abgeschlossene Spiele unverändert")
+	await key(KEY_ESCAPE)
+	await key(KEY_ESCAPE)
+	check(not root.disable_3d and current_scene.get_node("%ResumeButton").visible,
+			"Schilfbucht kann nach dem Tierbesuch fortgesetzt werden")
 	# Reuse the first legal placement with a nearly empty reserve. Keep the
 	# original JSON text so that the unsigned 64-bit random state stays intact.
 	var file := FileAccess.open(SLOT, FileAccess.WRITE)

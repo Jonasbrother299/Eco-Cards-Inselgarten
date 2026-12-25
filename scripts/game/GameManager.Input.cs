@@ -4,6 +4,7 @@ public partial class GameManager
 {
 	private ForestVisitor _visitor;
 	private WildlifeTrail _trail;
+	private bool? _archivedLight;
 	internal LightPath LanternPath { get; private set; }
 
 	internal void RefreshLightPath()
@@ -13,6 +14,12 @@ public partial class GameManager
 		LanternPath = LightPath.ToBridge(_boardManager.BoardData);
 		bool lit = LanternPath?.Connected == true;
 		_trail.Light(lit);
+		if (!InAlbum && _turnManager.HabitatFound && _archivedLight != true && _archivedLight != lit)
+		{
+			_archivedLight = lit;
+			if (!ForestVisit.Remember(_turnManager,_boardManager.BoardData,lit) && _turnManager.State.Water > 0)
+				_gameHub.Notice("Der Tierbesuch konnte nicht im Album gesichert werden.",ForestUI.Danger);
+		}
 		if (lit && previous is { Connected: false })
 			_gameHub.Notice("Der Lichterpfad steht! Die Brücke leuchtet.",ForestUI.Gold,4);
 	}
@@ -29,7 +36,22 @@ public partial class GameManager
 		}
 	}
 
-	private void WelcomeVisitor() => CreateVisitor(false);
+	private void WelcomeVisitor()
+	{
+		CreateVisitor(false);
+		RefreshLightPath();
+	}
+
+	private void BackToAlbum()
+	{
+		GetTree().Paused = false;
+		MainMenu.ReturnToAlbum(_turnManager.Plan.Chapter);
+		const string menu = "res://scenes/UI/MainMenu.tscn";
+		if (SceneTransition.Instance != null)
+			SceneTransition.Instance.ChangeScene(menu);
+		else
+			GetTree().ChangeSceneToFile(menu);
+	}
 
 	private void CreateVisitor(bool resumed)
 	{
@@ -66,7 +88,7 @@ public partial class GameManager
 	{
 		if (_visitor?.Visiting != true)
 			return false;
-		_visitor.Back();
+		if (!_loading) _visitor.Back();
 		return true;
 	}
 

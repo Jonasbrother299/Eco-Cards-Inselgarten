@@ -246,7 +246,8 @@ public partial class LoadingScreen : Control
 
 		phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Ladebildschirm ausblenden");
-		Tween fadeTween = CreateTween();
+		// An album visit starts paused at the first pose.
+		Tween fadeTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
 		fadeTween.SetTrans(Tween.TransitionType.Cubic);
 		fadeTween.SetEase(Tween.EaseType.InOut);
 		fadeTween.TweenProperty(

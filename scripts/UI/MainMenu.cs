@@ -26,6 +26,8 @@ public partial class MainMenu : Control
 	private TextureButton _musicToggle;
 	private TextureButton _soundToggle;
 	private bool _isChangingScene;
+	private static Chapter _returningFrom;
+	internal static void ReturnToAlbum(Chapter species) => _returningFrom = species;
 
 	public override void _Ready()
 	{
@@ -66,6 +68,7 @@ public partial class MainMenu : Control
 		_picker = new ChapterPicker { Name = "ChapterPicker" };
 		AddChild(_picker);
 		_picker.Selected += plan => Launch(plan);
+		_picker.Revisit += visit => Launch(new RunPlan(visit.Species),visit.Scene);
 		_picker.Closed += () =>
 		{
 			SetMenuButtonsDisabled(false);
@@ -113,7 +116,13 @@ public partial class MainMenu : Control
 			SceneTransition.Instance.SceneChangeFailed += OnSceneChangeFailed;
 
 		ShowPendingStartError();
-		(_save != null ? _resumeButton : _chronicleButton).GrabFocus();
+		if (_returningFrom != Chapter.Classic)
+		{
+			SetMenuButtonsDisabled(true);
+			_picker.ShowAlbum(_returningFrom);
+			_returningFrom = Chapter.Classic;
+		}
+		else (_save != null ? _resumeButton : _chronicleButton).GrabFocus();
 	}
 
 	public static void SetPendingStartError(string message)

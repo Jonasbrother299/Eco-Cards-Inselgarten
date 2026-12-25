@@ -19,13 +19,14 @@ public partial class AlbumBook : Control
 	private Chapter _current;
 	private bool _wasDisabled;
 	private Action _closed;
+	private Action<ForestVisit> _revisit;
 	public bool ShowingPicture => _large?.Visible == true;
 
-	internal static AlbumBook Open(Node parent, Chapter current, Action closed)
+	internal static AlbumBook Open(Node parent, Chapter current, Action closed, Action<ForestVisit> revisit = null)
 	{
 		var page = new AlbumBook
 		{
-			Name = "Waldalbum", _current = current, _closed = closed,
+			Name = "Waldalbum", _current = current, _closed = closed, _revisit = revisit,
 			ProcessMode = ProcessModeEnum.Always
 		};
 		parent.AddChild(page);
@@ -48,19 +49,38 @@ public partial class AlbumBook : Control
 		Action(_grid,"Folder","Bilderordner",913,30,224,59,22,Folder);
 		_close = Action(_grid,"Back","Zurück   ·   Esc",1152,30,225,59,22,Leave,true);
 
+		bool unlocked = false;
 		for (int col=0; col<Habitat.Chapters.Length; col++)
 		{
 			var species = Habitat.Chapters[col];
 			int left = 30 + 342 * col;
-			var card = Panel(_grid,left,105,330,77,Spruce,13,_current==species.Id?3:1);
+			var visit = _revisit == null ? null : ForestVisit.Read(species.Id);
+			Control card;
+			if (visit != null)
+			{
+				unlocked = true;
+				var button = Action(_grid,$"Visit{species.Id}","",left,105,330,77,22,() =>
+				{
+					Leave();
+					_revisit(visit);
+				});
+				button.AccessibilityName = $"{species.Animal} besuchen";
+				button.TooltipText = $"{species.Title}   ·   Tag {visit.Day}\nDeine laufende Partie bleibt erhalten.";
+				card = button;
+				Text(card,visit.Lit ? "Besuchen  ·  mit Licht" : "Besuchen",103,39,221,31,17,Gold,true);
+			}
+			else card = Panel(_grid,left,105,330,77,Spruce,13,_current==species.Id?3:1);
 			Animal(card,species.Id,8,7,84,63);
-			Text(card,species.Animal,103,10,169,57,22,Paper,true);
-			Text(card,$"{_album.CountFor(species.Id)}/3",265,11,57,55,21,Mint,true,center:true);
+			int top = visit == null ? 19 : 3;
+			Text(card,species.Animal,103,top,169,39,22,Paper,true);
+			Text(card,$"{_album.CountFor(species.Id)}/3",265,top,57,39,21,Mint,true,center:true);
 			for (int row=0; row<3; row++)
 				Mount(3*col+row,left,194+194*row);
 		}
 
-		_message = Text(_grid,_current==Chapter.Classic
+		_message = Text(_grid,unlocked
+				? "Wähle oben ein Tier für einen neuen Besuch. Deine laufende Partie bleibt erhalten."
+				: _current==Chapter.Classic
 				? "Besuche ein Tier mit V. Mit P und Enter nimmst du ein Foto auf. Wähle ein Bild zum Vergrößern."
 				: "A wiederholt die Ankunft. Die Leertaste hält die Bewegung an. Mit P und Enter fotografierst du.",
 			33,765,1350,62,23,Fog,center:true);

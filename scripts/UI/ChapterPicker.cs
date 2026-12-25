@@ -6,6 +6,7 @@ public partial class ChapterPicker : Control
 {
 	public event Action<RunPlan> Selected;
 	public event Action Closed;
+	internal event Action<ForestVisit> Revisit;
 	private Control _book;
 	private Control _confirm;
 	private Button _first;
@@ -77,6 +78,13 @@ public partial class ChapterPicker : Control
 		_first ??= button;
 	}
 
+	internal void ShowAlbum(Chapter from)
+	{
+		Open();
+		OpenAlbum();
+		_album.FindChild($"Visit{from}",true,false)?.CallDeferred(Control.MethodName.GrabFocus);
+	}
+
 	private void OpenAlbum()
 	{
 		_book.Hide();
@@ -85,6 +93,10 @@ public partial class ChapterPicker : Control
 			_album = null;
 			_book.Show();
 			_albumButton.GrabFocus();
+		},visit =>
+		{
+			Hide();
+			Revisit?.Invoke(visit);
 		});
 	}
 

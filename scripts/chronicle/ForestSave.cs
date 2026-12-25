@@ -14,6 +14,8 @@ public sealed class ForestSave
 	public sealed record Weather(GameEventType Type, int Remaining);
 
 	[JsonIgnore] public bool Recovered { get; private set; }
+	// Set only on a temporary presentation scene built by ForestVisit.
+	[JsonIgnore] internal int VisitDay { get; init; }
 	public int Version { get; set; }
 	public RunPlan Plan { get; set; }
 	public int Round { get; set; }

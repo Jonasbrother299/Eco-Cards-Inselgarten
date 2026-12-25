@@ -76,7 +76,8 @@ public partial class PostcardCamera : CanvasLayer
 		}, 12, 12, 84, 84);
 		string title = _portrait ? turn.Plan.Habitat.Animal : turn.Plan.Habitat?.Title ?? "Die alte Eiche";
 		Text(_stamp, title, 110, 9, 267, 48, 32, Gold, true);
-		Text(_stamp, $"Eco Cards   ·   Tag {turn.State.CurrentRound}", 111, 58, 268, 38, 22, Paper);
+		int day = scene.GetNode<GameManager>("GameManager").DisplayDay;
+		Text(_stamp, $"Eco Cards   ·   Tag {day}", 111, 58, 268, 38, 22, Paper);
 		var strip = Add(_toolbar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },
 			0, 39, 1070, 64);
 		Action(strip, "Take", "Aufnehmen   ·   Enter", 0, 0, 304, 64, 23, Capture, true);
