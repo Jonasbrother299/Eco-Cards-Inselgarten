@@ -312,7 +312,7 @@ func run():
 		{"Q": 0, "R": 0, "Type": 1}, {"Q": 1, "R": 0, "Type": 2}, {"Q": 0, "R": 1, "Type": 4}
 	]
 	for q in range(2, 5):
-		route.append({"Q": q, "R": 1-q, "Type": 3})
+		route.append({"Q": q, "R": 1-q, "Type": 5 if q == 4 else 3})
 	for plot in route:
 		plot.merge({"Remaining": 0, "Blocked": 0, "Spread": false, "HandIndex": null})
 	var start := saved_bytes.find('"Plots":[') + '"Plots":'.length()
@@ -328,7 +328,13 @@ func run():
 	var color_before := daylight.light_color
 	var energy_before := daylight.light_energy
 	var trail_before := FileAccess.get_file_as_string(SLOT)
+	var birch := current_scene.get_node("BoardManager/HexTile_4_-3/PlantAnchor")
+	var masks := {}
+	for part in birch.find_children("*", "VisualInstance3D", true, false):
+		masks[part] = part.layers
 	await key(KEY_V)
+	check(not masks.is_empty() and masks.keys().any(func(n): return n.layers != masks[n]),
+			"Birke am Steg verdeckt die Nahansicht nicht")
 	var visit = current_scene.get_node("GameManager/Visitor")
 	check(visit.find_child("Dusk", true, false).is_visible_in_tree() and
 			current_scene.find_child("Brückenlichter", true, false).is_visible_in_tree(),
@@ -341,6 +347,7 @@ func run():
 	await key(KEY_ESCAPE)
 	check(not paused and daylight.light_color == color_before and daylight.light_energy == energy_before and
 			FileAccess.get_file_as_string(SLOT) == trail_before, "Wetter und Spielstand nach dem Abendlicht")
+	check(masks.keys().all(func(n): return n.layers == masks[n]), "Birke nach dem Besuch vollständig sichtbar")
 	# Reuse the first legal placement with a nearly empty reserve. Keep the
 	# original JSON text so that the unsigned 64-bit random state stays intact.
 	var file := FileAccess.open(SLOT, FileAccess.WRITE)

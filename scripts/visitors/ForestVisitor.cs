@@ -14,6 +14,7 @@ public partial class ForestVisitor : Node3D
 	private VisitorJourney _journey;
 	private WildlifeView _view;
 	private Camera3D _portrait;
+	private PortraitSightlines _sightlines;
 	private CameraAttributesPractical _lens;
 	private Camera3D _boardCamera;
 	private DirectionalLight3D _sun;
@@ -112,6 +113,7 @@ public partial class ForestVisitor : Node3D
 		_duskButton.Visible = _evening != null;
 		_duskButton.Text = "Abendlicht   ·   F";
 		_album.Read();
+		_sightlines = new PortraitSightlines(_trail, _portrait);
 		_journey.Detail(true);
 		ResetView();
 		UpdateButtons();
@@ -143,6 +145,8 @@ public partial class ForestVisitor : Node3D
 		_dusk = 0;
 		if (_sun != null) _sun.ShadowBlur = _boardBlur;
 		_hud.Visible = true;
+		_sightlines?.Restore();
+		_sightlines = null;
 		_boardCamera.MakeCurrent();
 		_journey.Detail(false);
 		ProcessMode = ProcessModeEnum.Inherit;
@@ -275,6 +279,7 @@ public partial class ForestVisitor : Node3D
 
 	public override void _ExitTree()
 	{
+		_sightlines?.Restore();
 		if (_portrait != null)
 			GetViewport().SizeChanged -= Arrange;
 	}
@@ -305,6 +310,7 @@ public partial class ForestVisitor : Node3D
 		var offset = new Vector3(Sin(azimuth)*Cos(elevation),Sin(elevation),Cos(azimuth)*Cos(elevation));
 		_portrait.Position = target+offset*radius;
 		_portrait.LookAt(ToGlobal(target));
+		_sightlines?.Frame(_portrait.Position, target);
 		_lens.DofBlurFarDistance = radius + (_habitat.Id == Chapter.Butterfly ? .44f : 1.12f);
 	}
 
