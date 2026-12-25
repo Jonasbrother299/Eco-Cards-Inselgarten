@@ -25,6 +25,19 @@ public partial class WoodlandTests
 				wave[^1]==0 && wave[^2]==0 && wave.Any(v => v>0), "Schaufelschlag blendet an beiden Enden aus");
 		}
 
+		var display = new WaterDisplayUI();
+		AddChild(display);
+		var next = display.GetNode<Label>("NextWater");
+		display.ShowCurrentState(29,30);
+		display.ShowPreview(5,30,5,0);
+		Check(next.Text=="Morgen  30  (+1)" && display.TooltipText.Contains("4 Wasser über") &&
+			!display.TooltipText.Contains("−0"), "Regelmäßiger Zufluss und tatsächlicher Zuwachs unterscheiden sich am Rand");
+		display.ShowCurrentState(4,30);
+		display.ShowPreview(-6,30,0,6,true);
+		Check(next.Text=="Mit Karte  0  (−4)" && display.TooltipText.Contains("verdorrt") &&
+			!display.TooltipText.Contains("+0"), "Vorschau endet am leeren Speicher");
+		display.Free();
+
 		var plan = new RunPlan(Chapter.Mill);
 		Check(plan.IsValid && plan.HasBridge && plan.Habitat == null &&
 			!new RunPlan(Chapter.Fox, Rapids:true).IsValid && !new RunPlan(Chapter.Mill, 4444).IsValid,
@@ -33,6 +46,11 @@ public partial class WoodlandTests
 		using var game = new Match(plan);
 		var turn = game.Turn;
 		var year = game.State.Mill;
+		var retained = WaterForecast.For(turn,game.Board.BoardData);
+		Check(retained.Select(x=>x.Reserve).SequenceEqual(new[] {23,27,30,30,30}) &&
+			retained.Select(x=>x.Spill).SequenceEqual(new[] {0,0,0,3,4}) &&
+			WaterForecast.For(turn,game.Board.BoardData,previewGate:Sluice.Mill).All(x=>x.Spill==0),
+			"Volles Becken und Überlauf unterscheiden, Wehr im Entwurf neu rechnen");
 		Check(!turn.CanUseDew && !turn.UseDew(DewGift.Water) && !turn.AddEvent(GameEventType.Rain)
 			&& !turn.SetGate((Sluice)42), "Kein Wetterwürfel, Morgentau oder ungültiges Wehr an der Mühle");
 		Check(game.Play(PlantType.Moss,1,0) && game.Play(PlantType.Mushroom,1,-1) &&

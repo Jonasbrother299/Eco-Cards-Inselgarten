@@ -53,6 +53,11 @@ ein Feld auf der kleinen Karte. Wähle die nächste Karte für eine weitere
 Pflanzung. Mit G kannst du ein anderes Wehr ausprobieren. Enter übernimmt
 den Plan. Esc schließt die Vorschau ohne Änderungen.
 
+Die Zahl in Klammern gibt an, wie viel sich im Speicher ändert. Goldene
+Balken zeigen Überlauf. Zeige auf eine Tageszeile oder nutze Bild auf
+und Bild ab, um die Rechnung zu sehen. Bei vollem Speicher kannst du
+Mahlen oder Gießen ausprobieren.
+
 Jede Jahreszeit hat fünf Tage. Viermal kannst du ein Siegel mit 1 Kraft
 und einem Wimpel verdienen. Nur reife Pflanzen zählen am Tagesende.
 

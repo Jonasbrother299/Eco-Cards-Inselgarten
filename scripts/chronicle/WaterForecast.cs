@@ -4,7 +4,7 @@ using System.Collections.Generic;
 internal readonly record struct TrialPlant(CardData Card, HexTileData Field);
 
 internal readonly record struct Outlook(int Day, int Produced, int Spent, int Weather, int Reserve,
-	int Change, int Matured, int Power, bool Seal, bool Won);
+	int Change, int Spill, int Matured, int Power, bool Seal, bool Won);
 
 // Preview only known facts. Clone mutable plant ages, reuse definitions and
 // the actual water/goal rules. No events are drawn and the RNG is untouched.
@@ -94,7 +94,7 @@ internal static class WaterForecast
 			finish &= !state.IsContinuingAfterVictory;
 			bool won = finish && reserve>turn.Config.LoseWaterLimit && (year == null || power >= year.Target);
 			outlook.Add(new(day,balance.PlantWaterProduction,balance.PlantWaterConsumption,
-				weather,reserve,reserve-supply,matured,power,seal,won));
+				weather,reserve,reserve-supply,Math.Max(0,supply+balance.NetChange-reserve),matured,power,seal,won));
 			if (finish || reserve <= turn.Config.LoseWaterLimit) break;
 		}
 		return outlook;

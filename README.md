@@ -35,6 +35,8 @@ Jede Jahreszeit dauert fünf Tage. Schaffst du ihre Aufgabe rechtzeitig mit **au
 
 **B** öffnet die Wasservorschau auch in deiner Waldpartie. Wähle eine Karte mit **1–3** und ein Feld auf der kleinen Insel. Wechsle zur nächsten Karte, um die erste an ihrem Platz zu lassen. So kannst du die ganze Hand ausprobieren. Im Mühlenjahr lässt sich mit **G** auch das Wehr testen. **Enter** übernimmt deinen Plan, **Esc** verwirft den Versuch. Nach der Übernahme kannst du einzelne Pflanzungen mit **Strg+Z** zurücknehmen.
 
+Die Klammer neben dem Wasservorrat zeigt die tatsächliche Änderung im Speicher. Goldene Balken markieren Tage mit Überlauf. Zeige auf eine Zeile oder nutze **Bild auf** und **Bild ab**, um die Rechnung für diesen Tag zu sehen. Prüfe mit **G**, ob du überschüssiges Wasser zum Gießen oder Mahlen nutzen kannst.
+
 Die Rechnung führt deine Einstellung ohne weitere Eingriffe fort. Im Mühlenjahr ist der Bachverlauf fest. In den Waldkapiteln können künftige Ereignisse und die Ausbreitung der Pflanzen die Bilanz ändern.
 
 ## Dein Inselgarten

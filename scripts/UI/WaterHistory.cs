@@ -116,7 +116,7 @@ public partial class WaterHistory : Control
 		}
 		string spent = entry.Mill == null ? "Tau und Tausch" : "Saatguttausch";
 		_details.Text = $"Am Morgen\n{spent}\nErtrag\nVerbrauch\n{weather}";
-		_figures.Text = $"{WaterAt(day - 1)}\n{immediate:+0;−0;±0}\n+{b.Production}\n−{b.Consumption}\n{b.Modifier:+0;−0;±0}";
+		_figures.Text = $"{WaterAt(day - 1)}\n{immediate:+0;−0;±0}\n{Amount(b.Production)}\n{Amount(-b.Consumption)}\n{b.Modifier:+0;−0;±0}";
 		_figures.Show();
 		int overflow = b.Supply + b.Production - b.Consumption + b.Modifier - _capacity;
 		if (overflow > 0)

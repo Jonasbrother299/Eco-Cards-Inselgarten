@@ -122,7 +122,7 @@ public partial class EndGameScreen : Control
 				$"Bestzeit   ·   {best} {(best == 1 ? "Tag" : "Tage")}     •     Du kannst den Wald weiter pflegen.";
 		}
 		else if (last != null)
-			hint = $"Vorrat {last.Supply}   ·   Ertrag +{last.Production}   ·   Verbrauch −{last.Consumption}   ·   Wetter {last.Modifier:+0;−0;±0}";
+			hint = $"Vorrat {last.Supply}   ·   Ertrag {Amount(last.Production)}   ·   Verbrauch {Amount(-last.Consumption)}   ·   Wetter {last.Modifier:+0;−0;±0}";
 		else
 			hint = "Mit R siehst du den Wasserverlauf deiner Partie.";
 		Text(_result, hint, 464, 473, 722, 49, 21, Fog, wrap: true);

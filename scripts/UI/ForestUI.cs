@@ -15,6 +15,9 @@ internal static class ForestUI
 	public static Font Bold => GD.Load<Font>("res://assets/ui/fonts/lora/Lora-Bold.otf");
 	public static Font Display => GD.Load<Font>("res://assets/ui/fonts/OhnoBlazefaceDemo-60Point.otf");
 
+	// Production and costs have a sign only when there is a transfer.
+	public static string Amount(int water) => water.ToString("+0;−0;0");
+
 	public static StyleBoxFlat Box(Color fill, Color border, int radius = 16, int thickness = 1, int shadow = 0)
 	{
 		var box = new StyleBoxFlat

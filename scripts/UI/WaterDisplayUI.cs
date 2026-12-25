@@ -16,6 +16,7 @@ public partial class WaterDisplayUI : Control
 		_frame = ForestUI.Box(new Color("102d2bf5"), ForestUI.Edge, 20, 2, 8);
 		_amount = ForestUI.Text(this, "", 82, 6, 212, 40, 30, ForestUI.Paper, true);
 		_forecast = ForestUI.Text(this, "", 82, 67, 216, 32, 21, ForestUI.Water, true);
+		_forecast.Name = "NextWater";
 		ShowCurrentState(0, 50);
 	}
 
@@ -32,11 +33,15 @@ public partial class WaterDisplayUI : Control
 		_next = Mathf.Clamp(_current + transfer, 0, _target);
 		_amount.Text = $"{_current} / {_target}";
 		string label = preview ? "Mit Karte" : "Morgen";
-		_forecast.Text = $"{label}  {_next}  ({transfer:+0;-0;±0})";
+		// Net supply and stored water differ at both ends of the gauge.
+		int change = _next - _current;
+		int spill = transfer - change;
+		_forecast.Text = $"{label}  {_next}  ({change:+0;−0;±0})";
 		_forecast.AddThemeColorOverride("font_color", _next == 0 ? ForestUI.Danger :
-			transfer < 0 ? ForestUI.Gold : ForestUI.Water);
-		TooltipText = $"Wasservorrat der Eiche\nErtrag  +{production}     Verbrauch  −{consumption}\n" +
-			(_next == 0 ? "Die Eiche verdorrt beim Tageswechsel!" : "Details im Tagebuch (Tab)");
+			change < 0 ? ForestUI.Gold : ForestUI.Water);
+		TooltipText = $"Wasservorrat der Eiche\nZufluss  {ForestUI.Amount(production)}     Abfluss  {ForestUI.Amount(-consumption)}\n" +
+			(_next == 0 ? "Die Eiche verdorrt beim Tageswechsel!" :
+				spill > 0 ? $"Überlauf   ·   {spill} Wasser über der Speichergrenze" : "Details im Tagebuch (Tab)");
 		QueueRedraw();
 	}
 

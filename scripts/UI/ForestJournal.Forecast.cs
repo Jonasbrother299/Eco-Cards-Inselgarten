@@ -6,7 +6,13 @@ public partial class ForestJournal
 {
 	private int _trial;
 	private readonly List<TrialPlant> _draft = new(3);
-	private Label _advice;
+	private Label _advice, _legend;
+	private Panel _marker;
+	private List<Outlook> _days;
+	private int _reading;
+	private string _summary;
+	private Color _summaryColor;
+	private readonly Panel[] _breakdown = new Panel[WaterForecast.Days];
 	private int _highlightedTrial;
 	private ColorRect[] _pins;
 	private readonly Dictionary<int,List<Outlook>> _comparison = new();
@@ -22,6 +28,8 @@ public partial class ForestJournal
 	{
 		bool mill = _turn.Plan.IsMill;
 		_trial = _highlightedTrial = -1;
+		_reading = -1;
+		_days = null;
 		_draft.Clear();
 		_comparison.Clear();
 		_trialGate = _turn.State.Mill?.Gate;
@@ -52,16 +60,22 @@ public partial class ForestJournal
 		for (int row=0;row<WaterForecast.Days;row++)
 		{
 			int y=139+row*56;
-			Panel(chart,16,y,692,48,new("0c302c"),10,0);
+			_breakdown[row] = Panel(chart,16,y,692,48,new("0c302c"),10,0);
+			_breakdown[row].Name = $"DayFlow{row+1}";
+			_breakdown[row].MouseFilter = MouseFilterEnum.Pass;
+			int index = row;
+			_breakdown[row].MouseEntered += () => ReadDay(index);
+			_breakdown[row].MouseExited += () => { if (_reading==index) ReadDay(-1); };
 			_levels[row] = Add(chart,new ColorRect { Color = new("205a59"), MouseFilter = MouseFilterEnum.Ignore },
 				x[5],y+3,0,42);
 			for (int column=0;column<6;column++)
 				_rows[row,column] = Text(chart,"",x[column],y,widthOf[column],48,21,Paper,true,center:true);
 		}
+		_marker = Add(chart,new Panel { MouseFilter = MouseFilterEnum.Ignore, Visible = false },16,139,692,48);
+		_marker.AddThemeStyleboxOverride("panel",Box(Colors.Transparent,Gold,10,2));
 		_advice = Text(chart,"",23,424,681,41,20,Mint,true);
-		Text(chart,mill ? "Wehr bleibt gleich   ·   Stern = neues Siegel   ·   Strg+Z zurück" :
-			"Ereignisse und Ausbreitung können die Werte noch ändern.",
-			23,465,681,37,19,Fog);
+		_legend = Text(chart,"",23,465,681,37,19,Fog);
+		_legend.Name = "WaterNote";
 
 		_trialNote = Text(plan,"",16,8,393,65,21,Paper,true,true,true);
 		_apply = Action(plan,"ApplyTrial","",23,439,379,60,21,ApplyTrial,true);
@@ -146,7 +160,7 @@ public partial class ForestJournal
 		if (_trialGate is { } gate)
 		{
 			_cycle.Text = $"{MillYear.Action(gate)}  {MillYear.Water(gate):+0;−0}   ·   G";
-			_cycle.TooltipText = "Wehr für die Vorschau wechseln. Die echte Stellung bleibt bis zur Übernahme erhalten.";
+			_cycle.TooltipText = "Wehr im Entwurf wechseln (G).\nEnter übernimmt die neue Stellung.";
 		}
 		int count = _draft.Count;
 		_trialNote.Text = card != null && !legal ? "Wähle ein freies, hell umrandetes Feld." :
@@ -166,25 +180,64 @@ public partial class ForestJournal
 		_advice.Text = dry ? $"Ohne weitere Änderungen ist der Speicher an Tag {end.Day} leer." :
 			shortfall ? $"An Tag 20 fehlen noch {_turn.State.Mill.Target-end.Power} Kraft." :
 			end.Won ? $"So ist der Sieg an Tag {end.Day} möglich." :
+			count == 0 && changed && _trialGate is { } preview ? $"Im Entwurf gilt „{MillYear.Action(preview)}“. Enter übernimmt die Wahl." :
 			count == 0 ? "Noch keine Karte eingeplant. Die Partie bleibt unverändert." :
 			Compare(days,count);
 		_advice.AddThemeColorOverride("font_color",dry || shortfall ? Danger : Mint);
+		int overflow = 0, first = 0;
 		for (int i=0;i<WaterForecast.Days;i++)
 		{
+			_breakdown[i].Visible = i<days.Count;
 			for (int j=0;j<6;j++) _rows[i,j].Visible = i<days.Count;
 			_levels[i].Visible = i<days.Count;
 			if (i>=days.Count) continue;
 			var day = days[i];
 			_rows[i,0].Text = i==0 ? "Heute" : day.Day.ToString();
-			_rows[i,1].Text = $"+{day.Produced}";
-			_rows[i,2].Text = $"−{day.Spent}";
+			_rows[i,1].Text = Amount(day.Produced);
+			_rows[i,2].Text = Amount(-day.Spent);
 			_rows[i,3].Text = $"{day.Weather:+0;−0;±0}";
 			_rows[i,4].Text = _turn.Plan.IsMill ? $"{day.Power}{(day.Seal ? " *" : "")}" : day.Matured.ToString();
 			bool low = day.Reserve<=_turn.Config.LoseWaterLimit;
 			_rows[i,5].Text = day.Won ? $"{day.Reserve}   Sieg" : low ? "0   Leer" : $"{day.Reserve}  ({day.Change:+0;−0;±0})";
 			_rows[i,5].AddThemeColorOverride("font_color",low?Danger:day.Won?Mint:Water);
 			_levels[i].Size = new(177f*day.Reserve/_turn.Config.WinWaterLimit,42);
+			_levels[i].Color = day.Spill>0 ? new("59451d") : new("205a59");
+			if (day.Spill<=0) continue;
+			if (overflow==0) first=day.Day;
+			overflow+=day.Spill;
 		}
+		_summary = overflow>0 ?
+			$"Überlauf ab Tag {first}   ·   {overflow} Wasser bis Tag {end.Day}" +
+				(_trialGate.HasValue ? "   ·   G testet das Wehr" : "") :
+			_trialGate.HasValue ? "Wehr bleibt gleich   ·   Stern = neues Siegel   ·   Strg+Z zurück" :
+			"Ereignisse und Ausbreitung können die Werte noch ändern.";
+		_summaryColor = overflow>0 ? Gold : Fog;
+		_days = days;
+		ReadDay(_reading);
+	}
+
+	// The row stays readable while a player cycles the gate or moves a
+	// planned card. A popup would keep the old values until the pointer moves.
+	private void ReadDay(int index)
+	{
+		if (_page!=Key.B || _days==null) return;
+		_reading = index>=0 && index<_days.Count ? index : -1;
+		_marker.Visible = _reading>=0;
+		if (_reading<0)
+		{
+			_legend.Text = _summary;
+			_legend.AddThemeColorOverride("font_color",_summaryColor);
+			return;
+		}
+
+		_marker.Position = _breakdown[index].Position;
+		var day = _days[index];
+		int supply = day.Reserve-day.Change;
+		int net = day.Produced-day.Spent+day.Weather+(_trialGate is { } gate ? MillYear.Water(gate) : 0);
+		string bound = day.Spill>0 ? $"Überlauf {day.Spill}   ·   " :
+			supply+net<0 ? $"Es fehlen {-(supply+net)}   ·   " : "";
+		_legend.Text = $"Tag {day.Day}   ·   Morgens {supply}   ·   Bilanz {Amount(net)}   ·   {bound}Abends {day.Reserve}";
+		_legend.AddThemeColorOverride("font_color",day.Reserve==0 ? Danger : day.Spill>0 ? Gold : Paper);
 	}
 
 	private string Compare(List<Outlook> days,int count)

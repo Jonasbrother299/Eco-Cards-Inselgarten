@@ -105,8 +105,8 @@ public partial class ForestJournal : ColorRect
 		Stat(stats, "Vorrat", $"{state.Water} / {turn.Config.WinWaterLimit}", 73, Paper);
 		int bonus = balance.Plants.Sum(p => p.AdjacentProductionBonus);
 		Stat(stats, bonus > 0 ? $"Ertrag  (davon +{bonus} durch Pilze)" : "Ertrag",
-			$"+{balance.PlantWaterProduction}", 120, Mint);
-		Stat(stats, "Verbrauch", $"−{balance.PlantWaterConsumption}", 167, Gold);
+			Amount(balance.PlantWaterProduction), 120, Mint);
+		Stat(stats, "Verbrauch", Amount(-balance.PlantWaterConsumption), 167, Gold);
 		var weather = state.ActiveEvents.FirstOrDefault();
 		Stat(stats, state.Mill is { } river ?
 			$"Bach {MillYear.Flow(state.CurrentRound,plan.Rapids):+0;−0;±0}   ·   {MillYear.Action(river.Gate)} {MillYear.Water(river.Gate):+0;−0}" :
@@ -229,6 +229,8 @@ public partial class ForestJournal : ColorRect
 		}
 		else if (_page == Key.B && key.Keycode is Key.Enter or Key.KpEnter)
 			ApplyTrial();
+		else if (_page == Key.B && key.Keycode is Key.Pageup or Key.Pagedown)
+			ReadDay(Mathf.PosMod(_reading + (key.Keycode==Key.Pagedown ? 2 : 0), _days.Count+1)-1);
 		else if (_page == Key.B && key.Keycode == Key.G)
 			CycleGate();
 		else if (_page == Key.B && (key.Keycode == Key.Backspace || ((key.CtrlPressed || key.MetaPressed) && key.Keycode == Key.Z)))

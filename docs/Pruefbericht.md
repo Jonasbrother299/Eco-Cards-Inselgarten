@@ -11,13 +11,14 @@ Im [Spielablauf](../tests/Playthrough.gd) laufen eine Waldpartie, das Album, die
 | [Werkstatt](../tests/WorkshopPlaythrough.gd) | Acht Aufgaben mit einfachen und gekoppelten Drehungen lösen, Bestwerte behalten, vier Entwürfe freispielen, ansehen und übernehmen |
 | [Postkarten](../tests/Postcards.gd) | Echte PNGs erzeugen und über Galerie oder Dateiabwurf öffnen, Bildausschnitt, Blickrichtung und Sitzposition bei einem Besuch wiederherstellen |
 | [Fenstergrößen](../tests/Layouts.gd) | Sichtbare Knöpfe auf Überschneidungen und Grenzen prüfen, die Hinweise beim Pflanzen messen und alle vier Ränder des Gartenplans mit der Maus treffen |
+| [Wechsel im Spiel](../tests/SceneCycles.gd) | Achtmal zwischen Hauptmenü und Insel wechseln, Kameras prüfen, die Knoten bei jeder Rückkehr zählen und den Prozess regulär schließen |
 | [Schließen](../tests/WorkshopExit.gd) | Direkt von der Werkstatt zur Besichtigung wechseln und gleich nach dem ersten Aufbau der 3D-Szene das Spiel beenden |
 
 Von jedem der 60 Beete aus erreicht der Test per Pfeiltasten alle übrigen. Die Regeln prüfen außerdem alle 3.600 Kombinationen aus Start- und Zielfeld eines Gartenstrichs in beiden Richtungen. Der Rundgang prüft Brücke, Ufer, Bäume, Sitzplätze und die Öffnung eines Rosenbogens. Bei Codes und Bilddateien gibt es auch Gegenproben mit beschädigten, unvollständigen oder fremden Daten. Der Besuch eines Entwurfs lässt den eigenen Garten samt Sicherungskopie unverändert.
 
 ## Mühlenjahr und Lösbarkeit
 
-Die [Simulation](../tests/WoodlandTests.Mill.cs) spielt 100 verschiedene Zufallsfolgen pro Bach mit einer festen Strategie und regulären Karten. Pro Tag vergleicht sie die Vorschau mit der tatsächlichen Abrechnung. Ein getrenntes Szenario prüft die Prognose über mehrere Tage. Die Ergebnisse zeigen, was diese Strategie unter den gewählten Bedingungen erreicht. Sie sagen keine Gewinnquote für Menschen voraus.
+Die [Simulation](../tests/WoodlandTests.Mill.cs) spielt 100 verschiedene Zufallsfolgen pro Bach mit einer festen Strategie und regulären Karten. Pro Tag vergleicht sie die Vorschau mit der tatsächlichen Abrechnung. Ein getrenntes Szenario prüft die Prognose über mehrere Tage. Beim Stauen ohne Pflanzungen füllt sich der Speicher des Mühlbachs an Tag 3 genau. Die Vorschau weist erst ab Tag 4 Überlauf aus. Die Wasseranzeige begrenzt die tatsächliche Änderung bei 0 und 30. Die Ergebnisse zeigen, was diese Strategie unter den gewählten Bedingungen erreicht. Sie sagen keine Gewinnquote für Menschen voraus.
 
 | Bach | Gewonnen | Siege mit vier Siegeln | Höchste Kraft |
 | --- | ---: | ---: | ---: |
