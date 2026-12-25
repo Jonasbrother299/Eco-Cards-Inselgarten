@@ -39,18 +39,18 @@ public partial class PuzzleBook : Control
 		MouseFilter = MouseFilterEnum.Stop;
 		var sheet = Sheet(this, new(1440, 870));
 		var book = Panel(sheet, 28, 26, 1384, 818, Ink, 30, 2);
-		Text(book, "Waldrätsel", 43, 21, 390, 88, 57, Paper).AddThemeFontOverride("font", Display);
+		Text(book, "Waldrätsel", 39, 21, 324, 88, 51, Paper).AddThemeFontOverride("font", Display);
 		for (int i = 0; i < _tabs.Length; i++)
 		{
 			int level = i;
-			var tab = Action(book, $"Puzzle{i + 1}", (i + 1).ToString(), 460 + 92 * i, 37,
-				74, 58, 24, () => Start(level));
+			var tab = Action(book, $"Puzzle{i + 1}", (i + 1).ToString(), 373 + 82 * i, 37,
+				72, 58, 24, () => Start(level));
 			tab.TooltipText = GrovePuzzle.All[i].Title;
 			tab.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 			tab.ExpandIcon = true;
 			_tabs[i] = tab;
 		}
-		_progress = Text(book, "", 1020, 32, 316, 64, 25, Mint, true);
+		_progress = Text(book, "", 1110, 32, 232, 64, 23, Mint, true);
 		_progress.HorizontalAlignment = HorizontalAlignment.Right;
 
 		var clearing = Panel(book, 38, 124, 649, 568, Spruce, 18);
@@ -165,7 +165,9 @@ public partial class PuzzleBook : Control
 	{
 		var level = _puzzle.Level;
 		bool won = _puzzle.Solved;
+		_map.Path = _puzzle.Path;
 		_instruction.Text = won ? "Gelöst! Alle Ziele sind erreicht." :
+			_puzzle.Path != null ? "Pflanze alle Karten und verbinde Eiche und Brücke." :
 			"Pflanze alle Karten. Sie sind sofort ausgewachsen.";
 		_instruction.AddThemeColorOverride("font_color", won ? Mint : Paper);
 
@@ -174,6 +176,8 @@ public partial class PuzzleBook : Control
 		Goal("Moos neben Pilz", _puzzle.Fox, level.Fox);
 		Goal("Blume neben anderer Art", _puzzle.Butterfly, level.Butterfly);
 		Goal("Birke neben Moos", _puzzle.Owl, level.Owl);
+		if (_puzzle.Path is { } path)
+			Goal("Lichterpfad zur Brücke", path.Ready, path.Steps.Count - 1);
 		_explanation.Text = row == 2 ? level.Id switch
 		{
 			"nest" => "Ein reifes Moos gewinnt netto ein Wasser pro Tag. Ein Pilz neben dem Moos verdoppelt diesen Gewinn.",
@@ -202,6 +206,9 @@ public partial class PuzzleBook : Control
 				"bridge" => "Ein gemeinsamer Nachbar versorgt beide Birken.",
 				"shade" => "Der Schatten einer Birke öffnet neue Plätze für Pilze.",
 				"pair" => "Benachbarte Pilze stärken sich gegenseitig.",
+				"bank" => "Reife Blumen können auch in der Sonne einen Lichterpfad schließen.",
+				"lanterns" => "Der Schatten einer Birke reicht bis auf die Nachbarfelder am Ufer.",
+				"bend" => "Der Umweg verbindet die beiden Birken. So erreicht der Lichterpfad den Steg.",
 				_ => "Dein kleiner Wald bietet allen drei Tieren ein Zuhause."
 			};
 			_arrival?.Kill();
@@ -224,12 +231,14 @@ public partial class PuzzleBook : Control
 		Style(_next, 24, won);
 		_message.Text = won
 			? _failed ? "Fortschritt konnte nicht gespeichert werden." :
-			_solved.All(x => x) ? "Sechs goldene Eicheln! Du hast alle Waldrätsel gelöst." :
+			_solved.All(x => x) ? "Neun goldene Eicheln! Du hast alle Waldrätsel gelöst." :
 				_level == _tabs.Length - 1 ? "Die Zahlen oben führen dich zu den übrigen Aufgaben." :
 				"Mit Enter geht es weiter. Über die Zahlen oben kannst du jedes Rätsel erneut spielen."
 			: _showHint ? level.Hint : _puzzle.AllPlanted
 				? "Noch fehlt etwas. Nimm die letzte Karte zurück und versuche einen anderen Platz."
-				: "Klicke auf ein hell umrandetes Feld. Mit 1–3 wählst du eine Karte, mit den Pfeiltasten den Platz. Enter pflanzt.";
+				: _puzzle.Path != null
+				? $"Die Punkte zeigen einen möglichen Weg. Auch Umwege zählen. Wähle mit 1–{level.Hand.Length} eine Karte und pflanze per Klick oder Enter."
+				: "Klicke auf ein hell umrandetes Feld. Die Zifferntasten wählen die Karte, die Pfeile den Platz. Enter pflanzt.";
 		_message.AddThemeColorOverride("font_color", _failed ? Danger : won || _showHint ? Gold : Fog);
 		_map.QueueRedraw();
 		Describe(_map.Current);

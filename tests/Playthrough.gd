@@ -36,6 +36,20 @@ func scene_ready(expected: String):
 func save() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(SLOT))
 
+# Use the same on-screen point a player would click. Include different map
+# sizes and both sides of the island, not just the first small puzzle.
+func puzzle_field(map: Control, radius: int, q: int, r: int):
+	var scale := map.size.y / (sqrt(3.0) * 2.0 * radius + 2.2)
+	var point := map.size * 0.5 + Vector2(1.5 * q, sqrt(3.0) * (r + 0.5 * q)) * scale
+	for down in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.position = map.get_global_transform() * point
+		mouse.global_position = mouse.position
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.pressed = down
+		root.push_input(mouse, true)
+	await process_frame
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp + "/") or \
@@ -223,6 +237,23 @@ func run():
 	puzzles.pressed.emit()
 	await process_frame
 	check(book.find_child("Seed2", true, false).is_visible_in_tree(), "Mit dem nächsten Rätsel beginnen")
+	book.find_child("Puzzle7", true, false).pressed.emit()
+	var puzzle_map = book.find_child("PuzzleMap", true, false)
+	await puzzle_field(puzzle_map, 3, 2, -1)
+	await puzzle_field(puzzle_map, 3, 3, -2)
+	check(book.find_child("PuzzleNext", true, false).text == "Nächstes Rätsel", "Blüte am Steg")
+	await key(KEY_ENTER)
+	await key(KEY_3)
+	await puzzle_field(puzzle_map, 3, -3, 1)
+	await puzzle_field(puzzle_map, 3, -2, 1)
+	await puzzle_field(puzzle_map, 3, -2, 0)
+	check(book.find_child("PuzzleNext", true, false).text == "Nächstes Rätsel", "Die Westbrücke")
+	await key(KEY_ENTER)
+	await puzzle_field(puzzle_map, 4, 1, -2)
+	await puzzle_field(puzzle_map, 4, 3, -3)
+	await puzzle_field(puzzle_map, 4, 4, -3)
+	check(badges.load("user://waldraetsel.cfg") == OK and
+			badges.get_value("solved", "bend", false), "Den langen Weg abschließen")
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
 	check(FileAccess.get_file_as_string(SLOT) == saved_bytes and

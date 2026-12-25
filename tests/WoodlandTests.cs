@@ -138,13 +138,17 @@ public partial class WoodlandTests : Node
 
 	private void CheckPuzzles()
 	{
-		int[] expected = { 1, 3, 2, 2, 3, 1 };
+		int[] expected = { 1, 3, 2, 2, 3, 1, 1, 2, 1 };
+		Check(expected.Length == GrovePuzzle.All.Length, "Alle Rätsel geprüft");
 		for (int i = 0; i < GrovePuzzle.All.Length; i++)
 		{
 			var board = new PuzzleBoard(GrovePuzzle.All[i]);
 			string id = board.Level.Id;
 			Check(!board.Solved && !board.CanUndo && board.Undo() == -1, id + " beginnt ungelöst");
 			Check(!board.Plant(0, board.Board.GetTile(default)) && !board.Plant(-1, null), "Eiche bleibt belegt");
+			if (board.Level.Gateway is { } gateway)
+				Check(board.Path is { Connected: false } && board.Path.Landing.Coord.Equals(gateway),
+					id + " hat eine erreichbare Brücke");
 			string initial = Layout(board);
 			int water = board.NetWater;
 			var layouts = new System.Collections.Generic.HashSet<string>();
@@ -162,7 +166,11 @@ public partial class WoodlandTests : Node
 					string end = Layout(board);
 					layouts.Add(end);
 					if (board.Solved)
+					{
+						if (id == "bend" && board.Path.Ready <= board.Level.Radius)
+							throw new InvalidOperationException("Das letzte Rätsel braucht einen Umweg");
 						solutions.Add(end);
+					}
 					return;
 				}
 				for (int card = 0; card < board.Level.Hand.Length; card++)

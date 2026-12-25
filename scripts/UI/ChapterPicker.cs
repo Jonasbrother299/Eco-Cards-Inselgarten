@@ -36,7 +36,7 @@ public partial class ChapterPicker : Control
 
 		Action(_book, "Back", "Zurück", 78, 764, 174, 72, 24, Close);
 		_puzzleButton = Action(_book, "Puzzles", "Waldrätsel", 270, 764, 209, 72, 24, OpenPuzzles);
-		_puzzleButton.TooltipText = "Sechs kurze Rätsel. Deine laufende Partie bleibt erhalten.";
+		_puzzleButton.TooltipText = "Neun kurze Rätsel. Deine laufende Partie bleibt erhalten.";
 		_albumButton = Action(_book,"Album","Waldalbum",497,764,209,72,24,OpenAlbum);
 		_albumButton.TooltipText = "Deine Tierfotos und Hinweise für alle neun Motive.";
 		_daily = Action(_book, "Daily", "", 724, 764, 638, 72, 21, () => Choose(Today(), true));
