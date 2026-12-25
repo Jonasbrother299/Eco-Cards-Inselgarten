@@ -14,8 +14,11 @@ public partial class SceneTransition : CanvasLayer
 	[Export] public float FadeDuration = 0.25f;
 	[Export] public int FramesBeforeReveal = 2;
 
+	private enum Phase { Idle, Leaving, Revealing }
+
 	private ColorRect _cover;
-	private bool _isTransitioning;
+	private Phase _phase;
+	private string _nextScene;
 	private bool _quitting;
 
 	public override void _EnterTree()
@@ -96,7 +99,7 @@ public partial class SceneTransition : CanvasLayer
 
 	public async void ChangeScene(string scenePath)
 	{
-		if (_isTransitioning || _quitting)
+		if (_quitting || _phase == Phase.Leaving)
 			return;
 
 		if (!ResourceLoader.Exists(scenePath))
@@ -106,7 +109,16 @@ public partial class SceneTransition : CanvasLayer
 			return;
 		}
 
-		_isTransitioning = true;
+		// Once the new menu owns keyboard focus, Enter can launch a visit
+		// before the cover has faded out. Keep that first selection without
+		// accepting double presses from the scene we just left.
+		if (_phase == Phase.Revealing)
+		{
+			_nextScene ??= scenePath;
+			return;
+		}
+
+		_phase = Phase.Leaving;
 		_cover.Show();
 		_cover.MouseFilter = Control.MouseFilterEnum.Stop;
 
@@ -118,6 +130,7 @@ public partial class SceneTransition : CanvasLayer
 		Error error = tree.ChangeSceneToFile(scenePath);
 		if (error != Error.Ok)
 		{
+			_phase = Phase.Revealing;
 			GD.PushError(
 				$"SceneTransition: Szenenwechsel fehlgeschlagen: {error}");
 			SceneChangeFailed?.Invoke(scenePath, error.ToString());
@@ -127,6 +140,7 @@ public partial class SceneTransition : CanvasLayer
 		}
 
 		await ToSignal(tree, SceneTree.SignalName.SceneChanged);
+		_phase = Phase.Revealing;
 		int frameCount = Mathf.Max(1, FramesBeforeReveal);
 		for (int frame = 0; frame < frameCount; frame++)
 		{
@@ -152,8 +166,15 @@ public partial class SceneTransition : CanvasLayer
 
 	private void FinishTransition()
 	{
+		_phase = Phase.Idle;
+		if (_quitting)
+			return;
 		_cover.Hide();
 		_cover.MouseFilter = Control.MouseFilterEnum.Ignore;
-		_isTransitioning = false;
+		if (_nextScene == null)
+			return;
+		string next = _nextScene;
+		_nextScene = null;
+		ChangeScene(next);
 	}
 }

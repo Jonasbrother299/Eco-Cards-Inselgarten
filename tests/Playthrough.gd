@@ -24,14 +24,17 @@ func key(code: Key, ctrl := false):
 		root.push_input(event, true)
 	await process_frame
 
-func scene_ready(expected: String):
+func scene_ready(expected: String, wait_for_fade := true):
 	var start := Time.get_ticks_msec()
 	while not current_scene or current_scene.name != expected:
 		if Time.get_ticks_msec() - start > 45000:
 			check(false, "Zeitüberschreitung beim Laden von " + expected)
 			return
 		await process_frame
-	await create_timer(0.9).timeout
+	if wait_for_fade:
+		await create_timer(0.9).timeout
+	else:
+		await process_frame
 
 func save() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(SLOT))
@@ -512,10 +515,29 @@ func run():
 	await key(KEY_ESCAPE)
 	current_scene.get_node("GameManager").notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	await key(KEY_ESCAPE)
-	await scene_ready("MainMenu")
+	await scene_ready("MainMenu", false)
 	var again = current_scene.find_child("VisitFox",true,false)
 	check(not paused and again.is_visible_in_tree() and again.has_focus() and root.disable_3d,
 			"Aus der Begegnung zur richtigen Albumseite")
+	# Keyboard focus is already active under the fading cover. Select the
+	# next visit immediately, before the previous transition has finished.
+	var next_visit = current_scene.find_child("VisitDuck",true,false)
+	check(root.get_node("SceneTransition/%Cover").visible and next_visit.is_visible_in_tree(),
+			"Zweite Begegnung ist während der Blende wählbar")
+	next_visit.grab_focus()
+	await key(KEY_ENTER)
+	await create_timer(0.9).timeout
+	if current_scene and current_scene.name == "MainMenu":
+		check(false, "Schnelle Auswahl im Album darf das Hauptmenü nicht sperren")
+		return
+	await scene_ready("Main")
+	visit = current_scene.get_node("GameManager/Visitor")
+	check(paused and visit.Visiting and visit.has_node("Stockente") and not root.disable_3d,
+			"Direkt vom Fuchs zur Schilfbucht wechseln")
+	await key(KEY_V)
+	await scene_ready("MainMenu")
+	check(current_scene.find_child("VisitDuck",true,false).has_focus() and root.disable_3d,
+			"Nach schnellem Wechsel ist die zweite Begegnung ausgewählt")
 	check(FileAccess.get_file_as_string(SLOT) == actual and
 			FileAccess.get_file_as_string(SLOT + ".bak") == backup and
 			FileAccess.get_file_as_string(record_path) == games_before,
