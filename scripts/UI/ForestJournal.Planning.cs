@@ -20,9 +20,19 @@ public partial class ForestJournal
 		}
 		if (_handButtons.Length == 0)
 			Text(info, "Morgen ziehst du neue Karten.", 26, 225, 501, 86, 22, Fog);
-		Text(info, "Wähle ein Feld per Klick oder mit den Pfeiltasten. Der Punkt unter einer Pflanze zeigt, dass sie wächst.",
-			26, 422, 506, 81, 19, Fog, wrap: true);
-		_map = Add(panel, new LightMap { Name = "Plan" }, 14, 8, 561, 499);
+		var path = _game.LanternPath;
+		if (path == null)
+			Text(info, "Wähle ein Feld per Klick oder mit den Pfeiltasten. Der Punkt unter einer Pflanze zeigt, dass sie wächst.",
+				26, 422, 506, 81, 19, Fog, wrap: true);
+		else
+		{
+			string label = $"Lichterpfad   ·   {path.Ready}/{path.Steps.Count-1} reif";
+			string hint = path.Connected ? "Die Brücke leuchtet. Mit F schaltest du beim Tierbesuch das Abendlicht ein." :
+				"Verbinde Eiche und Brücke mit reifen Pflanzen. Die goldenen Punkte zeigen einen möglichen Weg.";
+			Text(info,label,26,409,506,36,21,Gold,true);
+			Text(info,hint,26,442,506,66,19,Fog,wrap:true);
+		}
+		_map = Add(panel, new LightMap { Name = "Plan", Path = path }, 14, 8, 561, 499);
 		var highlighted = new bool[_handButtons.Length];
 		_map.Selected += field =>
 		{

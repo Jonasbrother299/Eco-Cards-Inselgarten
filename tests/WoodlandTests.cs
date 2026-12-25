@@ -19,6 +19,8 @@ public partial class WoodlandTests : Node
 		try
 		{
 			CheckBoard();
+			CheckLightPath();
+			CheckAlbum();
 			CheckPuzzles();
 			CheckGuideAndWater();
 			CheckShovelOrder();
@@ -82,6 +84,56 @@ public partial class WoodlandTests : Node
 			Turn.Free();
 			Board.Free();
 		}
+	}
+
+	private void CheckLightPath()
+	{
+		using var game = new Match(new(Chapter.Fox));
+		var data = game.Board.BoardData;
+		var landing = data.GetTile(new(4, -3));
+		LightPath Path() => LightPath.Find(data, landing);
+		Check(Path() is { Ready: 0, Gaps: 4, Connected: false }, "Vier Schritte zum Ufer");
+		Check(LightPath.Find(data, new(landing.Coord)) == null && LightPath.Find(data, null) == null,
+			"Nur Felder der eigenen Insel zählen");
+		game.Place(new(1, 0), PlantType.Moss, true);
+		var middle = game.Place(new(2, -1), PlantType.Flower);
+		game.Place(new(3, -2), PlantType.Flower, true);
+		game.Place(landing.Coord, PlantType.Flower, true);
+		Check(Path() is { Gaps: 0, Growing: 1, Ready: 3, Connected: false }, "Junge Blume unterbricht das Licht");
+		game.Place(new(2, 0), PlantType.Flower, true);
+		var detour = game.Place(new(3, -1), PlantType.Flower, true);
+		Check(Path() is { Ready: 5, Connected: true } && !Path().Steps.Contains(middle),
+			"Ein fertiger Umweg ist besser als der kürzere, unfertige Pfad");
+		while (!middle.Plant.IsMature) middle.Plant.GrowOneRound();
+		Check(Path() is { Ready: 4, Connected: true } && Path().Steps.Contains(middle),
+			"Kürzeste durchgehende Verbindung");
+		middle.RemovePlantAndBlockTile(2);
+		Check(Path() is { Ready: 5, Connected: true } && Path().Steps.Contains(detour),
+			"Den Pfad nach dem Absterben einer Pflanze neu bestimmen");
+		detour.RemovePlant();
+		Check(!Path().Connected && Path().Gaps == 1 && !Path().Steps.Any(field => field.IsBlocked),
+			"Freie Lücke vor gesperrtem Feld bevorzugen");
+		data.GetTile(default).RemovePlant();
+		Check(Path() == null, "Kein Lichterpfad ohne Eiche");
+	}
+
+	private void CheckAlbum()
+	{
+		var stamp = new DateTime(2026, 12, 24, 23, 59, 59, 123);
+		foreach (var subject in ForestAlbum.Subjects)
+		{
+			string file = ForestAlbum.FileName(stamp, subject);
+			Check(ForestAlbum.Identify(file) == subject &&
+				ForestAlbum.Find(subject.Species, subject.Moment) == subject,
+				"Datei und Motiv passen zusammen: " + subject.Code);
+		}
+		string first = ForestAlbum.FileName(stamp, ForestAlbum.Subjects[0]);
+		Check(ForestAlbum.Identify(ForestAlbum.FileName(stamp, null)) == null &&
+			ForestAlbum.Identify(first.Replace("12-24", "13-24")) == null &&
+			ForestAlbum.Identify(first + ".tmp") == null && ForestAlbum.Identify("../" + first) == null,
+			"Alte, fremde und unvollständige Postkarten zählen nicht");
+		Check(ForestAlbum.Subjects.GroupBy(photo => photo.Species).Count(group => group.Count() == 3) == 3,
+			"Drei Motive pro Tier");
 	}
 
 	private void CheckPuzzles()

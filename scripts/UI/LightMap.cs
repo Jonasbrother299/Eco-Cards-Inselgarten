@@ -12,6 +12,7 @@ public partial class LightMap : Control
 	private HexTileData _selected;
 	private Texture2D _art;
 	public HexTileData Current => _selected;
+	internal LightPath Path { get; set; }
 	public Func<HexTileData, bool> Legal { get; set; }
 	public event Action<HexTileData> Activated;
 	private float _radius;
@@ -145,6 +146,36 @@ public partial class LightMap : Control
 				else if (cell.LightLevel == LightLevel.PartialShade)
 					DrawArc(point, 2.9f, Mathf.Pi * .5f, Mathf.Pi * 1.5f, 9, mark, 5.8f, true);
 			}
+		}
+		if (Path != null) DrawPath();
+	}
+
+	private void DrawPath()
+	{
+		var steps = Path.Steps;
+		for (int i=1;i<steps.Count;i++)
+		{
+			Vector2 from = _centers[steps[i-1]], to = _centers[steps[i]];
+			Color tint = steps[i].Plant is { IsMature:true } ? Mint : Gold;
+			for (int j=-1;j<=1;j++)
+			{
+				Vector2 dot = from.Lerp(to,.5f+j*.14f);
+				DrawCircle(dot,4.7f,Ink,true,-1,true);
+				DrawCircle(dot,3.2f,tint,true,-1,true);
+			}
+		}
+
+		// Two rails and five planks mark the real crossing at the edge,
+		// leaving the light and plant symbols inside the field unobstructed.
+		Vector2 point = _centers[Path.Landing];
+		Vector2 axis = (point-_centers[steps[0]]).Normalized();
+		Vector2 side = axis.Orthogonal()*9;
+		Vector2 start = point + axis*(_radius*.57f);
+		for (int i=0;i<5;i++)
+		{
+			var plank = start + axis*(i*5.2f);
+			DrawLine(plank-side,plank+side,Ink,6,true);
+			DrawLine(plank-side*.88f,plank+side*.88f,Path.Connected ? Mint : Gold,3.2f,true);
 		}
 	}
 

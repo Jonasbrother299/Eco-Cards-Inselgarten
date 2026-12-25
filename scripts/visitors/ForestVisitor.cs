@@ -6,6 +6,11 @@ using static Godot.Mathf;
 public partial class ForestVisitor : Node3D
 {
 	private Habitat _habitat;
+	private WildlifeTrail _trail;
+	private Button _duskButton;
+	private DroughtWorldEffect.TwilightView _evening;
+	private float _dusk;
+	private bool _lanterns;
 	private VisitorJourney _journey;
 	private WildlifeView _view;
 	private Camera3D _portrait;
@@ -40,6 +45,7 @@ public partial class ForestVisitor : Node3D
 	internal void Populate(Habitat habitat, WildlifeTrail trail, CanvasLayer hud, bool resumed)
 	{
 		_habitat = habitat;
+		_trail = trail;
 		_hud = hud;
 		GlobalTransform = trail.Frame.GlobalTransform;
 		_journey = habitat.Id switch
@@ -55,8 +61,13 @@ public partial class ForestVisitor : Node3D
 
 	public override void _Process(double delta)
 	{
-		if (_held || (Visiting && !_bar.Visible))
-			return;
+		if (Visiting && !_bar.Visible) return;
+		if (_evening != null && _dusk != (_lanterns ? 1f : 0f))
+		{
+			_dusk = MoveToward(_dusk,_lanterns ? 1f : 0f,(float)delta*1.35f);
+			ApplyDusk(SmoothStep(0,1,_dusk));
+		}
+		if (_held) return;
 		_clock += (float)delta;
 		_route = Min(_route+(float)delta,_journey.Duration);
 		_lookTime += (float)delta;
@@ -97,6 +108,9 @@ public partial class ForestVisitor : Node3D
 		}
 		_hud.Visible = false;
 		_caption.Show();
+		_evening = _trail.Lit ? GetNodeOrNull<DroughtWorldEffect>("../../WorldEnvironment")?.PreviewTwilight() : null;
+		_duskButton.Visible = _evening != null;
+		_duskButton.Text = "Abendlicht   ·   F";
 		_album.Read();
 		_journey.Detail(true);
 		ResetView();
@@ -123,6 +137,10 @@ public partial class ForestVisitor : Node3D
 		_held = false;
 		SetProcessInput(false);
 		_caption.Hide();
+		if (_dusk > 0) ApplyDusk(0);
+		_evening = null;
+		_lanterns = false;
+		_dusk = 0;
 		if (_sun != null) _sun.ShadowBlur = _boardBlur;
 		_hud.Visible = true;
 		_boardCamera.MakeCurrent();
@@ -159,6 +177,9 @@ public partial class ForestVisitor : Node3D
 		var photo = ForestUI.Action(_bar,"Photo","Foto   ·   P",0,0,161,66,23,OpenPostcard);
 		photo.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.KeepSize);
 		photo.Position = new(_bar.Size.X - 438,26);
+		_duskButton = ForestUI.Action(_bar,"Dusk","",0,0,269,66,23,ToggleDusk);
+		_duskButton.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop,Control.LayoutPresetMode.KeepSize);
+		_duskButton.Position = new(_bar.Size.X*.5f-134.5f,26);
 		var strip = ForestUI.Add(_bar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },0,0,877,62);
 		strip.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom,Control.LayoutPresetMode.KeepSize);
 		strip.Position = new(_bar.Size.X*.5f-438.5f,_bar.Size.Y-89);
@@ -174,6 +195,19 @@ public partial class ForestVisitor : Node3D
 		_collection.Position = new(_bar.Size.X-271,_bar.Size.Y-89);
 		_collection.TooltipText = "Sammle drei Fotomotive pro Tier. Hier findest du die Hinweise und deine Aufnahmen.";
 		reset.TooltipText = "Ziehen zum Drehen, Mausrad zum Zoomen. Pos1 setzt die Kamera zurück.";
+	}
+
+	private void ApplyDusk(float amount)
+	{
+		_evening?.Apply(amount);
+		_trail.Twilight(amount);
+	}
+
+	private void ToggleDusk()
+	{
+		if (_evening == null) return;
+		_lanterns = !_lanterns;
+		_duskButton.Text = _lanterns ? "Tageslicht   ·   F" : "Abendlicht   ·   F";
 	}
 
 	private void UpdateButtons()
@@ -293,6 +327,7 @@ public partial class ForestVisitor : Node3D
 				{
 					case Key.P: OpenPostcard(); break;
 					case Key.B: OpenAlbum(); break;
+					case Key.F: ToggleDusk(); break;
 					case Key.V or Key.Escape: ReturnToBoard(); break;
 					case Key.A: Replay(); break;
 					case Key.Space: Hold(); break;

@@ -126,6 +126,7 @@ func run():
 	var visitor = manager.get_node("Visitor")
 	check(current_scene.get_node("Waldbruecke").visible and manager.get_node("Visitor/Rotfuchs") is Skeleton3D,
 			"Echter Steg und beweglicher Fuchs")
+	check(not visitor.find_child("Dusk", true, false).visible, "Ohne Pflanzenpfad kein Abendlicht")
 	await key(KEY_A)
 	await key(KEY_SPACE)
 	var paw = visitor.get_node("Rotfuchs").transform
@@ -272,6 +273,35 @@ func run():
 	await process_frame
 	check(not paused and not root.disable_3d and save().Continuing and save().Found, "Nach dem Sieg weiterspielen")
 	await process_frame
+	# Extend the existing game with a continuous route to the eastern bank.
+	# Insert just the new plots. The original random state is a 64-bit integer.
+	var trail_save := FileAccess.open(SLOT, FileAccess.WRITE)
+	var route := ""
+	for q in range(1, 5):
+		route += '{"Q":%d,"R":%d,"Type":3,"Remaining":0,"Blocked":0,"Spread":false,"HandIndex":null},' % [q,1-q]
+	trail_save.store_string(saved_bytes.replace('"Plots":[', '"Plots":[' + route))
+	trail_save.close()
+	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Partie mit Lichterpfad laden")
+	await scene_ready("MainMenu")
+	current_scene.get_node("%ResumeButton").pressed.emit()
+	await scene_ready("Main")
+	var daylight := current_scene.get_node("DirectionalLight3D") as DirectionalLight3D
+	var color_before := daylight.light_color
+	var energy_before := daylight.light_energy
+	var trail_before := FileAccess.get_file_as_string(SLOT)
+	await key(KEY_V)
+	var visit = current_scene.get_node("GameManager/Visitor")
+	check(visit.find_child("Dusk", true, false).is_visible_in_tree() and
+			current_scene.find_child("Brückenlichter", true, false).is_visible_in_tree(),
+			"Lichterpfad auch nach dem Laden aus den Pflanzen ermitteln")
+	await key(KEY_SPACE)
+	await key(KEY_F)
+	visit.call("_process",1.0)
+	check(daylight.light_energy < energy_before and daylight.light_color != color_before,
+			"Auch im Standbild zum Abendlicht wechseln")
+	await key(KEY_ESCAPE)
+	check(not paused and daylight.light_color == color_before and daylight.light_energy == energy_before and
+			FileAccess.get_file_as_string(SLOT) == trail_before, "Wetter und Spielstand nach dem Abendlicht")
 	# Reuse the first legal placement with a nearly empty reserve. Keep the
 	# original JSON text so that the unsigned 64-bit random state stays intact.
 	var file := FileAccess.open(SLOT, FileAccess.WRITE)

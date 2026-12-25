@@ -64,7 +64,7 @@ public partial class GameHub
 		_visit = Action(this, "Visit", "", 0, 0, 298, 57, 22, _gameManager.Visit);
 		_visit.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize);
 		_visit.Position = new(26, Size.Y - 243);
-		_visit.TooltipText = "Deinen Waldbewohner aus der Nähe ansehen.";
+		_visit.TooltipText = "Tier ansehen und fotografieren. Die Ankunft lässt sich mit A wiederholen.";
 		_visit.Hide();
 		_journal = new ForestJournal { Name = "Journal" };
 		AddChild(_journal);
@@ -99,6 +99,7 @@ public partial class GameHub
 	private void UpdateJournal(WaterBalanceCalculation balance)
 	{
 		_balance = balance;
+		_gameManager.RefreshLightPath();
 		_confirmUntil = 0;
 		_discardUntil = 0;
 		var plan = _turnManager.Plan;
@@ -111,6 +112,12 @@ public partial class GameHub
 			habitat == null || _turnManager.HabitatFound
 				? $"Sammle {_turnManager.Config.WinWaterLimit} Wasser, damit die Eiche weiterlebt."
 				: habitat.Goal;
+		if (_gameManager.LanternPath is { } path && _turnManager.HabitatFound)
+		{
+			string first = state.IsContinuingAfterVictory ? "Halte den Vorrat über null." : $"Sammle {_turnManager.Config.WinWaterLimit} Wasser.";
+			_goal.Text = first + "\n" + (path.Connected ? "Abendlicht im Besuch  ·  F" :
+				$"Lichterpfad  {path.Ready}/{path.Steps.Count-1}  ·  L");
+		}
 		_journalHint.Text = _turnManager.CanTrade
 			? "Tab  Buch    ·    L  Karte    ·    T  Tausch"
 			: "Tab   Tagebuch     ·     L   Lichtkarte";
@@ -226,7 +233,7 @@ public partial class GameHub
 	private void OnHabitatCompleted()
 	{
 		string animal = _turnManager.Plan.Habitat.Animal;
-		Notice($"Der {animal} hat ein Zuhause gefunden!", Gold, 4.0f);
+		Notice($"Der {animal} kommt über die Brücke.   ·   Besuch mit V", Gold, 4.0f);
 	}
 
 	public void Notice(string text, Color color, float hold = 2.2f)

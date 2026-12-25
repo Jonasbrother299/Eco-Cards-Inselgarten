@@ -1,0 +1,42 @@
+using Godot;
+
+public partial class DroughtWorldEffect
+{
+	// Capture the weather as it actually looks when entering the portrait.
+	// Previewing twilight does not advance the day or resolve any weather.
+	internal sealed class TwilightView
+	{
+		private readonly DroughtWorldEffect _world;
+		private readonly Color _ambient;
+		private readonly Color _sun;
+		private readonly float _energy;
+		private readonly float _sunEnergy;
+		private readonly float _sky;
+		private readonly ProcessModeEnum _swarmMode;
+
+		public TwilightView(DroughtWorldEffect world)
+		{
+			_world = world;
+			_ambient = world.Environment.AmbientLightColor;
+			_energy = world.Environment.AmbientLightEnergy;
+			_sun = world._directionalLight.LightColor;
+			_sunEnergy = world._directionalLight.LightEnergy;
+			_sky = world._skyNightAmount;
+			_swarmMode = world._nightFireflies?.ProcessMode ?? ProcessModeEnum.Inherit;
+		}
+
+		public void Apply(float t)
+		{
+			_world.Environment.AmbientLightColor = _ambient.Lerp(new("7799dc"),t);
+			_world.Environment.AmbientLightEnergy = Mathf.Lerp(_energy,.64f,t);
+			_world._directionalLight.LightColor = _sun.Lerp(new("879ede"),t);
+			_world._directionalLight.LightEnergy = Mathf.Lerp(_sunEnergy,.92f,t);
+			if (_world._nightFireflies != null)
+				_world._nightFireflies.ProcessMode = t>0 ? ProcessModeEnum.Always : _swarmMode;
+			_world.SetSkyNightAmount(Mathf.Lerp(_sky,.987f,t));
+		}
+	}
+
+	internal TwilightView PreviewTwilight() =>
+		_directionalLight == null || Environment == null ? null : new(this);
+}

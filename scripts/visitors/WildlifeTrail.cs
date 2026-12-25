@@ -10,6 +10,9 @@ internal sealed class WildlifeTrail
 	private readonly float _forestY;
 	public readonly Node3D Frame = new() { Name = "Waldpfad" };
 	public float Span { get; }
+	public HexTileData LandingTile { get; }
+	public bool Lit => _lights?.Visible == true;
+	private BridgeLights _lights;
 	public float Den => -Span - 4.23f;
 	public float Glade => -Span - 1.86f;
 	public float Landing => Span - .98f;
@@ -27,6 +30,18 @@ internal sealed class WildlifeTrail
 			Span = bridge.HalfSpan;
 			Frame.GlobalTransform = bridge.GlobalTransform * new Transform3D(
 				new Basis(Vector3.Up,Pi),Vector3.Down * bridge.DeckElevation);
+			// Derive the target field from the actual bridge. A change to its
+			// angle or to the board radius must also move the map marker.
+			var end = Frame.Transform * new Vector3(0,0,Span);
+			float nearest = float.PositiveInfinity;
+			foreach (var cell in board.BoardData.Tiles.Values)
+			{
+				Vector3 point = board.GetTileView(cell.Coord).Position;
+				float d = point.DistanceSquaredTo(end);
+				if (d >= nearest) continue;
+				nearest = d;
+				LandingTile = cell;
+			}
 			BindRails();
 		}
 		else
@@ -46,6 +61,20 @@ internal sealed class WildlifeTrail
 	public float StepHeight(Vector3 p) => _bridge?.StepHeight(p.X,p.Z,_forestY) ?? 0;
 	public void ShadeDeck(Transform3D fox, Vector2[] paws) =>
 		_bridge?.ShadeDeck(fox.Origin, fox.Basis.Z, paws);
+
+	public void Light(bool on)
+	{
+		if (on == Lit || _bridge == null) return;
+		if (on && _lights == null)
+		{
+			_lights = new BridgeLights { Name = "Brückenlichter" };
+			Frame.AddChild(_lights);
+			_lights.Build(this,_bridge);
+		}
+		_lights.Visible = on;
+	}
+
+	public void Twilight(float amount) => _lights?.Twilight(amount);
 
 	private void Dress(BoardManager board, Chapter chapter)
 	{

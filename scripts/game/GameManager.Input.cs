@@ -4,6 +4,18 @@ public partial class GameManager
 {
 	private ForestVisitor _visitor;
 	private WildlifeTrail _trail;
+	internal LightPath LanternPath { get; private set; }
+
+	internal void RefreshLightPath()
+	{
+		if (_trail?.LandingTile == null) return;
+		var previous = LanternPath;
+		LanternPath = LightPath.Find(_boardManager.BoardData,_trail.LandingTile);
+		bool lit = LanternPath?.Connected == true;
+		_trail.Light(lit);
+		if (lit && previous is { Connected: false })
+			_gameHub.Notice("Der Lichterpfad steht! Die Brücke leuchtet.",ForestUI.Gold,4);
+	}
 
 	// All siblings have entered the tree before the board generates its shore.
 	// Keep classic and tutorial islands intact.
