@@ -8,7 +8,7 @@ using static ForestUI;
 public partial class LightMap : Control
 {
 	private readonly Dictionary<HexTileData, Vector2> _centers = new();
-	private readonly Vector2[] _hex = new Vector2[6];
+	private readonly MapShapes _shapes = new();
 	private HexTileData _selected;
 	private Texture2D _art;
 	public HexTileData Current => _selected;
@@ -121,33 +121,46 @@ public partial class LightMap : Control
 			bool legal = Legal?.Invoke(cell) == true;
 			if (Legal != null && !cell.IsOccupied && !legal)
 				tint = tint.Lerp(Spruce, .67f);
-			if (selected || legal)
-				Hex(point, .97f, selected ? Gold : Paper);
-			Hex(point, selected || legal ? .85f : .91f, selected ? Ink : tint);
+			bool path = Path?.Steps.Contains(cell) == true;
+			if (selected || legal || path)
+				_shapes.Hex(point,_radius*.97f,selected ? Gold : legal ? Paper : Ink);
+			if (path && !selected)
+				_shapes.Hex(point,_radius*(legal?.868f:.902f),cell.Plant?.IsMature == true ? Mint : new Color("dc8c30"));
+			Color background = selected ? Ink : tint;
+			_shapes.Hex(point,_radius*(selected?.82f:path?.788f:legal?.85f:.91f),background);
 			Color mark = selected ? Paper : Ink;
-			if (cell.Plant is { } plant)
+			if (cell.Plant != null)
+				continue;
+			if (cell.IsBlocked)
 			{
-				float radius = _radius * (plant.IsMature ? .66f : .54f);
-				var center = plant.IsMature ? point : point + Vector2.Up * 3;
-				DrawTextureRectRegion(_art,
-					new Rect2(center - Vector2.One * radius, Vector2.One * radius * 2),
-					IconRegion(plant.Definition.Type));
-				if (!plant.IsMature)
-					DrawCircle(point + Vector2.Down * 15, 2.6f, mark);
+				var span = new Vector2(5,5);
+				_shapes.Strip(point-span,point+span,2.4f,mark);
+				span.X = -5;
+				_shapes.Strip(point-span,point+span,2.4f,mark);
+				continue;
 			}
-			else if (cell.IsBlocked)
-				DrawString(Bold, point + new Vector2(-25, 7), "×", HorizontalAlignment.Center, 50, 20, mark);
-			else
-			{
-				// The phase of the disc encodes shade even when colors are hard to distinguish.
-				DrawCircle(point, 7, mark, false, 1.6f, true);
-				if (cell.LightLevel == LightLevel.Sun)
-					DrawCircle(point, 4.7f, mark, true, -1, true);
-				else if (cell.LightLevel == LightLevel.PartialShade)
-					DrawArc(point, 2.9f, Mathf.Pi * .5f, Mathf.Pi * 1.5f, 9, mark, 5.8f, true);
-			}
+			// Full disc, half disc and hollow ring also work without colour.
+			_shapes.Dot(point,8.2f,mark);
+			_shapes.Dot(point,6.1f,background);
+			if (cell.LightLevel != LightLevel.Shade)
+				_shapes.Dot(point,4.52f,mark,cell.LightLevel == LightLevel.PartialShade);
 		}
 		if (Path != null) DrawPath();
+		_shapes.Draw(GetCanvasItem());
+
+		// All plant images are regions on a single atlas.
+		foreach (var (cell, point) in _centers)
+		{
+			if (cell.Plant is not { } plant) continue;
+			float radius = _radius * (plant.IsMature ? .66f : .54f);
+			var center = plant.IsMature ? point : point + Vector2.Up * 3;
+			DrawTextureRectRegion(_art,
+				new Rect2(center - Vector2.One * radius, Vector2.One * radius * 2),
+				IconRegion(plant.Definition.Type));
+			if (!plant.IsMature)
+				_shapes.Dot(point + Vector2.Down*(_radius*.636f),3f,_selected == cell ? Paper : Ink);
+		}
+		_shapes.Draw(GetCanvasItem());
 	}
 
 	private void DrawPath()
@@ -157,16 +170,16 @@ public partial class LightMap : Control
 		{
 			Vector2 from = _centers[steps[i-1]], to = _centers[steps[i]];
 			Color tint = steps[i].Plant is { IsMature:true } ? Mint : Gold;
-			for (int j=-1;j<=1;j++)
+			int count = _radius > 39 ? 2 : 1;
+			for (int j=-count;j<=count;j++)
 			{
-				Vector2 dot = from.Lerp(to,.5f+j*.14f);
-				DrawCircle(dot,4.7f,Ink,true,-1,true);
-				DrawCircle(dot,3.2f,tint,true,-1,true);
+				Vector2 dot = from.Lerp(to,.5f+j*.14f/count);
+				_shapes.Dot(dot,5.3f,Ink);
+				_shapes.Dot(dot,3.54f,tint);
 			}
 		}
 
-		// Two rails and five planks mark the real crossing at the edge,
-		// leaving the light and plant symbols inside the field unobstructed.
+		// A small plank crossing at the edge mirrors the 3D bridge.
 		Vector2 point = _centers[Path.Landing];
 		Vector2 axis = (point-_centers[steps[0]]).Normalized();
 		Vector2 side = axis.Orthogonal()*9;
@@ -174,15 +187,8 @@ public partial class LightMap : Control
 		for (int i=0;i<5;i++)
 		{
 			var plank = start + axis*(i*5.2f);
-			DrawLine(plank-side,plank+side,Ink,6,true);
-			DrawLine(plank-side*.88f,plank+side*.88f,Path.Connected ? Mint : Gold,3.2f,true);
+			_shapes.Strip(plank-side,plank+side,6,Ink);
+			_shapes.Strip(plank-side*.88f,plank+side*.88f,3.2f,Path.Connected ? Mint : Gold);
 		}
-	}
-
-	private void Hex(Vector2 center, float size, Color tint)
-	{
-		for (int i = 0; i < _hex.Length; i++)
-			_hex[i] = center + Vector2.FromAngle(Mathf.Tau * i / 6) * (_radius * size);
-		DrawColoredPolygon(_hex, tint);
 	}
 }
