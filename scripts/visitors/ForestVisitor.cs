@@ -24,6 +24,9 @@ public partial class ForestVisitor : Node3D
 	private Control _bar;
 	private Button _action;
 	private Button _pause;
+	private ArrivalTimeline _timeline;
+	private const float ReactionLength = 3.21f;
+	private bool InReaction => _arrived && _lookTime <= ReactionLength;
 	private Label _location;
 	private Button _collection;
 	private AlbumBook _book;
@@ -55,7 +58,7 @@ public partial class ForestVisitor : Node3D
 			Chapter.Owl => new OwlJourney(this,trail),
 			_ => new ButterflyJourney(this,trail)
 		};
-		_route = resumed || trail.Span <= 0 ? _journey.Duration : 0;
+		_clock = _route = resumed || trail.Span <= 0 ? _journey.Duration : 0;
 		Sample();
 		SetProcessInput(false);
 	}
@@ -81,7 +84,7 @@ public partial class ForestVisitor : Node3D
 	private void Sample()
 	{
 		_lastPose = _clock;
-		float reaction = SmoothStep(0,.39f,_lookTime)*(1-SmoothStep(2.2f,3.21f,_lookTime));
+		float reaction = SmoothStep(0,.39f,_lookTime)*(1-SmoothStep(2.2f,ReactionLength,_lookTime));
 		var previousMoment = _view.Moment;
 		_view = _journey.Sample(_clock,_route,reaction,_angle);
 		bool previous = _arrived;
@@ -190,6 +193,8 @@ public partial class ForestVisitor : Node3D
 		var play = ForestUI.Action(strip,"Replay","Ankunft   ·   A",0,0,259,62,21,Replay);
 		play.TooltipText = "Den Weg vom Wald zur Insel noch einmal ansehen.";
 		_pause = ForestUI.Action(strip,"Still","",274,0,300,62,21,Hold);
+		_pause.TooltipText = "Halte die Bewegung an, um eine Pose mit dem Zeitregler auszuwählen.";
+		_timeline = new ArrivalTimeline(_bar, Seek, Step);
 		_action = ForestUI.Action(strip,"Call","",589,0,288,62,21,Interact);
 		var reset = ForestUI.Action(_bar,"ResetView","Kamera   ·   Pos1",0,0,240,62,20,ResetView);
 		reset.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft,Control.LayoutPresetMode.KeepSize);
@@ -216,6 +221,8 @@ public partial class ForestVisitor : Node3D
 
 	private void UpdateButtons()
 	{
+		_timeline.Update(_held, InReaction, InReaction ? _lookTime : _route,
+			InReaction ? ReactionLength : _journey.Duration);
 		_pause.Text = _held ? "Weiter   ·   Leertaste" : "Halt   ·   Leertaste";
 		_action.Text = !_arrived ? "Zum Ufer   ·   E" : _habitat.Id == Chapter.Butterfly ?
 			"Flügel öffnen   ·   E" : "Anlocken   ·   E";
@@ -252,7 +259,7 @@ public partial class ForestVisitor : Node3D
 	private void Replay()
 	{
 		_held = false;
-		_route = 0;
+		_clock = _route = 0;
 		_lookTime = 8;
 		ResetView();
 		UpdateButtons();
@@ -264,12 +271,35 @@ public partial class ForestVisitor : Node3D
 		UpdateButtons();
 	}
 
+	private void Step(int direction)
+	{
+		Seek((InReaction ? _lookTime : _route) + direction / 30f);
+	}
+
+	private void Seek(float position)
+	{
+		_held = true;
+		if (InReaction)
+		{
+			float time = Clamp(position, 0, ReactionLength);
+			_clock += time - _lookTime;
+			_lookTime = time;
+		}
+		else
+		{
+			_clock = _route = Clamp(position, 0, _journey.Duration);
+			_lookTime = 8;
+		}
+		Sample();
+		UpdateButtons();
+	}
+
 	private void Interact()
 	{
 		_held = false;
 		if (!_arrived)
 		{
-			_route = _journey.Duration;
+			_clock = _route = _journey.Duration;
 			ResetView();
 		}
 		else
@@ -320,6 +350,27 @@ public partial class ForestVisitor : Node3D
 		PostcardCamera.Open(this,_bar,portrait:true);
 	}
 
+	internal bool FrameKey(Key key)
+	{
+		switch (key)
+		{
+			case Key.Home: ResetView(); break;
+			case Key.Left or Key.Right:
+				_angle += key == Key.Left ? -.087f : .087f;
+				UpdateCamera();
+				break;
+			case Key.W or Key.S:
+				_pitch = Clamp(_pitch + (key == Key.W ? .073f : -.073f), -.89f, 1.16f);
+				UpdateCamera();
+				break;
+			case Key.Up or Key.Down:
+				Zoom(key == Key.Up ? -.085f : .085f);
+				break;
+			default: return false;
+		}
+		return true;
+	}
+
 	public override void _Input(InputEvent e)
 	{
 		if (!Visiting || _book != null)
@@ -327,7 +378,8 @@ public partial class ForestVisitor : Node3D
 		switch (e)
 		{
 			case InputEventKey { Pressed: true } key when _bar.Visible:
-				if (key.Echo && key.Keycode is not (Key.Left or Key.Right or Key.Up or Key.Down))
+				if (FrameKey(key.Keycode)) break;
+				if (key.Echo && key.Keycode is not (Key.Comma or Key.Period))
 					return;
 				switch (key.Keycode)
 				{
@@ -338,19 +390,14 @@ public partial class ForestVisitor : Node3D
 					case Key.A: Replay(); break;
 					case Key.Space: Hold(); break;
 					case Key.E: Interact(); break;
-					case Key.Home: ResetView(); break;
-					case Key.Left or Key.Right:
-						_angle += key.Keycode == Key.Left ? -.087f : .087f;
-						UpdateCamera();
-						break;
-					case Key.Up or Key.Down:
-						Zoom(key.Keycode == Key.Up ? -.085f : .085f);
-						break;
+					case Key.Comma: Step(-1); break;
+					case Key.Period: Step(1); break;
 					default: return;
 				}
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse:
-				_drag = mouse.Pressed && GetViewport().GuiGetHoveredControl() is not BaseButton;
+				var hover = GetViewport().GuiGetHoveredControl();
+				_drag = mouse.Pressed && hover is not BaseButton && !_timeline.Contains(hover);
 				return;
 			case InputEventMouseMotion motion when _drag:
 				_angle -= motion.Relative.X*.007f;

@@ -165,7 +165,7 @@ public partial class PostcardCamera : CanvasLayer
 			return;
 		// In particular, keep Esc from reaching the pause menu or the portrait.
 		GetViewport().SetInputAsHandled();
-		if (key.Echo || _taking)
+		if (_taking || _visitor?.FrameKey(key.Keycode) == true || key.Echo)
 			return;
 		switch (key.Keycode)
 		{

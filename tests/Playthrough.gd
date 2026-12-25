@@ -143,6 +143,16 @@ func run():
 	check(not visitor.find_child("Dusk", true, false).visible, "Ohne Pflanzenpfad kein Abendlicht")
 	await key(KEY_A)
 	await key(KEY_SPACE)
+	var scrub = visitor.find_child("ArrivalTime", true, false)
+	check(scrub.is_visible_in_tree() and is_equal_approx(scrub.max_value, 11.6), "Zeitregler im Standbild")
+	scrub.value = 7.5
+	var midstream = visitor.get_node("Rotfuchs").transform
+	check(visitor.CurrentPhoto == "Fuchs-Steg", "Zeitregler springt zum Steg")
+	await key(KEY_COMMA)
+	check(is_equal_approx(scrub.value, 7.5 - 1.0 / 30.0), "Ein Bild zurück")
+	await key(KEY_PERIOD)
+	check(visitor.get_node("Rotfuchs").transform.is_equal_approx(midstream), "Dasselbe Bild wiederfinden")
+	scrub.value = 0.0
 	var paw = visitor.get_node("Rotfuchs").transform
 	check(visitor.CurrentPhoto == "Fuchs-Bau", "Ankunft am Wurzelbau")
 	await key(KEY_B)
@@ -161,8 +171,20 @@ func run():
 	check(visitor.CurrentPhoto == "Fuchs-Ohren", "Reaktion für das Album")
 	await key(KEY_P)
 	check(paused and current_scene.has_node("PostcardCamera"), "Tierfoto")
+	var camera = root.get_camera_3d()
+	var before_photo = camera.transform
+	await key(KEY_LEFT)
+	check(not camera.transform.is_equal_approx(before_photo), "Tastatur im Fotomodus")
+	await key(KEY_HOME)
+	check(camera.transform.is_equal_approx(before_photo), "Bild im Fotomodus zurücksetzen")
 	await key(KEY_ESCAPE)
 	check(paused and not hud.is_visible_in_tree(), "Nach Tierfoto in Nahansicht bleiben")
+	await key(KEY_SPACE)
+	check(is_equal_approx(scrub.max_value, 3.21), "Eigene Zeitleiste beim Anlocken")
+	scrub.value = 0.01
+	check(visitor.CurrentPhoto == "", "Vor der Reaktion fehlt das Motiv")
+	scrub.value = 1.0
+	check(visitor.CurrentPhoto == "Fuchs-Ohren", "Reaktion scrubben")
 	await key(KEY_ESCAPE)
 	check(not paused and hud.is_visible_in_tree(), "Insel wiederherstellen")
 	await key(KEY_T)
