@@ -275,6 +275,18 @@ public partial class WoodlandTests : Node
 
 	private void CheckShovelOrder()
 	{
+		using (var pair = new Match())
+		{
+			var one = CardData.CreatePlantCard(PlantType.Moss);
+			var two = CardData.CreatePlantCard(PlantType.Moss);
+			pair.State.HandCards.Clear();
+			pair.State.HandCards.AddRange(new[] { one, two });
+			Check(one != two && one.PlantDefinition == two.PlantDefinition && one.CardImage == two.CardImage,
+				"Gleiche Karten teilen nur ihre Pflanzendaten");
+			Check(pair.Turn.TryPlayCardOnTile(two, pair.Board.GetTileData(new(0, 1)), out _) &&
+				pair.State.HandCards.Single() == one && pair.Turn.UndoPlacement() &&
+				pair.State.HandCards.SequenceEqual(new[] { one, two }), "Die zweite gleiche Karte zurückgeben");
+		}
 		foreach (int first in new[] { 0, 1, 2 })
 		foreach (int second in new[] { 0, 1, 2 })
 		{

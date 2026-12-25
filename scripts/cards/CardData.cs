@@ -1,34 +1,25 @@
 using Godot;
 
-[GlobalClass]
-public partial class CardData : Resource
+// Runtime cards live in C# hands, piles and undo lists. Their identities must
+// stay distinct even for two copies of the same plant. Only the definition
+// and artwork are shared Godot resources, so draws need no native allocation.
+public sealed class CardData
 {
-	[Export] public string CardName = "";
-	[Export] public Texture2D CardImage;
+	public PlantDefinition PlantDefinition { get; }
+	public string CardName => PlantDefinition.DisplayName;
+	public Texture2D CardImage => PlantDefinition.CardImage;
+	public CardType CardType => CardType.Plant;
+	public PlantType PlantType => PlantDefinition.Type;
 
-	// Nicht exportieren. Godot macht hier gerade Stress.
-	public CardType CardType = global::CardType.Plant;
-
-	[Export] public PlantType PlantType;
-	[Export] public PlantDefinition PlantDefinition;
+	private CardData(PlantDefinition definition) => PlantDefinition = definition;
 
 	public static CardData CreatePlantCard(PlantType plantType)
 	{
-		PlantDefinition definition = PlantDatabase.Get(plantType);
-		if (definition == null)
-		{
-			GD.PushError($"CardData: Plant definition is missing for {plantType}.");
-			return null;
-		}
+		var definition = PlantDatabase.Get(plantType);
+		if (definition != null)
+			return new CardData(definition);
 
-		CardData card = new CardData();
-
-		card.CardType = global::CardType.Plant;
-		card.PlantType = plantType;
-		card.PlantDefinition = definition;
-		card.CardName = definition.DisplayName;
-		card.CardImage = definition.CardImage;
-
-		return card;
+		GD.PushError($"CardData: Plant definition is missing for {plantType}.");
+		return null;
 	}
 }

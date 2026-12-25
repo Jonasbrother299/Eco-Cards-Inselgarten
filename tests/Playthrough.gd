@@ -304,13 +304,21 @@ func run():
 	await process_frame
 	check(not paused and not root.disable_3d and save().Continuing and save().Found, "Nach dem Sieg weiterspielen")
 	await process_frame
-	# Extend the existing game with a continuous route to the eastern bank.
-	# Insert just the new plots. The original random state is a 64-bit integer.
+	# A complete path to the eastern bank. Replace the whole plot array so
+	# a randomly spread moss cannot occupy a test coordinate twice. Keep
+	# the surrounding text to preserve the unsigned 64-bit random state.
 	var trail_save := FileAccess.open(SLOT, FileAccess.WRITE)
-	var route := ""
-	for q in range(1, 5):
-		route += '{"Q":%d,"R":%d,"Type":3,"Remaining":0,"Blocked":0,"Spread":false,"HandIndex":null},' % [q,1-q]
-	trail_save.store_string(saved_bytes.replace('"Plots":[', '"Plots":[' + route))
+	var route := [
+		{"Q": 0, "R": 0, "Type": 1}, {"Q": 1, "R": 0, "Type": 2}, {"Q": 0, "R": 1, "Type": 4}
+	]
+	for q in range(2, 5):
+		route.append({"Q": q, "R": 1-q, "Type": 3})
+	for plot in route:
+		plot.merge({"Remaining": 0, "Blocked": 0, "Spread": false, "HandIndex": null})
+	var start := saved_bytes.find('"Plots":[') + '"Plots":'.length()
+	var end := saved_bytes.find(']', start)
+	var connected := saved_bytes.left(start) + JSON.stringify(route) + saved_bytes.substr(end + 1)
+	trail_save.store_string(connected.replace('"CardsPlayed":2', '"CardsPlayed":5'))
 	trail_save.close()
 	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Partie mit Lichterpfad laden")
 	await scene_ready("MainMenu")

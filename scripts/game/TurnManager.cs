@@ -46,11 +46,22 @@ public partial class TurnManager : Node
 	private readonly Dictionary<HexCoord, CardData> _placedCardsThisTurn = new();
 
 	private BoardManager _boardManager;
+	private GameConfig _matchConfig;
 
 	public override void _Ready()
 	{
 		// Keep per-run flags and chapter balances out of the shared .tres resource.
-		Config = (GameConfig)(Config ?? GameConfig.LoadDefault()).Duplicate();
+		_matchConfig = (GameConfig)(Config ?? GameConfig.LoadDefault()).Duplicate();
+		Config = _matchConfig;
+	}
+
+	public override void _Notification(int what)
+	{
+		// Release the native objects owned by this match before the engine
+		// unloads C#. Never dispose the inspector resource or shared plants.
+		if (what != NotificationPredelete) return;
+		_rng.Dispose();
+		_matchConfig?.Dispose();
 	}
 
 	public void Setup(BoardManager boardManager)
