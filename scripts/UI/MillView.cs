@@ -25,6 +25,7 @@ internal partial class MillView : CanvasLayer
 	private bool _drag;
 	private Season _selected;
 	internal Season Shown => _selected;
+	internal bool IsEvening => _light>0;
 	private Action _closed;
 	private MillYear Year => _turn.State.Mill;
 

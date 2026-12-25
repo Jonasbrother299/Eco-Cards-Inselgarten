@@ -15,6 +15,7 @@ public partial class GameManager : Node
 	private const int MassPlantDeathThreshold = 10;
 	private static TutorialStartMode _tutorialStartMode;
 	private static RunPlan _nextPlan;
+	internal static bool MillRequested => _nextPlan.IsMill;
 	private static ForestSave _resume;
 	private bool _tutorialRun;
 	private int _visitDay;

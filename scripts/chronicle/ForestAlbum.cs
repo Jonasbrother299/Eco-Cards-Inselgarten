@@ -167,6 +167,15 @@ internal sealed class ForestAlbum
 		Previews[subject] = new(path, Modified(path), image.GetWidth(), image.GetHeight(), image.GetData());
 	}
 
+	internal static Texture2D Preview(string path)
+	{
+		if (!HasPngHeader(path)) return null;
+		using var image = Image.LoadFromFile(path);
+		if (image == null || image.IsEmpty()) return null;
+		Fit(image,ThumbnailWidth);
+		return ImageTexture.CreateFromImage(image);
+	}
+
 	public Texture2D Picture(ForestPhoto subject, int maxWidth)
 	{
 		if (!_pictures.TryGetValue(subject,out string path) || !HasPngHeader(path)) return null;

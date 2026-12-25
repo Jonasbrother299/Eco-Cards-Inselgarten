@@ -150,5 +150,6 @@ internal partial class GardenStudio : CanvasLayer
 	public override void _ExitTree()
 	{
 		GetViewport().SizeChanged -= Arrange;
+		GetWindow().FilesDropped -= Drop;
 	}
 }

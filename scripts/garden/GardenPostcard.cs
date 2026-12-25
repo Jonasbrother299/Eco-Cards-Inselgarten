@@ -1,0 +1,102 @@
+using Godot;
+using System;
+using System.Buffers.Binary;
+using System.IO;
+using System.Text;
+using FileAccess = System.IO.FileAccess;
+
+// Write a regular PNG with a single optional tEXt chunk immediately after
+// IHDR. The payload is exactly the same printable code as the garden editor.
+// Reading a plan never decodes pixels, follows links in metadata or inflates
+// compressed input. Unknown layouts fall back to a plain photograph.
+internal static class GardenPostcard
+{
+	public const string Suffix = "-Garten.png";
+	private static ReadOnlySpan<byte> Label => "tEXtEcoCards-Garten\0"u8;
+	private const int Header = 33;
+	private const int CodeLength = 69;
+	private static int Block => Label.Length + CodeLength + 8;
+
+	public static GardenPlan FromBoard(BoardData board, Season season, bool evening, bool wheel)
+	{
+		var plan = new GardenPlan { Season = season, Evening = evening, Wheel = wheel };
+		foreach (var cell in GardenPlan.Fields)
+		{
+			var tool = board.GetTile(cell)?.Plant?.Definition.Type switch
+			{
+				PlantType.Moss => GardenTool.Moss, PlantType.Flower => GardenTool.Flower,
+				PlantType.Mushroom => GardenTool.Mushroom, PlantType.Birch => GardenTool.Birch,
+				_ => GardenTool.Erase
+			};
+			if (tool != GardenTool.Erase) plan = plan.Place(cell,new(tool,0));
+		}
+		return plan;
+	}
+
+	private static uint PngCrc(ReadOnlySpan<byte> data)
+	{
+		// ISO 3309 CRC-32 over chunk type and payload (PNG specification).
+		uint crc = uint.MaxValue;
+		foreach (byte value in data)
+		{
+			crc ^= value;
+			for (int i=0;i<8;i++)
+				crc = (crc&1)!=0 ? (crc>>1)^0xedb88320u : crc>>1;
+		}
+		return ~crc;
+	}
+
+	public static bool Save(Image image,string path,GardenPlan plan)
+	{
+		if (image == null || image.IsEmpty() || plan == null) return false;
+		byte[] png = image.SavePngToBuffer();
+		if (png.Length < Header || plan.Code.Length != CodeLength) return false;
+		Span<byte> chunk = stackalloc byte[Block];
+		BinaryPrimitives.WriteInt32BigEndian(chunk,Block-12);
+		Label.CopyTo(chunk[4..]);
+		Encoding.ASCII.GetBytes(plan.Code,chunk[(4+Label.Length)..^4]);
+		BinaryPrimitives.WriteUInt32BigEndian(chunk[^4..],PngCrc(chunk[4..^4]));
+		try
+		{
+			using var file = new FileStream(path,FileMode.CreateNew,FileAccess.Write);
+			file.Write(png.AsSpan(0,Header));
+			file.Write(chunk);
+			file.Write(png.AsSpan(Header));
+			return true;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			GD.PushWarning($"Postkarte nicht gespeichert: {e.Message}");
+			return false;
+		}
+	}
+
+	public static GardenPlan Read(string path)
+	{
+		if (string.IsNullOrEmpty(path) || !path.EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return null;
+		try
+		{
+			using var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+			if (!stream.CanSeek || stream.Length<Header+Block+24 || stream.Length>134217728) return null;
+			Span<byte> prefix = stackalloc byte[Header+Block];
+			stream.ReadExactly(prefix);
+			if (BinaryPrimitives.ReadUInt64BigEndian(prefix)!=0x89504E470D0A1A0A ||
+				BinaryPrimitives.ReadUInt32BigEndian(prefix[8..])!=13 ||
+				!prefix[12..16].SequenceEqual("IHDR"u8) ||
+				BinaryPrimitives.ReadUInt32BigEndian(prefix[29..])!=PngCrc(prefix[12..29])) return null;
+			Span<byte> chunk = prefix[Header..];
+			if (BinaryPrimitives.ReadInt32BigEndian(chunk)!=Block-12 || !chunk[4..].StartsWith(Label) ||
+				BinaryPrimitives.ReadUInt32BigEndian(chunk[^4..])!=PngCrc(chunk[4..^4])) return null;
+			stream.Seek(-12,SeekOrigin.End);
+			Span<byte> end = stackalloc byte[12];
+			stream.ReadExactly(end);
+			if (BinaryPrimitives.ReadUInt32BigEndian(end)!=0 || !end[4..8].SequenceEqual("IEND"u8) ||
+				BinaryPrimitives.ReadUInt32BigEndian(end[8..])!=0xae426082) return null;
+			return GardenPlan.Parse(Encoding.ASCII.GetString(chunk[(4+Label.Length)..^4]));
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		{
+			return null;
+		}
+	}
+}

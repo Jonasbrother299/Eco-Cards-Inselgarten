@@ -17,6 +17,9 @@ public partial class PostcardCamera : CanvasLayer
 	private Panel _status;
 	private Label _message;
 	private Button _border;
+	private Button _include;
+	private GardenPlan _layout;
+	private bool _embed;
 	private CameraRigController _rig;
 	private ProcessModeEnum _previousMode;
 	private bool _wasPaused;
@@ -84,12 +87,26 @@ public partial class PostcardCamera : CanvasLayer
 		string when = _garden != null ? (_garden.Plan.Evening ? "Abend" : "Tag") :
 			_mill != null && _mill.Shown != turn.State.Mill.Current ? "Kalender" : $"Tag {day}";
 		Text(_stamp, $"{caption}   ·   {when}", 111, 58, 268, 38, 22, Paper);
+		if (_visitor == null)
+		{
+			var yearView = turn.State?.Mill;
+			_layout = _garden?.Plan ?? GardenPostcard.FromBoard(scene.GetNode<BoardManager>("BoardManager").BoardData,
+				_mill?.Shown ?? yearView?.Current ?? Season.Summer, _mill?.IsEvening == true, yearView?.Gate != Sluice.Store);
+			_embed = _garden != null;
+		}
 		var strip = Add(_toolbar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },
-			0, 39, 1070, 64);
+			0, 39, _layout == null ? 1070 : 1355, 64);
 		Action(strip, "Take", "Aufnehmen   ·   Enter", 0, 0, 304, 64, 23, Capture, true);
 		_border = Action(strip, "ToggleFrame", "Rahmen aus   ·   Tab", 320, 0, 275, 64, 22, ToggleFrame);
-		Action(strip, "OpenFolder", "Ordner öffnen", 611, 0, 222, 64, 22, ShowFolder);
-		Action(strip, "ClosePhoto", "Zurück   ·   Esc", 849, 0, 221, 64, 22, Leave);
+		float offset = _layout == null ? 0 : 285;
+		if (_layout != null)
+		{
+			_include = Action(strip,"Embed","",611,0,269,64,22,ToggleLayout);
+			_include.TooltipText = "Der Bauplan im PNG lässt sich im Inselgarten öffnen. Er enthält nur Pflanzen, Objekte und Lichtstimmung.";
+			UpdateLayoutButton();
+		}
+		Action(strip, "OpenFolder", "Ordner öffnen", 611+offset, 0, 222, 64, 22, ShowFolder);
+		Action(strip, "ClosePhoto", "Zurück   ·   Esc", 849+offset, 0, 221, 64, 22, Leave);
 		_status = Panel(_toolbar, 0, 0, 618, 62, new Color("102d2bf1"), 16);
 		_message = Text(_status, _portrait ? "Ziehen zum Drehen   ·   Mausrad zum Zoomen" :
 			"Ziehen zum Verschieben   ·   Rechts ziehen zum Drehen", 11, 1, 596, 60, 20, Paper, center: true);
@@ -109,7 +126,8 @@ public partial class PostcardCamera : CanvasLayer
 		_picture.Scale = _toolbar.Scale = Vector2.One * scale;
 		_picture.Size = _toolbar.Size = bounds / scale;
 		_stamp.Position = new(46, _picture.Size.Y - 154);
-		_toolbar.GetChild<Control>(0).Position = new((_toolbar.Size.X - 1070) / 2, 39);
+		var strip = _toolbar.GetChild<Control>(0);
+		strip.Position = new((_toolbar.Size.X - strip.Size.X) / 2, 39);
 		_status.Position = _toolbar.Size - new Vector2(664, 108);
 	}
 
@@ -117,6 +135,27 @@ public partial class PostcardCamera : CanvasLayer
 	{
 		_picture.Visible = !_picture.Visible;
 		_border.Text = _picture.Visible ? "Rahmen aus   ·   Tab" : "Rahmen an   ·   Tab";
+	}
+
+	private void UpdateLayoutButton()
+	{
+		_include.Text = _embed ? "Mit Bauplan   ·   G" : "Ohne Bauplan   ·   G";
+		Style(_include,22,_embed);
+	}
+
+	private void ToggleLayout()
+	{
+		if (_include == null) return;
+		_embed = !_embed;
+		UpdateLayoutButton();
+		_message.Text = _embed ? "PNG mit Bauplan für den Inselgarten" : "Nur das Foto wird gespeichert.";
+		_message.AddThemeColorOverride("font_color",Paper);
+	}
+
+	private string FileName(DateTime time)
+	{
+		string name = ForestAlbum.FileName(time,_subject);
+		return _embed ? name[..^4]+GardenPostcard.Suffix : name;
 	}
 
 	private void ShowFolder()
@@ -135,19 +174,21 @@ public partial class PostcardCamera : CanvasLayer
 		if (!IsInsideTree())
 			return;
 		var now = DateTime.Now;
-		string file = ForestAlbum.FileName(now,_subject);
+		string file = FileName(now);
 		// Even two shots with the same clock reading keep both originals.
 		while (FileAccess.FileExists(Folder.PathJoin(file)))
-			file = ForestAlbum.FileName(now = now.AddMilliseconds(1),_subject);
+			file = FileName(now = now.AddMilliseconds(1));
 		bool success = false;
 		if (DirAccess.MakeDirRecursiveAbsolute(Folder) == Error.Ok)
 		{
 			using var image = GetViewport().GetTexture().GetImage();
 			string path = Folder.PathJoin(file);
-			success = image != null && !image.IsEmpty() && image.SavePng(path) == Error.Ok;
+			success = _embed ? GardenPostcard.Save(image,path,_layout) :
+				image != null && !image.IsEmpty() && image.SavePng(path) == Error.Ok;
 			if (success) ForestAlbum.Remember(_subject,path,image);
 		}
 		_message.Text = !success ? "Das Bild konnte nicht gespeichert werden." :
+			_embed ? "Postkarte mit Bauplan gespeichert   ·   Inselgarten → Postkarten" :
 			_subject == null ? $"Gespeichert   ·   {file}" : _visitor.PhotoSaved(_subject);
 		_message.AddThemeColorOverride("font_color", success ? Mint : Danger);
 		_toolbar.Show();
@@ -183,6 +224,7 @@ public partial class PostcardCamera : CanvasLayer
 			case Key.P or Key.Escape: Leave(); break;
 			case Key.Enter or Key.KpEnter: Capture(); break;
 			case Key.Tab: ToggleFrame(); break;
+			case Key.G: ToggleLayout(); break;
 			case Key.Home: _rig?.ShowBoardOverview(); break;
 		}
 	}

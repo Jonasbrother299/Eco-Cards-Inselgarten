@@ -29,10 +29,25 @@ public partial class LoadingScreen : Control
 		"Pilze können die Wasserproduktion benachbarter Pflanzen erhöhen."
 	};
 
+	private static readonly string[] MillTips =
+	{
+		"Ein Jahr dauert 20 Tage. Nach jeweils fünf Tagen beginnt die nächste Jahreszeit.",
+		"Mit M besuchst du die Mühle. Die Pfeiltasten blättern im Jahreskalender.",
+		"Mit G verstellst du das Wehr. Die Einstellung bleibt, bis du sie wieder änderst.",
+		"Jedes Siegel bringt 1 Kraft extra und einen Wimpel an der Mühle.",
+		"Mit B kannst du bis zu drei Pflanzen und das Wehr zusammen testen.",
+		"Mahle bei Überschuss. Wenn das Wasser knapp wird, staue den Bach.",
+		"Mit G in der Fotokamera kannst du deinen Wald als Bauplan für den Inselgarten mitnehmen."
+	};
+
 	private static readonly string[] GardenTips =
 	{
 		"Mit R drehst du Bank, Laterne, Brunnen und Rosenbogen.",
 		"Mit F zündest du im Abendlicht die Laternen an.",
+		"Halte Umschalt gedrückt und ziehe mit der Maus für ganze Beete.",
+		"Strg und ein Mausklick übernehmen Werkzeug und Ausrichtung vom gewählten Feld.",
+		"F1 zeigt dir alle Gartenwerkzeuge.",
+		"Speichere mit P eine Postkarte mit Bauplan. Das Foto lässt sich später wieder öffnen.",
 		"Dein Garten wird nach jeder Änderung automatisch gespeichert.",
 		"Mit Strg+Z nimmst du einen Schritt zurück, mit Strg+Y holst du ihn wieder.",
 		"Wähle einen Steinweg und verbinde benachbarte Felder. Die Platten passen sich an."
@@ -64,7 +79,7 @@ public partial class LoadingScreen : Control
 		_progressBar = GetNode<ProgressBar>("%ProgressBar");
 		_layout = GetNode<Control>("Layout");
 		UpdateLayout();
-		_tips = GameManager.GardenRequested ? GardenTips : LoadingTips;
+		_tips = GameManager.GardenRequested ? GardenTips : GameManager.MillRequested ? MillTips : LoadingTips;
 		_tipIndex = GD.RandRange(0, _tips.Length - 1);
 		_statusLabel.Text = _tips[_tipIndex];
 

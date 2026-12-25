@@ -1346,6 +1346,48 @@ theme_override_font_sizes/font_size = 23
 text = "Tab   ·   L für Karte   ·   R für Verlauf"
 autowrap_mode = 3
 
+[node name="ForecastTitle" type="Label" parent="CenterContainer/SettingsPanel/Content/ControlsPage/PageContent/ControlColumns/ControlGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6784, 0.9137, 0.749, 1)
+theme_override_font_sizes/font_size = 23
+text = "Vorschau"
+
+[node name="ForecastHint" type="Label" parent="CenterContainer/SettingsPanel/Content/ControlsPage/PageContent/ControlColumns/ControlGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1.0, 0.9529, 0.8314, 1)
+theme_override_font_sizes/font_size = 23
+text = "B   ·   bis zu drei Karten testen"
+autowrap_mode = 3
+
+[node name="MillTitle" type="Label" parent="CenterContainer/SettingsPanel/Content/ControlsPage/PageContent/ControlColumns/ControlGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6784, 0.9137, 0.749, 1)
+theme_override_font_sizes/font_size = 23
+text = "Mühlenjahr"
+
+[node name="MillHint" type="Label" parent="CenterContainer/SettingsPanel/Content/ControlsPage/PageContent/ControlColumns/ControlGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1.0, 0.9529, 0.8314, 1)
+theme_override_font_sizes/font_size = 23
+text = "M zur Mühle   ·   G für das Wehr"
+autowrap_mode = 3
+
+[node name="GardenTitle" type="Label" parent="CenterContainer/SettingsPanel/Content/ControlsPage/PageContent/ControlColumns/ControlGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6784, 0.9137, 0.749, 1)
+theme_override_font_sizes/font_size = 23
+text = "Inselgarten"
+
+[node name="GardenHint" type="Label" parent="CenterContainer/SettingsPanel/Content/ControlsPage/PageContent/ControlColumns/ControlGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1.0, 0.9529, 0.8314, 1)
+theme_override_font_sizes/font_size = 23
+text = "F1 für alle Gartenwerkzeuge"
+autowrap_mode = 3
+
 [node name="TradeTitle" type="Label" parent="CenterContainer/SettingsPanel/Content/ControlsPage/PageContent/ControlColumns/ControlGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6784, 0.9137, 0.749, 1)

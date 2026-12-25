@@ -69,6 +69,14 @@ func enter_code(string):
 
 func workshop():
 	var empty = design()
+	# Drop an ordinary, unrelated local PNG before ever opening the menu.
+	var photo = ProjectSettings.globalize_path("res://assets/garden/Arbor.png")
+	root.files_dropped.emit(PackedStringArray([photo]))
+	await process_frame
+	check(control("GardenPostcards").is_visible_in_tree() and design()==empty,
+			"Externe PNG auch vor erstem Menübesuch prüfen und ablehnen")
+	await key(KEY_ESCAPE)
+	await key(KEY_ESCAPE)
 	check(empty=="Garten1-8"+".".repeat(60),"Neuer Garten")
 	for tool in range(1,10):
 		await key(KEY_0+tool)
@@ -128,6 +136,9 @@ func workshop():
 	await key(KEY_L)
 	await key(KEY_P)
 	check(paused and control("PostcardCamera") and not control("Palette").visible, "Freie Gartenaufnahme")
+	check("Mit Bauplan" in control("Embed").text, "Gartenfoto enthält standardmäßig einen Entwurf")
+	await key(KEY_G)
+	check("Ohne Bauplan" in control("Embed").text, "Auf Wunsch nur die Pixel speichern")
 	var view = design()
 	await key(KEY_3)
 	await key(KEY_ENTER)
@@ -141,6 +152,9 @@ func workshop():
 	check(control("GardenMenu").visible, "Zurück zu Vorlagen")
 	await enter_code("falscher Code")
 	check(control("Apply").disabled and design()==view, "Ungültiger Code ändert nichts")
+	press("Postcards")
+	check(control("GardenPostcards").visible and control("Earlier").disabled, "Leere Postkartenauswahl")
+	press("BackToCodes")
 	press("Idea1")
 	check(design()==view, "Vorlage zunächst nur als Vorschau")
 	press("Apply")

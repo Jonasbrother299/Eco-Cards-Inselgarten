@@ -20,7 +20,9 @@ internal partial class GardenStudio
 		var frame = Sheet(_menu,new(1450,856));
 		_page = Panel(frame,40,36,1370,784,Ink,24,2);
 		Text(_page,"Mein Inselgarten",47,21,709,89,55,Paper).AddThemeFontOverride("font",Display);
-		Text(_page,"Gartencode",49,128,643,55,33,Gold,true);
+		Text(_page,"Gartencode",49,128,349,55,33,Gold,true);
+		Action(_page,"Postcards","Postkarten",434,120,269,64,23,Postcards);
+		BuildPostcards(frame);
 		Text(_page,"Kopiere deinen Garten als Text oder füge einen anderen Entwurf in das Feld ein.",
 			49,192,665,91,23,Paper,wrap:true);
 		_code = Add(_page,new LineEdit
@@ -75,10 +77,11 @@ internal partial class GardenStudio
 
 	private void ClosePage()
 	{
-		if (_confirm.Visible || _help.Visible)
+		if (_confirm.Visible || _help.Visible || _postcards.Visible)
 		{
 			_confirm.Hide();
 			_help.Hide();
+			_postcards.Hide();
 			_page.Show();
 			_resume.GrabFocus();
 			return;
