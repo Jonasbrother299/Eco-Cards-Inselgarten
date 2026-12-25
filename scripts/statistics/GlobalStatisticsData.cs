@@ -6,6 +6,7 @@ public sealed class GlobalStatisticsData
 	public const int CurrentSaveVersion = 1;
 
 	public int SaveVersion { get; set; } = CurrentSaveVersion;
+	public bool CompletedAlbum { get; set; }
 	public List<CompletedGameStatisticsEntry> CompletedGames { get; set; } = new();
 	public List<SpecialStatisticsEvent> SpecialEvents { get; set; } = new();
 	public List<string> UnlockedAchievementIds { get; set; } = new();
@@ -156,9 +157,21 @@ public static class AchievementCatalog
 			},
 			new()
 			{
+				Id = "reed_bed", DisplayName = "Im Kielwasser", Chapter = Chapter.Duck,
+				Description = "Gewinne in der Schilfbucht.",
+				BadgeTier = AchievementBadgeTier.Gold, ExperienceReward = 400
+			},
+			new()
+			{
 				Id = "daily", DisplayName = "Heute im Wald",
 				Description = "Gewinne einen Tageswald.",
 				BadgeTier = AchievementBadgeTier.Verdant, ExperienceReward = 200
+			},
+			new()
+			{
+				Id = "album", DisplayName = "Mit offenen Augen",
+				Description = "Fülle das Waldalbum mit zwölf Motiven.",
+				BadgeTier = AchievementBadgeTier.Gold, ExperienceReward = 500
 			},
 			new()
 			{
@@ -245,6 +258,7 @@ public static class AchievementCatalog
 
 		return achievement.Id switch
 		{
+			"album" => data.CompletedAlbum,
 			"springkeeper" => data.CompletedGames.Exists(game => game.HasWon),
 			"daily" => data.CompletedGames.Exists(game => game.HasWon && game.DailyNumber > 0),
 			"no_dew" => data.CompletedGames.Exists(game =>

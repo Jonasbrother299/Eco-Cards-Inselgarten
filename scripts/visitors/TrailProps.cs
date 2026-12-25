@@ -12,6 +12,11 @@ internal static class TrailProps
 
 	public static void Build(WildlifeTrail trail, Chapter chapter)
 	{
+		if (chapter == Chapter.Duck)
+		{
+			RiverGarden.Marsh(trail);
+			return;
+		}
 		using var mesh = new Carving();
 		if (chapter == Chapter.Fox)
 			Woodland(mesh,new(0,trail.Floor(trail.Den),trail.Den));

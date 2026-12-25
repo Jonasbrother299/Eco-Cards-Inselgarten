@@ -33,6 +33,16 @@ public sealed class GlobalStatisticsManager
 		return ReadStatistics();
 	}
 
+	public bool RecordFullAlbum()
+	{
+		var data = ReadStatistics();
+		if (data.CompletedAlbum) return false;
+		data.CompletedAlbum = true;
+		AchievementCatalog.UnlockNewAchievements(data);
+		WriteStatistics(data);
+		return true;
+	}
+
 	public IReadOnlyList<AchievementDefinition> RecordCompletedGame(
 		CompletedGameStatisticsEntry entry)
 	{

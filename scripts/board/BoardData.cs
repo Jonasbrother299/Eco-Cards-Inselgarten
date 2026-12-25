@@ -6,6 +6,7 @@ public class BoardData
 	private readonly Dictionary<HexCoord, IReadOnlyList<HexTileData>> _neighbors = new();
 
 	public IReadOnlyDictionary<HexCoord, HexTileData> Tiles => _tiles;
+	internal HexTileData Landing { get; set; }
 
 	public void Generate(int radius, HexCoord center)
 	{
@@ -25,6 +26,9 @@ public class BoardData
 				_tiles.Add(coord, new HexTileData(coord));
 			}
 		}
+		// In pure rule simulations there is no 3D shore. In play the
+		// bridge supplies its actual landing after the board is generated.
+		Landing = GetTile(new HexCoord(center.Q + radius, center.R - (int)System.Math.Round(.75 * radius)));
 	}
 
 	public void GenerateRectangle(int columns, int rows)
@@ -32,6 +36,7 @@ public class BoardData
 		_tiles.Clear();
 		_neighbors.Clear();
 
+		Landing = null;
 		int safeColumns = System.Math.Max(columns, 1);
 		int safeRows = System.Math.Max(rows, 1);
 		int firstQ = -(safeColumns / 2);

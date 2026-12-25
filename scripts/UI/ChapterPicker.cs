@@ -32,13 +32,13 @@ public partial class ChapterPicker : Control
 		Text(_book, "Schaffe einen Lebensraum aus ausgewachsenen Pflanzen und fülle den Wasservorrat der Eiche.",
 			0, 100, 1440, 43, 24, Fog, center: true);
 		for (int i = 0; i < Habitat.Chapters.Length; i++)
-			AddChapter(Habitat.Chapters[i], 78 + 434 * i);
+			AddChapter(Habitat.Chapters[i], 41 + 344 * i);
 
 		Action(_book, "Back", "Zurück", 78, 764, 174, 72, 24, Close);
 		_puzzleButton = Action(_book, "Puzzles", "Waldrätsel", 270, 764, 209, 72, 24, OpenPuzzles);
 		_puzzleButton.TooltipText = "Neun kurze Rätsel. Deine laufende Partie bleibt erhalten.";
 		_albumButton = Action(_book,"Album","Waldalbum",497,764,209,72,24,OpenAlbum);
-		_albumButton.TooltipText = "Deine Tierfotos und Hinweise für alle neun Motive.";
+		_albumButton.TooltipText = "Deine Tierfotos und Hinweise für alle zwölf Motive.";
 		_daily = Action(_book, "Daily", "", 724, 764, 638, 72, 21, () => Choose(Today(), true));
 		_daily.TooltipText = "Eine gemeinsame Herausforderung mit derselben Zufallsfolge bis 0 Uhr UTC.";
 
@@ -64,15 +64,15 @@ public partial class ChapterPicker : Control
 	private void AddChapter(Habitat habitat, int x)
 	{
 		RunPlan plan = new(habitat.Id);
-		var cover = Panel(_book, x, 172, 416, 560, Ink, 18, 2);
-		Animal(cover, habitat.Id, 12, 12, 392, 243);
-		Text(cover, habitat.Title, 20, 265, 376, 57, 37, Paper, true, center: true);
-		Text(cover, $"{habitat.StartingWater} Wasser zum Start   ·   Ziel {habitat.TargetWater}",
-			10, 326, 396, 32, 21, Water, true, center: true);
-		Text(cover, habitat.Goal, 30, 362, 356, 88, 23, Fog, wrap: true, center: true);
+		var cover = Panel(_book, x, 172, 326, 560, Ink, 18, 2);
+		Animal(cover, habitat.Id, 12, 12, 302, 223);
+		Text(cover, habitat.Title, 8, 244, 310, 57, 34, Paper, true, center: true);
+		Text(cover, $"Start {habitat.StartingWater}   ·   Ziel {habitat.TargetWater} Wasser",
+			10, 306, 306, 32, 21, Water, true, center: true);
+		Text(cover, habitat.Goal, 20, 343, 286, 111, 23, Fog, wrap: true, center: true);
 		int best = ForestRecords.Best(plan);
 		var button = Action(cover, habitat.Id.ToString(), best == 0 ? "Spielen" : $"Bestzeit · {Days(best)}",
-			27, 468, 362, 64, 25, () => Choose(plan, true), true);
+			19, 468, 288, 64, 24, () => Choose(plan, true), true);
 		button.TooltipText = habitat.Story;
 		_first ??= button;
 	}

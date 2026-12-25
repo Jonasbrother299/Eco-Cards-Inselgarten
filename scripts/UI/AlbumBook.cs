@@ -48,16 +48,16 @@ public partial class AlbumBook : Control
 		Action(_grid,"Folder","Bilderordner",913,30,224,59,22,Folder);
 		_close = Action(_grid,"Back","Zurück   ·   Esc",1152,30,225,59,22,Leave,true);
 
-		for (int row=0; row<Habitat.Chapters.Length; row++)
+		for (int col=0; col<Habitat.Chapters.Length; col++)
 		{
-			var species = Habitat.Chapters[row];
-			int top = 120+215*row;
-			var card = Panel(_grid,37,top,245,197,Spruce,13,_current==species.Id?3:1);
-			Animal(card,species.Id,9,9,227,132);
-			Text(card,species.Animal,16,144,157,45,24,Paper,true);
-			Text(card,$"{_album.CountFor(species.Id)}/3",172,145,59,44,21,Mint,true,center:true);
-			for (int col=0; col<3; col++)
-				Mount(3*row+col,301+364*col,top);
+			var species = Habitat.Chapters[col];
+			int left = 30 + 342 * col;
+			var card = Panel(_grid,left,105,330,77,Spruce,13,_current==species.Id?3:1);
+			Animal(card,species.Id,8,7,84,63);
+			Text(card,species.Animal,103,10,169,57,22,Paper,true);
+			Text(card,$"{_album.CountFor(species.Id)}/3",265,11,57,55,21,Mint,true,center:true);
+			for (int row=0; row<3; row++)
+				Mount(3*col+row,left,194+194*row);
 		}
 
 		_message = Text(_grid,_current==Chapter.Classic
@@ -80,13 +80,13 @@ public partial class AlbumBook : Control
 	{
 		var subject = ForestAlbum.Subjects[index];
 		var print = _album.Picture(subject,520);
-		var item = Action(_grid,$"Plate{index+1}","",x,y,348,197,23,() => Inspect(index));
+		var item = Action(_grid,$"Plate{index+1}","",x,y,330,183,23,() => Inspect(index));
 		_cards[index] = item;
 		item.AccessibilityName = subject.Title;
 		if (print != null)
 		{
-			Photo(item,print,8,7,332,141);
-			Text(item,subject.Title,12,149,324,41,23,Paper,true,center:true);
+			Photo(item,print,8,7,314,129);
+			Text(item,subject.Title,10,137,310,39,22,Paper,true,center:true);
 			item.TooltipText = "Foto vergrößern";
 			return;
 		}
@@ -94,9 +94,9 @@ public partial class AlbumBook : Control
 		// The title and hint stay legible even with no photos or no save file.
 		var number = Panel(item,18,18,44,39,Ink,10);
 		Text(number,(index+1).ToString(),0,0,44,39,21,Gold,true,center:true);
-		Text(item,subject.Title,78,13,257,49,23,Gold,true);
+		Text(item,subject.Title,75,13,244,49,22,Gold,true);
 		Text(item,_album.Has(subject) ? "Das Bild lässt sich nicht öffnen. Du kannst es erneut fotografieren." : subject.Hint,
-			21,62,306,119,22,Fog,wrap:true);
+			20,60,290,111,21,Fog,wrap:true);
 	}
 
 	private static TextureRect Photo(Control parent, Texture2D texture,int x,int y,int w,int h) =>
@@ -181,6 +181,7 @@ public partial class AlbumBook : Control
 			case Key.B: Leave(); break;
 			case Key.Left when ShowingPicture: Turn(-1); break;
 			case Key.Right when ShowingPicture: Turn(1); break;
+			case >= Key.F1 and <= Key.F12: Inspect((int)key.Keycode - (int)Key.F1); break;
 			case >= Key.Key1 and <= Key.Key9: Inspect((int)key.Keycode - (int)Key.Key1); break;
 			default: return;
 		}

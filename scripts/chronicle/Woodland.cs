@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public enum Chapter { Classic, Fox, Butterfly, Owl }
+public enum Chapter { Classic, Fox, Butterfly, Owl, Duck }
 
 public sealed record Habitat(
 	Chapter Id, string Title, string Animal, string Story, string Goal, string Tip,
@@ -23,7 +23,12 @@ public sealed record Habitat(
 			"Im Schutz der Birken wagt sich der Kauz aus dem Wald.",
 			"Zwei Birken mit je einem Moos als Nachbarn",
 			"Birken brauchen viel Wasser. Baue erst einen Vorrat auf und nutze ihren Schatten für neues Moos.",
-			PlantType.Birch, 2, 22, 45)
+			PlantType.Birch, 2, 22, 45),
+		new(Chapter.Duck, "Schilfbucht", "Entenfamilie",
+			"Zwei Küken folgen ihrer Mutter vom Schilf zur Insel.",
+			"Ein Pflanzenweg von der Eiche bis zum Steg",
+			"Mit L siehst du den Weg. Beginne mit Moos am Stamm. Draußen in der Sonne wachsen Blumen.",
+			PlantType.None, 1, 21, 40)
 	};
 
 	public bool IsPartner(PlantType type) => Id switch
@@ -36,10 +41,15 @@ public sealed record Habitat(
 
 	// The guide can suggest pairs that still need to grow. Avoid suggesting a
 	// second partner for a host which already has one, even if it is immature.
-	public bool WouldHelp(BoardData board, HexTileData tile, PlantType type)
+	public bool WouldHelp(BoardData board, HexTileData tile, PlantType type) =>
+		WouldHelp(board, tile, type, Id == Chapter.Duck ? LightPath.ToBridge(board) : null);
+
+	internal bool WouldHelp(BoardData board, HexTileData tile, PlantType type, LightPath path)
 	{
 		if (tile == null || tile.IsOccupied || tile.IsBlocked)
 			return false;
+		if (Id == Chapter.Duck)
+			return type is not (PlantType.None or PlantType.Oak) && path?.Steps.Contains(tile) == true;
 		if (type == Host)
 			return HasPartner(board, tile, false);
 		if (!IsPartner(type))
@@ -61,6 +71,8 @@ public sealed record Habitat(
 	// Count hosts, not edges. Multiple hosts may share one partner.
 	public int Count(BoardData board)
 	{
+		if (Id == Chapter.Duck)
+			return LightPath.ToBridge(board)?.Connected == true ? 1 : 0;
 		int count = 0;
 		foreach (HexTileData tile in board.Tiles.Values)
 		{
@@ -71,15 +83,27 @@ public sealed record Habitat(
 	}
 }
 
-public readonly record struct RunPlan(Chapter Chapter, int DailyNumber = 0)
+public readonly record struct RunPlan(Chapter Chapter, int DailyNumber = 0, int DailyPool = 0)
 {
+	// Original saves have no pool field. They use the three habitats from
+	// 1.0 even when today's rotation would now select another habitat.
+	internal const int OriginalPool = 3;
 	public static RunPlan Daily(DateOnly day) =>
-		new(Habitat.Chapters[day.DayNumber % Habitat.Chapters.Length].Id, day.DayNumber);
+		new(Habitat.Chapters[day.DayNumber % Habitat.Chapters.Length].Id, day.DayNumber, Habitat.Chapters.Length);
 
 	public bool IsDaily => DailyNumber > 0;
-	public bool IsValid => Enum.IsDefined(Chapter) && (DailyNumber == 0 ||
-		(DailyNumber > 0 && DailyNumber <= DateOnly.MaxValue.DayNumber &&
-			Daily(DateOnly.FromDayNumber(DailyNumber)) == this));
+	public bool IsValid
+	{
+		get
+		{
+			if (!Enum.IsDefined(Chapter)) return false;
+			if (DailyNumber == 0) return DailyPool == 0;
+			if (DailyNumber < 0 || DailyNumber > DateOnly.MaxValue.DayNumber) return false;
+			int pool = DailyPool == 0 ? OriginalPool : DailyPool;
+			return pool >= OriginalPool && pool <= Habitat.Chapters.Length &&
+				Habitat.Chapters[DailyNumber % pool].Id == Chapter;
+		}
+	}
 	public Habitat Habitat => Chapter == Chapter.Classic ? null : Habitat.Chapters[(int)Chapter - 1];
 	public string Title => IsDaily ? $"Tageswald · {Habitat.Title}" : Habitat?.Title ?? "Klassisch";
 	public string DateLabel => IsDaily ? DateOnly.FromDayNumber(DailyNumber).ToString("dd.MM.yyyy") : "";

@@ -162,6 +162,7 @@ public partial class EndGameScreen : Control
 		{
 			Chapter.Fox => "Im weichen Moos neben den Pilzen hat der Fuchs ein Zuhause gefunden. Die Eiche hat genug Wasser.",
 			Chapter.Butterfly => "Über den Blüten tanzt der erste Falter. Die Eiche hat genug Wasser für einen neuen Sommer.",
+			Chapter.Duck => "Am Steg sammeln sich beide Küken bei ihrer Mutter. Dein Pflanzenweg führt bis zur Eiche.",
 			Chapter.Owl => "Zwischen den Birken ruft der Waldkauz. Auch die alte Eiche hat die Trockenzeit überstanden.",
 			_ => "Der Vorrat ist gefüllt. Unter dem Blätterdach der alten Eiche kann sich dein Wald weiter ausbreiten."
 		};

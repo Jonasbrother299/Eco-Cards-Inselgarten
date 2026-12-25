@@ -520,6 +520,12 @@ public partial class DroughtWorldEffect : WorldEnvironment
 				_stylizedWater.SurfaceColor = new("268f9e");
 				_stylizedWater.LineColor = new("80d0d5");
 				break;
+			case Chapter.Duck:
+				_baseAmbientColor = new("ace0de");
+				_baseLightColor = new("ffe1ae");
+				_stylizedWater.SurfaceColor = new("197e80");
+				_stylizedWater.LineColor = new("7bd5bf");
+				break;
 			case Chapter.Owl:
 				_baseAmbientColor = new("9db2f3");
 				_baseLightColor = new("89a6e2");

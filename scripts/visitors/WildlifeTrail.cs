@@ -10,6 +10,7 @@ internal sealed class WildlifeTrail
 	private readonly float _forestY;
 	public readonly Node3D Frame = new() { Name = "Waldpfad" };
 	public float Span { get; }
+	public float Waterline { get; }
 	public HexTileData LandingTile { get; }
 	public bool Lit => _lights?.Visible == true;
 	private BridgeLights _lights;
@@ -43,6 +44,7 @@ internal sealed class WildlifeTrail
 				nearest = d;
 				LandingTile = cell;
 			}
+			board.BoardData.Landing = LandingTile;
 			BindRails();
 		}
 		else
@@ -53,6 +55,8 @@ internal sealed class WildlifeTrail
 			Frame.Position = new((board.Balance.BoardRadius-1) * 1.5f * board.HexSize, .12f, 0);
 			return;
 		}
+		var water = board.GetNodeOrNull<Node3D>("../StylizedWater");
+		Waterline = water == null ? -.048f : Frame.ToLocal(water.GlobalPosition).Y;
 		Dress(board,chapter);
 		TrailProps.Build(this,chapter);
 	}

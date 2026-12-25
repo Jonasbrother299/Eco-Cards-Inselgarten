@@ -395,6 +395,73 @@ func run():
 	check(not paused and daylight.light_color == color_before and daylight.light_energy == energy_before and
 			FileAccess.get_file_as_string(SLOT) == trail_before, "Wetter und Spielstand nach dem Abendlicht")
 	check(masks.keys().all(func(n): return n.layers == masks[n]), "Birke nach dem Besuch vollständig sichtbar")
+	# Finish the same route in the fourth chapter. No animal
+	# should be present until the path has actually passed settlement.
+	var shore := FileAccess.open(SLOT, FileAccess.WRITE)
+	var cove := trail_before.replace('"Chapter":1', '"Chapter":4').replace('"Found":true', '"Found":false')
+	# Use a flower at the landing instead of the birch from the sightline
+	# check above. The birch consumes more than this small grove produces.
+	cove = cove.replace('"Type":5', '"Type":3')
+	shore.store_string(cove.replace('"Water":%d' % int(after.Water), '"Water":40'))
+	shore.close()
+	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Schilfbucht laden")
+	await scene_ready("MainMenu")
+	current_scene.get_node("%ResumeButton").pressed.emit()
+	await scene_ready("Main")
+	check(save().Plan.Chapter == 4 and not current_scene.has_node("GameManager/Visitor"),
+			"Schilfbucht vor der ersten Ankunft")
+	current_scene.get_node("TurnManager").Config.EventChanceDenominator = 0
+	result = current_scene.get_node("UI/EndGameLayer/EndGameScreen")
+	for i in 4:
+		await key(KEY_SPACE)
+		if result.visible:
+			break
+	check(result.visible and result.find_child("ContinueButton",true,false).is_visible_in_tree() and
+			"reed_bed" in FileAccess.get_file_as_string("user://statistics/global_statistics.json"),
+			"Schilfbucht abschließen und Abzeichen erhalten")
+	result.find_child("ContinueButton",true,false).pressed.emit()
+	await process_frame
+	check(save().Continuing and save().Found and save().Water == 40, "Schilfbucht nach dem Sieg")
+	visit = current_scene.get_node("GameManager/Visitor")
+	await key(KEY_V)
+	await key(KEY_A)
+	await key(KEY_SPACE)
+	scrub = visit.find_child("ArrivalTime", true, false)
+	var hen := visit.get_node("Stockente") as Skeleton3D
+	var left := visit.get_node("Küken1") as Skeleton3D
+	var right := visit.get_node("Küken2") as Skeleton3D
+	check(visit.Visiting and visit.CurrentPhoto == "Enten-Schilf" and
+			left.get_node("Fell").mesh == right.get_node("Fell").mesh and
+			hen.get_node("Kielwasser").mesh == left.get_node("Kielwasser").mesh,
+			"Unabhängige Bewegungen mit gemeinsamen Modellen")
+	var apart := INF
+	var behind := INF
+	var bridge_clearance := INF
+	for i in 120:
+		scrub.value = i * .1
+		apart = minf(apart, left.position.distance_to(right.position))
+		for young in [left,right]:
+			behind = minf(behind, hen.position.distance_to(young.position))
+			bridge_clearance = minf(bridge_clearance, young.position.x)
+	print("TEST Entenabstand ", apart, " / ", behind, " / ", bridge_clearance)
+	check(apart > .54 and behind > .685 and bridge_clearance > 1.53, "Platz für beide Küken am Steg")
+	scrub.value = 6.0
+	var middle := left.transform
+	check(visit.CurrentPhoto == "Enten-Spur", "Foto im Kielwasser")
+	scrub.value = 0.0
+	scrub.value = 6.0
+	check(middle.is_equal_approx(left.transform), "Küken schwimmen beim Zurückspulen dieselbe Bahn")
+	await key(KEY_SPACE)
+	await key(KEY_E)
+	await key(KEY_E)
+	visit.call("_process",.75)
+	check(visit.CurrentPhoto == "Enten-Ruf", "Entenfamilie lässt sich sammeln")
+	await key(KEY_F)
+	await key(KEY_B)
+	check(root.disable_3d and visit.has_node("Beobachtung/Waldalbum"), "Entenalbum öffnen")
+	await key(KEY_ESCAPE)
+	await key(KEY_ESCAPE)
+	check(not paused and not root.disable_3d, "Von den Enten zur Insel")
 	# Reuse the first legal placement with a nearly empty reserve. Keep the
 	# original JSON text so that the unsigned 64-bit random state stays intact.
 	var file := FileAccess.open(SLOT, FileAccess.WRITE)

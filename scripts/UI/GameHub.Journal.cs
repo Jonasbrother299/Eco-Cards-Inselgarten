@@ -61,7 +61,7 @@ public partial class GameHub
 		_goalTitle = Text(_notes, "", 19, 9, 350, 36, 24, Gold, true);
 		_goal = Text(_notes, "", 19, 45, 349, 58, 20, Paper, wrap: true);
 		_journalHint = Text(_notes, "", 19, 104, 347, 34, 18, Mint, true);
-		_visit = Action(this, "Visit", "", 0, 0, 298, 57, 22, _gameManager.Visit);
+		_visit = Action(this, "Visit", "", 0, 0, 337, 57, 22, _gameManager.Visit);
 		_visit.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize);
 		_visit.Position = new(26, Size.Y - 243);
 		_visit.TooltipText = "Tier ansehen und fotografieren. Die Ankunft lässt sich mit A wiederholen.";
@@ -112,6 +112,12 @@ public partial class GameHub
 			habitat == null || _turnManager.HabitatFound
 				? $"Sammle {_turnManager.Config.WinWaterLimit} Wasser, damit die Eiche weiterlebt."
 				: habitat.Goal;
+		if (plan.Chapter == Chapter.Duck && !_turnManager.HabitatFound &&
+			_gameManager.LanternPath is { } route)
+		{
+			_goalTitle.Text = $"Schilfbucht   ·   {route.Ready}/{route.Steps.Count-1} reif";
+			_goal.Text = route.Connected ? "Der Pfad steht. Beende den Tag." : "Verbinde Eiche und Steg.\nL zeigt dir den Weg.";
+		}
 		if (_gameManager.LanternPath is { } path && _turnManager.HabitatFound)
 		{
 			string first = state.IsContinuingAfterVictory ? "Halte den Vorrat über null." : $"Sammle {_turnManager.Config.WinWaterLimit} Wasser.";
@@ -232,8 +238,14 @@ public partial class GameHub
 
 	private void OnHabitatCompleted()
 	{
-		string animal = _turnManager.Plan.Habitat.Animal;
-		Notice($"Der {animal} kommt über die Brücke.   ·   Besuch mit V", Gold, 4.0f);
+		string arrival = _turnManager.Plan.Chapter switch
+		{
+			Chapter.Duck => "Die Entenfamilie schwimmt zum Steg.",
+			Chapter.Butterfly => "Der Falter fliegt von der Wiese herüber.",
+			Chapter.Owl => "Der Waldkauz fliegt zur Insel.",
+			_ => "Der Fuchs kommt über die Brücke."
+		};
+		Notice($"{arrival}   ·   Besuch mit V", Gold, 4.0f);
 	}
 
 	public void Notice(string text, Color color, float hold = 2.2f)

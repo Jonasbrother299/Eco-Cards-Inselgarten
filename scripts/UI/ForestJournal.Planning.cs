@@ -67,11 +67,12 @@ public partial class ForestJournal
 				var definition = card.PlantDefinition;
 				bool legal = field.CanPlacePlant(definition);
 				bool partner = legal && !_turn.HabitatFound &&
-					_turn.Plan.Habitat?.WouldHelp(_board, field, card.PlantType) == true;
+					_turn.Plan.Habitat?.WouldHelp(_board, field, card.PlantType, path) == true;
 				int cost = WaterBalanceCalculator.PlantingCost(definition, _turn.WaterManagement);
 				int next = Mathf.Clamp(_turn.State.Water + _balance.NetChange - cost, 0, _turn.Config.WinWaterLimit);
 				string forecast = legal ? next == 0 ? "   ·   Gefahr! 0 Wasser" : $"   ·   {next} Wasser" : "";
-				_handButtons[i].Text = $"{i + 1}   {definition.DisplayName}{forecast}" + (partner ? "   ·   Paar" : "");
+				_handButtons[i].Text = $"{i + 1}   {definition.DisplayName}{forecast}" +
+					(!partner ? "" : _turn.Plan.Chapter == Chapter.Duck ? "   ·   Pfad" : "   ·   Paar");
 				_handButtons[i].Disabled = !legal;
 				// Moving over the map should not recreate button styles on every step.
 				if (highlighted[i] != partner)

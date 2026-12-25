@@ -29,8 +29,13 @@ public static class ForestRecords
 			GD.PushWarning("Die Bestzeit konnte nicht gespeichert werden.");
 	}
 
-	private static string Key(RunPlan plan) =>
-		plan.IsDaily ? $"daily_{plan.DailyNumber}" : plan.Chapter.ToString();
+	internal static string Key(RunPlan plan)
+	{
+		if (!plan.IsDaily) return plan.Chapter.ToString();
+		string key = $"daily_{plan.DailyNumber}";
+		return Habitat.Chapters[plan.DailyNumber % RunPlan.OriginalPool].Id == plan.Chapter
+			? key : $"{key}_{plan.Chapter}";
+	}
 
 	private static int Read(ConfigFile file, RunPlan plan) =>
 		file.GetValue("days", Key(plan), 0).AsInt32();

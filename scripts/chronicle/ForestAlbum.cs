@@ -49,7 +49,17 @@ internal sealed class ForestAlbum
 			"Die weichen Federn des Waldkauzes dämpfen Fluggeräusche. Kleine Zähnchen an den Flügelkanten brechen den Luftstrom auf."),
 		new(Chapter.Owl,WildlifeMoment.Trust,"Kauz-Blick","Auf Empfang",
 			"Lenke mit E den Blick des sitzenden Kauzes zu dir.",
-			"Die Augen des Kauzes sind kaum beweglich. Um dich im Blick zu behalten, dreht er den Kopf.")
+			"Die Augen des Kauzes sind kaum beweglich. Um dich im Blick zu behalten, dreht er den Kopf."),
+
+		new(Chapter.Duck,WildlifeMoment.Home,"Enten-Schilf","Aus dem Schilf",
+			"Halte die Entenfamilie am äußeren Ufer fest.",
+			"Stockenten bauen ihr Nest gut versteckt. Ihre Küken können schon kurz nach dem Schlüpfen schwimmen."),
+		new(Chapter.Duck,WildlifeMoment.Crossing,"Enten-Spur","Im Kielwasser",
+			"Fotografiere die Küken auf dem Weg zur Insel.",
+			"Dicht hinter der Mutter nutzen die Küken ihre Wellen. So sparen sie beim Schwimmen Energie."),
+		new(Chapter.Duck,WildlifeMoment.Trust,"Enten-Ruf","Alle beisammen",
+			"Rufe am Steg mit E und beobachte die Küken.",
+			"Entenküken erkennen den Ruf ihrer Mutter und suchen bei ihr Schutz, wenn Gefahr droht.")
 	};
 
 	private readonly Dictionary<ForestPhoto,string> _pictures = new();

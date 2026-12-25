@@ -10,7 +10,7 @@ public partial class GameManager
 	{
 		if (_trail?.LandingTile == null) return;
 		var previous = LanternPath;
-		LanternPath = LightPath.Find(_boardManager.BoardData,_trail.LandingTile);
+		LanternPath = LightPath.ToBridge(_boardManager.BoardData);
 		bool lit = LanternPath?.Connected == true;
 		_trail.Light(lit);
 		if (lit && previous is { Connected: false })
@@ -236,7 +236,7 @@ public partial class GameManager
 		var habitat = _turnManager.HabitatFound ? null : _turnManager.Plan.Habitat;
 		_guide.Begin(_boardManager, tile => tile.CanPlacePlant(card.PlantDefinition) &&
 			(!TutorialVisible || _tutorialManager.CanPlayCard(card, tile)),
-			tile => habitat?.WouldHelp(_boardManager.BoardData, tile, plantType) == true);
+			tile => habitat?.WouldHelp(_boardManager.BoardData, tile, plantType, LanternPath) == true);
 		if (_guide.HasTargets)
 			_gameHub.PreviewPlant(card.PlantDefinition);
 		_gameHub.ShowPlacement(PlacementHint(plantType), !_guide.HasTargets);
@@ -260,7 +260,8 @@ public partial class GameManager
 			return shade ? "Kein freier Schattenplatz. Eine reife Birke spendet Schatten." :
 				"Kein heller Platz frei. Mit Esc zurück zur Hand.";
 		string light = shade ? "Halbschatten oder Schatten" : "Sonne oder Halbschatten";
-		string hint = _guide.HasPartners ? "Goldener Stern für ein passendes Paar" : light;
+		string hint = !_guide.HasPartners ? light : _turnManager.Plan.Chapter == Chapter.Duck
+			? "Stern für eine Lücke im Lichterpfad" : "Goldener Stern für ein passendes Paar";
 		string control = _cardHand.UsingKeyboardAim ? "Pfeiltasten wählen   ·   Enter pflanzt   ·   Esc zurück" :
 			$"{plant.GrowthRounds} Tage bis zur Reife   ·   Esc zurück";
 		return $"{plant.DisplayName}   ·   {hint}\n{control}";

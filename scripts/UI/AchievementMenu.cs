@@ -63,7 +63,7 @@ public partial class AchievementMenu : Control
 		Add(_content, new ColorRect { Color = Gold }, 383, 94, 942 * fill, 12);
 
 		for (int i = 0; i < all.Count; i++)
-			Badge(all[i], progress.IsUnlocked(all[i].Id), data.CompletedGames.Count, 46 + 655 * (i / 5), 145 + 113 * (i % 5));
+			Badge(all[i], progress.IsUnlocked(all[i].Id), data.CompletedGames.Count, 46 + 655 * (i / 6), 132 + 97 * (i % 6));
 
 		int games = data.CompletedGames.Count;
 		int victories = data.CompletedGames.FindAll(g => g.HasWon).Count;
@@ -75,7 +75,7 @@ public partial class AchievementMenu : Control
 
 	private void Badge(AchievementDefinition badge, bool earned, int games, int x, int y)
 	{
-		var card = Panel(_content, x, y, 637, 98, earned ? new Color("285445") : Spruce, 16, earned ? 2 : 0);
+		var card = Panel(_content, x, y, 637, 86, earned ? new Color("285445") : Spruce, 16, earned ? 2 : 0);
 		string illustration = badge.Id switch
 		{
 			"first_forest_path" => "ui/inspection/growth_active.png",
@@ -92,8 +92,8 @@ public partial class AchievementMenu : Control
 				Texture = GD.Load<Texture2D>($"res://assets/{illustration}"),
 				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 				StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
-			}, 18, 15, 68, 68)
-			: Cover(card, badge.Chapter, 11, 11, 80, 76);
+			}, 18, 10, 66, 66)
+			: Cover(card, badge.Chapter, 12, 8, 77, 70);
 		if (!earned)
 			icon.Modulate = new Color("b8d2bfaa");
 
@@ -106,11 +106,11 @@ public partial class AchievementMenu : Control
 			_ => "Wald"
 		};
 		string status = earned ? "Erreicht" : badge.TargetGames > 0 ? $"{games} / {badge.TargetGames}" : "Offen";
-		Text(card, badge.DisplayName, 112, 8, 382, 40, 24, earned ? Gold : Paper, true);
-		Text(card, badge.Description, 112, 51, 434, 35, 20, Fog);
-		Text(card, $"{tier}   ·   {badge.ExperienceReward} EP", 435, 14, 182, 33, 18, earned ? Gold : Fog)
+		Text(card, badge.DisplayName, 104, 5, 379, 38, 23, earned ? Gold : Paper, true);
+		Text(card, badge.Description, 104, 43, 451, 34, 20, Fog);
+		Text(card, $"{tier}   ·   {badge.ExperienceReward} EP", 435, 7, 182, 33, 18, earned ? Gold : Fog)
 			.HorizontalAlignment = HorizontalAlignment.Right;
-		Text(card, status, 514, 51, 103, 35, 19, earned ? Mint : Fog, true)
+		Text(card, status, 514, 43, 103, 35, 19, earned ? Mint : Fog, true)
 			.HorizontalAlignment = HorizontalAlignment.Right;
 	}
 }

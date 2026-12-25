@@ -21,7 +21,7 @@ internal abstract class VisitorJourney
 		Rig = rig;
 	}
 
-	public void Detail(bool portrait) => Rig.SetDetail(portrait);
+	public virtual void Detail(bool portrait) => Rig.SetDetail(portrait);
 
 	// Trapezoidal velocity. The middle of a passage has a constant stride.
 	protected static float Travel(float t, float ramp = .18f)

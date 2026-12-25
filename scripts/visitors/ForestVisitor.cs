@@ -56,6 +56,7 @@ public partial class ForestVisitor : Node3D
 		{
 			Chapter.Fox => new FoxJourney(this,trail),
 			Chapter.Owl => new OwlJourney(this,trail),
+			Chapter.Duck => new DuckJourney(this,trail),
 			_ => new ButterflyJourney(this,trail)
 		};
 		_clock = _route = resumed || trail.Span <= 0 ? _journey.Duration : 0;
@@ -224,8 +225,12 @@ public partial class ForestVisitor : Node3D
 		_timeline.Update(_held, InReaction, InReaction ? _lookTime : _route,
 			InReaction ? ReactionLength : _journey.Duration);
 		_pause.Text = _held ? "Weiter   ·   Leertaste" : "Halt   ·   Leertaste";
-		_action.Text = !_arrived ? "Zum Ufer   ·   E" : _habitat.Id == Chapter.Butterfly ?
-			"Flügel öffnen   ·   E" : "Anlocken   ·   E";
+		_action.Text = !_arrived ? "Zum Ufer   ·   E" : _habitat.Id switch
+		{
+			Chapter.Butterfly => "Flügel öffnen   ·   E",
+			Chapter.Duck => "Sammeln   ·   E",
+			_ => "Anlocken   ·   E"
+		};
 		var subject = Subject;
 		_collection.Text = $"Album  {_album.CountFor(_habitat.Id)}/3   ·   B";
 		_location.Text = subject == null ? _habitat.Title + (_arrived ? "   ·   Am Ufer" : "   ·   Unterwegs")
@@ -239,7 +244,20 @@ public partial class ForestVisitor : Node3D
 		_album.Read();
 		UpdateButtons();
 		if (!_album.Has(shot)) return "Gespeichert   ·   Vorschau im Ordner";
-		return $"{(known ? "Aktualisiert" : "Neu im Album")}   ·   {shot.Title}   ·   {_album.Count}/9";
+		if (_album.Count == ForestAlbum.Subjects.Length)
+		{
+			try
+			{
+				if (new GlobalStatisticsManager().RecordFullAlbum())
+					return "Waldalbum komplett   ·   Mit offenen Augen   +500 EP";
+			}
+			catch (System.Exception error)
+			{
+				GD.PushWarning($"Abzeichen konnte nicht gespeichert werden. {error.Message}");
+				return "Waldalbum komplett   ·   Abzeichen nicht gespeichert";
+			}
+		}
+		return $"{(known ? "Aktualisiert" : "Neu im Album")}   ·   {shot.Title}   ·   {_album.Count}/{ForestAlbum.Subjects.Length}";
 	}
 
 	private void OpenAlbum()

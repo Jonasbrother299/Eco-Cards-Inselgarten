@@ -12,6 +12,8 @@ internal sealed class LightPath
 	public bool Connected => Steps.Count > 1 && Gaps == 0 && Growing == 0;
 	public HexTileData Landing => Steps[^1];
 
+	public static LightPath ToBridge(BoardData board) => Find(board, board.Landing);
+
 	public static LightPath Find(BoardData board, HexTileData landing)
 	{
 		var oak = board.GetTile(default);

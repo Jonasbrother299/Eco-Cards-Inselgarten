@@ -22,7 +22,12 @@ public partial class BakeWildlife : Node
 			OwlSculpt.Build(owl);
 			var butterfly = new CoatMesh(distant);
 			ButterflySculpt.Build(butterfly);
-			if (!Save(fox, "Rotfuchs", distant) || !Save(owl, "Waldkauz", distant) ||
+			var mother = new CoatMesh(distant);
+			var chick = new CoatMesh(distant);
+			new DuckSculpt(mother,false).Build();
+			new DuckSculpt(chick,true).Build();
+			if (!Save(mother,"Stockente",distant) || !Save(chick,"Entenkueken",distant) ||
+				!Save(fox, "Rotfuchs", distant) || !Save(owl, "Waldkauz", distant) ||
 				!Save(butterfly, "Schwalbenschwanz", distant))
 				return;
 		}

@@ -33,7 +33,7 @@ public partial class WoodlandTests : Node
 			CheckColorTables();
 			CheckAwards();
 			CheckTrade();
-			CheckDailyGames(90);
+			CheckDailyGames(120);
 			GD.Print($"PASS {_checks} Waldprüfungen");
 			GetTree().Quit();
 		}
@@ -92,6 +92,9 @@ public partial class WoodlandTests : Node
 		using var game = new Match(new(Chapter.Fox));
 		var data = game.Board.BoardData;
 		var landing = data.GetTile(new(4, -3));
+		var duck = new RunPlan(Chapter.Duck).Habitat;
+		Check(landing == data.Landing && duck.Count(data) == 0 &&
+			duck.WouldHelp(data,landing,PlantType.Flower), "Der Steg ist Ziel der Schilfbucht");
 		LightPath Path() => LightPath.Find(data, landing);
 		Check(Path() is { Ready: 0, Gaps: 4, Connected: false }, "Vier Schritte zum Ufer");
 		Check(LightPath.Find(data, new(landing.Coord)) == null && LightPath.Find(data, null) == null,
@@ -105,6 +108,7 @@ public partial class WoodlandTests : Node
 		var detour = game.Place(new(3, -1), PlantType.Flower, true);
 		Check(Path() is { Ready: 5, Connected: true } && !Path().Steps.Contains(middle),
 			"Ein fertiger Umweg ist besser als der kürzere, unfertige Pfad");
+		Check(duck.Count(data) == 1, "Ein reifer Umweg zählt in der Schilfbucht");
 		while (!middle.Plant.IsMature) middle.Plant.GrowOneRound();
 		Check(Path() is { Ready: 4, Connected: true } && Path().Steps.Contains(middle),
 			"Kürzeste durchgehende Verbindung");
@@ -161,7 +165,7 @@ public partial class WoodlandTests : Node
 			ForestAlbum.Identify(first.Replace("12-24", "13-24")) == null &&
 			ForestAlbum.Identify(first + ".tmp") == null && ForestAlbum.Identify("../" + first) == null,
 			"Alte, fremde und unvollständige Postkarten zählen nicht");
-		Check(ForestAlbum.Subjects.GroupBy(photo => photo.Species).Count(group => group.Count() == 3) == 3,
+		Check(ForestAlbum.Subjects.GroupBy(photo => photo.Species).Count(group => group.Count() == 3) == Habitat.Chapters.Length,
 			"Drei Motive pro Tier");
 	}
 
@@ -371,6 +375,19 @@ public partial class WoodlandTests : Node
 		var day = new DateOnly(2026, 12, 24);
 		var plan = RunPlan.Daily(day);
 		Check(plan.IsValid && plan != RunPlan.Daily(day.AddDays(1)), "Tageswechsel");
+		for (int i = 0; i < 12; i++)
+		{
+			var date = day.AddDays(i);
+			var old = new RunPlan(Habitat.Chapters[date.DayNumber%3].Id, date.DayNumber);
+			var current = RunPlan.Daily(date);
+			Check(old.IsValid && current.IsValid && !(old with { DailyPool = 2 }).IsValid,
+				"Alte und neue Kalenderfolge erkennen");
+			if (old.Chapter != current.Chapter)
+			{
+				Check(ForestRecords.Key(old) != ForestRecords.Key(current),
+					"Keine Bestzeit aus einem anderen Tageswald übernehmen");
+			}
+		}
 		using var a = new Match(plan);
 		using var b = new Match(plan);
 		for (int i = 0; i < 10; i++)
@@ -534,6 +551,12 @@ public partial class WoodlandTests : Node
 		Check(AchievementCatalog.UnlockNewAchievements(data).Count == 3 &&
 			data.UnlockedAchievementIds.Contains("no_dew"), "Mondhain, Tageswald und unberührter Tau");
 		Check(AchievementCatalog.UnlockNewAchievements(data).Count == 0, "Keine doppelten EP");
+		data.CompletedGames.Add(new() { Chapter = Chapter.Duck, HasWon = true });
+		Check(AchievementCatalog.UnlockNewAchievements(data).Single().Id == "reed_bed",
+			"Schilfbucht bekommt einen eigenen Erfolg");
+		data.CompletedAlbum = true;
+		Check(AchievementCatalog.UnlockNewAchievements(data).Single().Id == "album" &&
+			AchievementCatalog.UnlockNewAchievements(data).Count == 0, "Nur einmal EP für das vollständige Album");
 		data.CompletedGames.Add(new() { Chapter = Chapter.Fox, HasWon = true });
 		while (data.CompletedGames.Count < 50)
 			data.CompletedGames.Add(new());
@@ -561,7 +584,8 @@ public partial class WoodlandTests : Node
 	// This deliberately simple player never reads future cards or weather.
 	private void CheckDailyGames(int count)
 	{
-		int[] wins = new int[4], losses = new int[4], lengths = new int[4], stalls = new int[4];
+		int n = Habitat.Chapters.Length+1;
+		int[] wins = new int[n], losses = new int[n], lengths = new int[n], stalls = new int[n];
 		var first = new DateOnly(2026, 12, 1);
 		for (int i = 0; i < count; i++)
 		{
@@ -630,6 +654,18 @@ public partial class WoodlandTests : Node
 			TryPlay(PlantType.Flower, PlantType.Moss, true);
 		if (turn.Plan.Chapter == Chapter.Owl && Count(PlantType.Birch) < 2 && state.Water > 30)
 			TryPlay(PlantType.Birch, PlantType.Moss, true);
+		if (turn.Plan.Chapter == Chapter.Duck && !turn.HabitatFound && state.Water > 13)
+		{
+			var path = LightPath.ToBridge(board);
+			foreach (var card in state.HandCards.OrderBy(c => c.PlantDefinition.WaterConsumption))
+			{
+				if (card.PlantType == PlantType.Birch && state.Water < 25) continue;
+				var cell = path.Steps.FirstOrDefault(t => t.CanPlacePlant(card.PlantDefinition));
+				if (cell == null) continue;
+				match.Play(card.PlantType, cell.Coord.Q, cell.Coord.R);
+				break;
+			}
+		}
 		if (state.CardsPlayedThisTurn == 0)
 			turn.DiscardHand();
 	}

@@ -122,18 +122,28 @@ internal static class ForestUI
 
 	public static TextureRect Animal(Control parent, Chapter id, float x, float y, float width, float height)
 	{
-		float crop = Mathf.Min(1024, 504 * height / width);
-		float focus = id switch { Chapter.Owl => 411, Chapter.Butterfly => 441, _ => 517 };
-		var texture = new AtlasTexture
+		var texture = new AtlasTexture { FilterClip = true };
+		if (id == Chapter.Duck)
 		{
-			Atlas = GD.Load<Texture2D>("res://assets/images/Waldtiere.png"),
-			Region = new Rect2(((int)id - 1) * 512 + 4, Mathf.Clamp(focus - crop / 2, 0, 1024 - crop), 504, crop),
-			FilterClip = true
-		};
+			// Landscape family portrait on the cover. Frame the mother in
+			// the tall crops used by the journal, pause and reference pages.
+			texture.Atlas = GD.Load<Texture2D>("res://assets/images/Schilfbucht.png");
+			Vector2 size = texture.Atlas.GetSize();
+			texture.Region = width < height * 1.15f
+				? new Rect2(size.X * .029f, 0, size.X * .484f, size.Y) : new Rect2(Vector2.Zero, size);
+		}
+		else
+		{
+			float crop = Mathf.Min(1024, 504 * height / width);
+			float focus = id switch { Chapter.Owl => 411, Chapter.Butterfly => 441, _ => 517 };
+			texture.Atlas = GD.Load<Texture2D>("res://assets/images/Waldtiere.png");
+			texture.Region = new Rect2(((int)id - 1) * 512 + 4, Mathf.Clamp(focus - crop / 2, 0, 1024 - crop), 504, crop);
+		}
 		return Add(parent, new TextureRect
 		{
 			MouseFilter = Control.MouseFilterEnum.Ignore,
-			Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			Texture = texture, TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 			StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered
 		}, x, y, width, height);
 	}

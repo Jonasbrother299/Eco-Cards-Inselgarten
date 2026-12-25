@@ -15,6 +15,7 @@ internal static class RiverGarden
 		using var random = new RandomNumberGenerator { Seed = 9961 };
 		float scale = board.HexSize / 1.25f;
 		float[] angles = { 1, 26, 63, 109, 136, 166, 198, 225, 251, 286, 314, 329 };
+		if (chapter == Chapter.Duck) angles[0] = 12; // Keep a lane beside the bridge.
 		for (int i = 0; i < angles.Length; i++)
 		{
 			float angle = DegToRad(angles[i]);
@@ -30,19 +31,42 @@ internal static class RiverGarden
 				float radius = j == 1 ? .64f : random.RandfRange(.31f, .56f);
 				Pad(mesh, point, radius, angle + j * 2.4f, i + j);
 				bool bloom = chapter == Chapter.Butterfly && (j == 1 || (j == 2 && i % 2 == 0));
-				if (bloom || (chapter == Chapter.Owl && j == 1 && i % 3 != 0) ||
+				if (bloom || (chapter == Chapter.Duck && j == 1 && i % 2 == 0) || (chapter == Chapter.Owl && j == 1 && i % 3 != 0) ||
 					(chapter == Chapter.Fox && j == 1 && i % 4 == 0))
 					Lily(mesh, point + Vector3.Up * .07f, radius, chapter == Chapter.Owl ? new("bfb8ff") :
-						chapter == Chapter.Fox ? new Color("fff3d4") : i % 2 == 0 ? new Color("f37c9b") : new Color("f9dcac"));
+						chapter is Chapter.Fox or Chapter.Duck ? new Color("fff3d4") : i % 2 == 0 ? new Color("f37c9b") : new Color("f9dcac"));
 			}
-			if (chapter == Chapter.Fox && i % 3 != 1)
+			if ((chapter == Chapter.Fox || (chapter == Chapter.Duck && i != 0)) && i % 3 != 1)
 				Reeds(mesh, center - radial * .93f, tangent, random);
 		}
-		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/river_garden.gdshader") };
-		material.SetShaderParameter("brush",GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres"));
-		var garden = mesh.Finish(board, "Ufergarten", material);
+		var garden = mesh.Finish(board, "Ufergarten", RiverMaterial());
 		garden.Scale = Vector3.One * scale;
 		garden.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+	}
+
+	private static ShaderMaterial RiverMaterial()
+	{
+		var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/river_garden.gdshader") };
+		material.SetShaderParameter("brush",GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres"));
+		return material;
+	}
+
+	public static void Marsh(WildlifeTrail trail)
+	{
+		using var mesh = new Carving();
+		using var random = new RandomNumberGenerator { Seed = 13018 };
+		Reeds(mesh, new(1.83f,0,-2.935f),Vector3.Right,random);
+		Reeds(mesh, new(3.18f,0,-2.57f),Vector3.Right,random);
+		Reeds(mesh, new(4.31f,0,-2.16f),Vector3.Right,random);
+		Reeds(mesh, new(1.27f,0,trail.Span+.247f),Vector3.Right,random);
+		for (int i=0;i<5;i++)
+		{
+			var point = new Vector3(4.39f+.548f*Sin(i*2.45f),.009f*i,-1.92f+.513f*i);
+			Pad(mesh,point,.375f+i*.025f,i*1.824f,i);
+			if (i%2==0) Lily(mesh,point+Vector3.Up*.058f,.467f,new Color("fff7d9"));
+		}
+		var marsh = mesh.Finish(trail.Frame,"Schilfgürtel",RiverMaterial());
+		marsh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
 	}
 
 	private static void Pad(Carving mesh, Vector3 center, float radius, float angle, int variation)
