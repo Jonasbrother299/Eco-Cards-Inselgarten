@@ -248,6 +248,21 @@ func run():
 		panel.get_node(item + "Button").pressed.emit()
 		await process_frame
 		check(not panel.visible and paused, "Untermenü öffnen " + item)
+		if item == "Encyclopedia":
+			var book = pause_menu.get_node("EncyclopediaMenu")
+			var river = book.find_child("RiverButton",true,false)
+			check(river and river.is_visible_in_tree(),"Lexikon am Fluss")
+			river.pressed.emit()
+			for i in 4: await key(KEY_DOWN)
+			var sample = book.find_child("TryRill",true,false)
+			check(sample and "Drehen" in sample.text, "Proberinne im Lexikon")
+			await key(KEY_E)
+			check("Noch einmal" in sample.text and not FileAccess.file_exists("user://werkstatt.json"),
+					"Übung ohne gespeicherten Werkstattzug")
+			await key(KEY_E)
+			check("Drehen" in sample.text,"Übung zurücksetzen")
+			await key(KEY_DOWN)
+			await key(KEY_RIGHT)
 		if item == "Settings":
 			pause_menu.get_node("SettingsMenu/%MasterVolumeSlider").value = 0
 			for i in 3:

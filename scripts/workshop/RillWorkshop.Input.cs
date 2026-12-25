@@ -6,8 +6,6 @@ internal partial class RillWorkshop
 	private int _cursor, _advice;
 	private float _radius;
 
-	private static Vector2 Point(HexCoord c) => new(Sqrt(3f)*(c.Q+.5f*c.R),1.5f*c.R);
-
 	private void Level(int number)
 	{
 		if (_book.Index!=number) _book.Select(number);
@@ -21,14 +19,14 @@ internal partial class RillWorkshop
 		}
 
 		var extent = new Rect2(Vector2.Zero,Vector2.Zero);
-		foreach (var c in Game.Cells) extent = extent.Expand(Point(c));
+		foreach (var c in Game.Cells) extent = extent.Expand(RillTile.Point(c));
 		_radius = Min(125f, Min(_table.Size.X/(extent.Size.X+2.18f),_table.Size.Y/(extent.Size.Y+2.18f)));
 		_tiles = new RillTile[Game.Size];
 		Vector2 origin = _table.Size*.5f-extent.GetCenter()*_radius;
 		for (int i=0;i<Game.Size;i++)
 		{
 			var plate = _tiles[i] = new RillTile { Size = Vector2.One*(_radius*2.34f) };
-			plate.Position = origin+Point(Game.Cells[i])*_radius-plate.Size*.5f;
+			plate.Position = origin+RillTile.Point(Game.Cells[i])*_radius-plate.Size*.5f;
 			_table.AddChild(plate);
 			plate.SetUp(Game,i,_radius,_wood);
 		}

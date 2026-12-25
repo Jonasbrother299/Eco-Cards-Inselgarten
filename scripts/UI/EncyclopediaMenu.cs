@@ -9,7 +9,7 @@ public partial class EncyclopediaMenu : Control
 {
 	[Signal] public delegate void ClosedEventHandler();
 
-	private enum Section { Plants, Events, Animals, Rules }
+	private enum Section { Plants, Events, Animals, Rules, River }
 	private readonly List<Button> _tabs = new();
 	private readonly List<Button> _entries = new();
 	private Control _book;
@@ -23,12 +23,12 @@ public partial class EncyclopediaMenu : Control
 		var sheet = Sheet(this, new(1440, 880));
 		_book = Panel(sheet, 28, 27, 1384, 826, Ink, 26, 2);
 		Text(_book, "Waldlexikon", 47, 29, 465, 80, 57, Paper).AddThemeFontOverride("font", Display);
-		string[] titles = { "Pflanzen", "Wetter", "Tiere", "Regeln" };
+		string[] titles = { "Pflanzen", "Wetter", "Tiere", "Regeln", "Am Fluss" };
 		for (int i = 0; i < titles.Length; i++)
 		{
 			var section = (Section)i;
-			_tabs.Add(Action(_book, section + "Button", titles[i], 526 + 207 * i, 42,
-				185, 62, 24, () => Browse(section)));
+			_tabs.Add(Action(_book, section + "Button", titles[i], 503 + 169 * i, 42,
+				158, 62, 24, () => Browse(section)));
 		}
 		Text(_book, "Links/rechts   Kategorie      Auf/ab   Eintrag      Esc   Schließen",
 			49, 737, 917, 52, 22, Fog);
@@ -54,6 +54,8 @@ public partial class EncyclopediaMenu : Control
 			return;
 		if (key.Keycode == Key.Escape)
 			Close();
+		else if (key.Keycode == Key.E && _tryRill != null)
+			_tryRill.EmitSignal(BaseButton.SignalName.Pressed);
 		else if (key.Keycode is Key.Left or Key.Right)
 		{
 			int jump = key.Keycode == Key.Right ? 1 : -1;
@@ -95,6 +97,10 @@ public partial class EncyclopediaMenu : Control
 				foreach (var habitat in Habitat.Chapters)
 					Entry(habitat.Animal, () => AnimalPage(habitat));
 				break;
+			case Section.River:
+				foreach (string name in RiverIndex)
+					Entry(name, () => RiverPage(name));
+				break;
 			case Section.Rules:
 				foreach (var title in new[] { "Die erste Partie", "Tageswechsel", "Waldchronik", "Saatguttausch", "Bedienung", "Spielstand" })
 					Entry(title, () => Rules(title));
@@ -114,6 +120,7 @@ public partial class EncyclopediaMenu : Control
 				Style(_entries[_selected], 26);
 			_selected = i;
 			Style(_entries[i], 26, true);
+			_tryRill = null;
 			_detail?.QueueFree();
 			_detail = Panel(_book, 399, 147, 939, 538, Spruce, 20, 1);
 			show();
@@ -124,9 +131,11 @@ public partial class EncyclopediaMenu : Control
 	}
 
 	private void Describe(string name, string subtitle, string facts, string tip, Texture2D image = null,
-		Chapter cover = Chapter.Classic)
+		Chapter cover = Chapter.Classic, System.Action illustration = null)
 	{
-		if (image == null)
+		if (illustration != null)
+			illustration();
+		else if (image == null)
 			Cover(_detail, cover, 19, 19, 304, 500);
 		else
 			Add(_detail, new TextureRect

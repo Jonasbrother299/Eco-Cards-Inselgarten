@@ -7,6 +7,7 @@ internal partial class RillTile : ColorRect
 	private const float TravelTime = .139f;
 	private float _twist, _fill, _target, _delay, _highlight, _glint;
 	private RillCap _cap;
+	internal static Vector2 Point(HexCoord c) => new(Sqrt(3f)*(c.Q+.5f*c.R),1.5f*c.R);
 	internal Vector2 Center => Position+Size*.5f;
 
 	internal void SetUp(RillPuzzle game, int index, float radius, ShaderMaterial shared)
