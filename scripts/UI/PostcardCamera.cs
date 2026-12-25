@@ -9,6 +9,7 @@ public partial class PostcardCamera : CanvasLayer
 	private static string Folder => ForestAlbum.Folder;
 	private ForestVisitor _visitor;
 	private MillView _mill;
+	private GardenStudio _garden;
 	private ForestPhoto _subject;
 	private Control _picture;
 	private Control _toolbar;
@@ -32,7 +33,8 @@ public partial class PostcardCamera : CanvasLayer
 		var camera = new PostcardCamera
 		{
 			Name = "PostcardCamera", Layer = 120, ProcessMode = ProcessModeEnum.Always,
-			_hiddenPanel = panel, _portrait = portrait, _visitor = source as ForestVisitor, _mill = source as MillView
+			_hiddenPanel = panel, _portrait = portrait, _visitor = source as ForestVisitor, _mill = source as MillView,
+			_garden = source as GardenStudio
 		};
 		scene.AddChild(camera);
 	}
@@ -75,11 +77,12 @@ public partial class PostcardCamera : CanvasLayer
 			Texture = Icon(PlantType.None), TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
 			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore
 		}, 12, 12, 84, 84);
-		string title = turn.State.Mill is { } year ? MillYear.Stream(year.IsRapids) : _portrait ? turn.Plan.Habitat.Animal : turn.Plan.Habitat?.Title ?? "Die alte Eiche";
+		string title = _garden != null ? "Inselgarten" : turn.State.Mill is { } year ? MillYear.Stream(year.IsRapids) : _portrait ? turn.Plan.Habitat.Animal : turn.Plan.Habitat?.Title ?? "Die alte Eiche";
 		Text(_stamp, title, 110, 9, 267, 48, 32, Gold, true);
-		int day = scene.GetNode<GameManager>("GameManager").DisplayDay;
-		string caption = turn.State.Mill is { } mill ? MillYear.Name(_mill?.Shown ?? mill.Current) : "Eco Cards";
-		string when = _mill != null && _mill.Shown != turn.State.Mill.Current ? "Kalender" : $"Tag {day}";
+		int day = _garden != null ? 0 : scene.GetNode<GameManager>("GameManager").DisplayDay;
+		string caption = _garden != null ? MillYear.Name(_garden.Plan.Season) : turn.State.Mill is { } mill ? MillYear.Name(_mill?.Shown ?? mill.Current) : "Eco Cards";
+		string when = _garden != null ? (_garden.Plan.Evening ? "Abend" : "Tag") :
+			_mill != null && _mill.Shown != turn.State.Mill.Current ? "Kalender" : $"Tag {day}";
 		Text(_stamp, $"{caption}   ·   {when}", 111, 58, 268, 38, 22, Paper);
 		var strip = Add(_toolbar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },
 			0, 39, 1070, 64);

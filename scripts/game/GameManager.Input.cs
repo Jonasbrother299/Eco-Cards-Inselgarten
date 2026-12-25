@@ -61,8 +61,8 @@ public partial class GameManager
 		var bridge = GetNodeOrNull<StylizedBridgeController>("../Waldbruecke");
 		if (bridge != null)
 		{
-			bridge.BridgeEnabled = _nextPlan.HasBridge;
-			bridge.HasMill = _nextPlan.IsMill;
+			bridge.BridgeEnabled = _gardenSlot != null || _nextPlan.HasBridge;
+			bridge.HasMill = _gardenSlot != null || _nextPlan.IsMill;
 			bridge.HasDen = _nextPlan.Habitat?.Id == Chapter.Fox;
 		}
 	}

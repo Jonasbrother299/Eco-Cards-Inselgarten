@@ -1,0 +1,154 @@
+using Godot;
+using static ForestUI;
+
+// This scene never starts a turn, creates a hand, resolves an event or
+// updates the chronicle. The garden file is independent of both match slots.
+internal partial class GardenStudio : CanvasLayer
+{
+	private GardenSlot _slot;
+	private GardenHistory _history;
+	private BoardManager _board;
+	private CameraRigController _rig;
+	private DroughtWorldEffect _world;
+	private DroughtWorldEffect.TwilightView _evening;
+	private WaterMill _mill;
+	private WildlifeTrail _trail;
+	private GardenProps _props;
+	private GardenTool _tool = GardenTool.Flower;
+	private int _rotation;
+	private bool _saveFailed;
+	internal GardenPlan Plan => _stroke ?? _history.Now;
+	private GardenPiece Brush => new(_tool,_rotation);
+
+	internal void Start(GardenSlot slot, BoardManager board, WildlifeTrail trail, WaterMill mill,
+		CameraRigController rig, DroughtWorldEffect world)
+	{
+		_slot = slot;
+		_board = board;
+		_rig = rig;
+		_world = world;
+		_trail = trail;
+		_mill = mill;
+		_history = new GardenHistory(slot.Plan ?? new GardenPlan());
+		_props = new GardenProps { Name = "Gartenmöbel" };
+		board.AddChild(_props);
+		_props.Start(board,rig.Camera);
+		_trail.Light(true);
+		_world.BeginGarden(Plan.Season);
+		BuildPalette();
+		Arrange();
+		GetViewport().SizeChanged += Arrange;
+		Refresh(null);
+		Save();
+	}
+
+	private void Save()
+	{
+		if (_slot.Plan != Plan || _slot.Recovered)
+			_saveFailed = !_slot.Save(Plan);
+		else _saveFailed = false;
+		_saved.Text = _saveFailed ? "Speichern fehlgeschlagen" : $"{Plan.Count}/60   ·   Gespeichert";
+		_saved.AddThemeColorOverride("font_color",_saveFailed ? Danger : Mint);
+	}
+
+	private void Commit(GardenPlan plan)
+	{
+		var before = Plan;
+		if (!_history.Change(plan)) return;
+		Refresh(before);
+		Save();
+	}
+
+	private void StepHistory(bool redo)
+	{
+		var before = Plan;
+		if (redo) _history.Redo();
+		else _history.Undo();
+		if (before == Plan) return;
+		Refresh(before);
+		Save();
+	}
+
+	private void Refresh(GardenPlan before)
+	{
+		if (before?.Season != Plan.Season)
+		{
+			_evening?.Apply(0);
+			_world.PreviewSeason(Plan.Season);
+			_mill?.ShowSeason(Plan.Season);
+			_evening = _world.PreviewTwilight();
+		}
+		if (before?.Evening != Plan.Evening || before?.Season != Plan.Season)
+		{
+			float dusk = Plan.Evening ? 1f : 0f;
+			_evening?.Apply(dusk);
+			_mill?.Evening(dusk);
+			_trail.Twilight(dusk);
+		}
+		if (before?.Wheel != Plan.Wheel) _mill?.GardenWheel(Plan.Wheel);
+
+		bool plants = false;
+		foreach (var cell in GardenPlan.Fields)
+		{
+			var old = before?.At(cell) ?? default;
+			var next = Plan.At(cell);
+			if (old.Plant == next.Plant) continue;
+			var tile = _board.GetTileData(cell);
+			if (tile.Plant != null) tile.RemovePlant();
+			if (next.Plant != PlantType.None)
+			{
+				var plant = new PlantInstance(PlantDatabase.Get(next.Plant),false);
+				while (!plant.IsMature) plant.GrowOneRound();
+				tile.PlacePlant(plant);
+			}
+			_board.GetTileView(cell).UpdateVisualState();
+			plants = true;
+		}
+		if (plants) _board.RecalculateLightLevels();
+		_props.Display(before,Plan);
+		UpdatePalette();
+	}
+
+	private void Choose(GardenTool tool)
+	{
+		_tool = tool;
+		UpdatePalette();
+	}
+
+	private void Put(HexCoord coord)
+	{
+		if (coord.Equals(default))
+		{
+			Hint("Die alte Eiche bleibt stehen. Wähle eine andere Stelle.");
+			return;
+		}
+		Commit(Plan.Place(coord,Brush));
+	}
+
+	private void Turn()
+	{
+		if (!Brush.Rotates) return;
+		if (_field?.Data.Coord is { } coord && Plan.At(coord).Tool == _tool)
+		{
+			_rotation = (Plan.At(coord).Turn+1)%6;
+			Commit(Plan.Place(coord,Brush));
+		}
+		else _rotation = (_rotation+1)%6;
+		UpdatePalette();
+	}
+
+	private void NextSeason() => Commit(Plan with { Season = (Season)(((int)Plan.Season+1)%4) });
+	private void Light() => Commit(Plan with { Evening = !Plan.Evening });
+	private void Wheel() => Commit(Plan with { Wheel = !Plan.Wheel });
+
+	private void Photograph()
+	{
+		Select(null);
+		PostcardCamera.Open(this,_palette);
+	}
+
+	public override void _ExitTree()
+	{
+		GetViewport().SizeChanged -= Arrange;
+	}
+}

@@ -34,6 +34,7 @@ public partial class WoodlandTests : Node
 			CheckAwards();
 			CheckTrade();
 			CheckMill();
+			CheckGarden();
 			CheckDailyGames(120);
 			GD.Print($"PASS {_checks} Waldprüfungen");
 			GetTree().Quit();

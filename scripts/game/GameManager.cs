@@ -30,6 +30,7 @@ public partial class GameManager : Node
 
 	public static void PrepareRun(RunPlan plan, ForestSave resume = null)
 	{
+		_gardenRequest = null;
 		_nextPlan = plan;
 		_resume = resume;
 		SkipTutorialOnNextStart();
@@ -160,6 +161,13 @@ public partial class GameManager : Node
 			return;
 		}
 
+		if (_gardenSlot != null)
+		{
+			StartGarden();
+			LoadProfiler.EndPhase("GameManager.SetupGame gesamt",totalStartedUsec);
+			return;
+		}
+
 		phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Rundenmanager und UI verbinden");
 		_turnManager.Setup(_boardManager);
@@ -249,6 +257,7 @@ public partial class GameManager : Node
 
 	public static void ReplayTutorialOnNextStart()
 	{
+		_gardenRequest = null;
 		_nextPlan = default;
 		_resume = null;
 		_tutorialStartMode = TutorialStartMode.ForceOnce;
@@ -256,6 +265,7 @@ public partial class GameManager : Node
 
 	public static void ClearTutorialSkipRequest()
 	{
+		_gardenRequest = null;
 		_nextPlan = default;
 		_resume = null;
 		_tutorialStartMode = TutorialStartMode.ProfileDefault;

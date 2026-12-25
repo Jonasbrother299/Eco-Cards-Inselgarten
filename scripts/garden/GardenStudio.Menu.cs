@@ -1,0 +1,159 @@
+using Godot;
+using static ForestUI;
+
+internal partial class GardenStudio
+{
+	private Control _menu;
+	private Panel _page, _confirm;
+	private Button _resume, _apply;
+	private Label _message, _warning;
+	private LineEdit _code;
+	private GardenPlan _offered;
+	private GardenChart _diagram;
+	private bool _leaving;
+
+	private void BuildMenu()
+	{
+		_menu = new Control { Name = "GardenMenu", Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+		AddChild(_menu);
+		_menu.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		var frame = Sheet(_menu,new(1450,856));
+		_page = Panel(frame,40,36,1370,784,Ink,24,2);
+		Text(_page,"Mein Inselgarten",47,21,709,89,55,Paper).AddThemeFontOverride("font",Display);
+		Text(_page,"Gartencode",49,128,643,55,33,Gold,true);
+		Text(_page,"Kopiere deinen Garten als Text oder füge einen anderen Entwurf in das Feld ein.",
+			49,192,665,91,23,Paper,wrap:true);
+		_code = Add(_page,new LineEdit
+		{
+			Name = "Code", MaxLength = 120, PlaceholderText = "Gartencode hier einfügen",
+			SelectAllOnFocus = true, CaretBlink = true
+		},49,298,654,63);
+		_code.AddThemeFontOverride("font",Bold);
+		_code.AddThemeFontSizeOverride("font_size",20);
+		_code.AddThemeStyleboxOverride("normal",Box(Spruce,Edge,12,2));
+		_code.TextChanged += Preview;
+		Action(_page,"Copy","Code kopieren",49,379,265,68,22,Copy);
+		_apply = Action(_page,"Apply","Entwurf übernehmen",334,379,369,68,22,Accept,true);
+		_message = Text(_page,"",218,481,476,124,22,Mint,true,wrap:true);
+		_diagram = Add(_page,new GardenChart { Plan = Plan },40,463,157,150);
+		Text(_page,"Vorlagen",768,128,444,55,33,Gold,true);
+		for (int i=0;i<3;i++)
+		{
+			var idea = GardenIdeas.Make(i);
+			var button = Action(_page,"Idea"+(i+1),"",768,200+135*i,550,121,22,() => Pick(idea));
+			Text(button,GardenIdeas.Titles[i],26,10,360,61,28,Paper,true);
+			Text(button,MillYear.Name(idea.Season)+(idea.Evening?"   ·   Abend":"   ·   Tag"),
+				26,65,363,39,22,Mint);
+			Add(button,new GardenChart { Plan = idea },409,9,119,103);
+		}
+		Text(_page,"Strg+Z macht eine Änderung rückgängig.",52,616,649,52,22,Fog);
+		Action(_page,"GardenKeys","Bedienung   ·   F1",768,605,550,60,22,Help);
+		BuildHelp(frame);
+		_resume = Action(_page,"ReturnGarden","Zum Garten   ·   Esc",48,686,317,67,23,ClosePage,true);
+		Action(_page,"Empty","Insel leeren",382,686,264,67,23,Clear);
+		Action(_page,"Photo","Foto aufnehmen",757,686,267,67,23,() => { ClosePage(); Photograph(); });
+		Action(_page,"Home","Hauptmenü",1040,686,277,67,23,ReturnHome);
+		_confirm = Panel(frame,332,216,786,415,Ink,25,2);
+		_warning = Text(_confirm,"",53,43,680,200,30,Paper,true,wrap:true,center:true);
+		Action(_confirm,"Cancel","Abbrechen",57,281,307,75,25,ClosePage);
+		Action(_confirm,"Yes","Bestätigen",420,281,306,75,25,Confirm,true);
+	}
+
+	private void Menu()
+	{
+		_pressing = false;
+		Select(null);
+		_rig.SetInteractionEnabled(false);
+		_palette.Hide();
+		_menu.Show();
+		_confirm.Hide();
+		_page.Show();
+		_code.Text = Plan.Code;
+		Preview(_code.Text);
+		_resume.GrabFocus();
+	}
+
+	private void ClosePage()
+	{
+		if (_confirm.Visible || _help.Visible)
+		{
+			_confirm.Hide();
+			_help.Hide();
+			_page.Show();
+			_resume.GrabFocus();
+			return;
+		}
+		_menu.Hide();
+		_palette.Show();
+		_rig.SetInteractionEnabled(true);
+	}
+
+	private void Preview(string code)
+	{
+		_offered = GardenPlan.Parse(code);
+		_apply.Disabled = _offered == null || _offered == Plan;
+		_diagram.Visible = _offered != null;
+		_diagram.Plan = _offered ?? Plan;
+		_diagram.QueueRedraw();
+		_message.Text = _offered == null ? "Dieser Gartencode ist ungültig." :
+			_offered == Plan ? (_saveFailed ? "Speichern fehlgeschlagen. Sichere deinen Code." :
+				$"Garten {_slot.Number} ist gespeichert.") : "Übernehmen ersetzt deinen Garten. Strg+Z holt ihn zurück.";
+		_message.AddThemeColorOverride("font_color",_offered == null || _saveFailed ? Danger : Mint);
+	}
+
+	private void Copy()
+	{
+		_code.Text = Plan.Code;
+		Preview(_code.Text);
+		_code.GrabFocus();
+		_code.SelectAll();
+		DisplayServer.ClipboardSet(Plan.Code);
+		_message.Text = "Dein Gartencode ist kopiert.";
+	}
+
+	private void Pick(GardenPlan idea)
+	{
+		_code.Text = idea.Code;
+		Preview(idea.Code);
+		if (!_apply.Disabled) _apply.GrabFocus();
+	}
+
+	private void Accept()
+	{
+		if (_apply.Disabled || _offered == null) return;
+		Commit(_offered);
+		ClosePage();
+	}
+
+	private void ReturnHome()
+	{
+		if (!_saveFailed) { LeaveGarden(); return; }
+		Ask("Dein Garten konnte nicht gespeichert werden. Trotzdem zum Hauptmenü wechseln?",true);
+	}
+
+	private void Clear() => Ask("Alle Felder bis auf die Eiche leeren? Mit Strg+Z kannst du den Garten wiederherstellen.",false);
+
+	private void Ask(string message,bool leaving)
+	{
+		_warning.Text = message;
+		_leaving = leaving;
+		_page.Hide();
+		_confirm.Show();
+		_confirm.GetNode<Button>("Cancel").GrabFocus();
+	}
+
+	private void Confirm()
+	{
+		if (_leaving) { LeaveGarden(); return; }
+		Commit(new GardenPlan { Season = Plan.Season, Evening = Plan.Evening, Wheel = Plan.Wheel });
+		_confirm.Hide();
+		ClosePage();
+	}
+
+	private void LeaveGarden()
+	{
+		const string home = "res://scenes/UI/MainMenu.tscn";
+		if (SceneTransition.Instance != null) SceneTransition.Instance.ChangeScene(home);
+		else GetTree().ChangeSceneToFile(home);
+	}
+}

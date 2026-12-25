@@ -49,7 +49,18 @@ internal partial class WaterMill : Node3D
 		DisplaySeals(year);
 		if (!_close) ShowSeason(year.Current);
 		_paint.SetShaderParameter("warmth",Clamp(.18f+.82f*year.Score.Power/year.Target,0f,1f));
-		_target = year.Gate switch { Sluice.Mill => .94f, Sluice.Irrigate => .39f, _ => 0 };
+		Drive(year.Gate);
+	}
+
+	internal void GardenWheel(bool moving)
+	{
+		_paint.SetShaderParameter("warmth",.78f);
+		Drive(moving ? Sluice.Mill : Sluice.Store);
+	}
+
+	private void Drive(Sluice gate)
+	{
+		_target = gate switch { Sluice.Mill => .94f, Sluice.Irrigate => .39f, _ => 0 };
 		SetProcess(!IsZeroApprox(_target) || !IsZeroApprox(_speed));
 	}
 

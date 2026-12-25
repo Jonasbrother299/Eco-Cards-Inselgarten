@@ -15,6 +15,7 @@ public partial class LoadingScreen : Control
 		"Wähle mit 1–3 eine Karte und mit den Pfeiltasten ein Feld. Enter pflanzt.",
 		"Mit Strg+Z holst du die letzte Pflanze des Tages zurück auf die Hand.",
 		"Mit Tab öffnest du das Waldtagebuch und siehst die Wasserbilanz.",
+		"Teste mit B deine ganze Hand und sieh bis zu fünf Tage voraus.",
 		"Mit R siehst du im Verlauf, was dir Wasser gebracht hat.",
 		"Die Leertaste beendet den Tag. Drücke sie erneut, um die Nacht zu überspringen.",
 		"Mit Pos1 kehrst du zur Übersicht über die Insel zurück.",
@@ -27,6 +28,16 @@ public partial class LoadingScreen : Control
 		"Ausgewachsene Blumen fördern die Ausbreitung ihrer Nachbarn.",
 		"Pilze können die Wasserproduktion benachbarter Pflanzen erhöhen."
 	};
+
+	private static readonly string[] GardenTips =
+	{
+		"Mit R drehst du Bank, Laterne, Brunnen und Rosenbogen.",
+		"Mit F zündest du im Abendlicht die Laternen an.",
+		"Dein Garten wird nach jeder Änderung automatisch gespeichert.",
+		"Mit Strg+Z nimmst du einen Schritt zurück, mit Strg+Y holst du ihn wieder.",
+		"Wähle einen Steinweg und verbinde benachbarte Felder. Die Platten passen sich an."
+	};
+	private string[] _tips;
 
 	private Label _statusLabel;
 	private ProgressBar _progressBar;
@@ -53,8 +64,9 @@ public partial class LoadingScreen : Control
 		_progressBar = GetNode<ProgressBar>("%ProgressBar");
 		_layout = GetNode<Control>("Layout");
 		UpdateLayout();
-		_tipIndex = GD.RandRange(0, LoadingTips.Length - 1);
-		_statusLabel.Text = LoadingTips[_tipIndex];
+		_tips = GameManager.GardenRequested ? GardenTips : LoadingTips;
+		_tipIndex = GD.RandRange(0, _tips.Length - 1);
+		_statusLabel.Text = _tips[_tipIndex];
 
 		_resourceLoadStartedUsec = LoadProfiler.BeginPhase(
 			"Main.tscn einschließlich Abhängigkeiten laden");
@@ -174,8 +186,8 @@ public partial class LoadingScreen : Control
 			return;
 
 		_tipElapsedTime %= TipDisplayDuration;
-		_tipIndex = (_tipIndex + 1) % LoadingTips.Length;
-		_statusLabel.Text = LoadingTips[_tipIndex];
+		_tipIndex = (_tipIndex + 1) % _tips.Length;
+		_statusLabel.Text = _tips[_tipIndex];
 	}
 
 	private async void OpenGameScene()
@@ -211,6 +223,7 @@ public partial class LoadingScreen : Control
 		phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Spielwelt in SceneTree einhängen und _Ready ausführen");
 		var game = gameRoot.GetNodeOrNull<GameManager>("GameManager");
+		game?.SelectGardenScene(gameRoot);
 		game?.SetLoading(true);
 		root.AddChild(gameRoot);
 		tree.CurrentScene = gameRoot;

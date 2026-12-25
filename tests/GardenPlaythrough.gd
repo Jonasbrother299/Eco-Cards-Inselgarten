@@ -1,0 +1,221 @@
+extends "res://tests/Playthrough.gd"
+
+# Exercise the editor through input and button events. Verify actual files,
+# including its recovery path. Never operate on a real player's saves.
+const YEAR := "user://muehlenjahr.json"
+const ONE := "user://inselgarten-1.txt"
+const TWO := "user://inselgarten-2.txt"
+const THREE := "user://inselgarten-3.txt"
+
+func control(label):
+	return current_scene.find_child(label, true, false)
+
+func press(label):
+	var button = control(label)
+	check(button != null and button.is_visible_in_tree() and not button.disabled, "Knopf " + label)
+	if button: button.pressed.emit()
+
+func write(file_name, contents):
+	var file = FileAccess.open(file_name, FileAccess.WRITE)
+	file.store_string(contents)
+	file.close()
+
+func design(slot = ONE):
+	return FileAccess.get_file_as_string(slot)
+
+func load_garden(id):
+	press("GardenButton")
+	press("Garden" + str(id))
+	await scene_ready("Main")
+	check(current_scene.has_node("GardenStudio") and not current_scene.has_node("UI")
+		and not current_scene.has_node("FishController"), "Eigene Gartenoberfläche")
+	check(control("Palette").visible, "Werkzeugleiste")
+
+func point(q,r):
+	var tile = current_scene.get_node("BoardManager/HexTile_"+str(q)+"_"+str(r))
+	return root.get_camera_3d().unproject_position(tile.global_position+Vector3.UP*.1)
+
+func button(where, down, shift=false, ctrl=false):
+	var e = InputEventMouseButton.new()
+	e.position=where
+	e.pressed=down
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.shift_pressed=shift
+	e.ctrl_pressed=ctrl
+	root.push_input(e,true)
+
+func move(where):
+	var e = InputEventMouseMotion.new()
+	e.position=where
+	e.shift_pressed=true
+	e.button_mask=MOUSE_BUTTON_MASK_LEFT
+	root.push_input(e,true)
+
+func touch(q,r,ctrl=false):
+	button(point(q,r),true,false,ctrl)
+	button(point(q,r),false,false,ctrl)
+	await process_frame
+
+func home():
+	await key(KEY_ESCAPE)
+	press("Home")
+	await scene_ready("MainMenu")
+
+func enter_code(string):
+	var box = control("Code")
+	box.text=string
+	box.text_changed.emit(string)
+	await process_frame
+
+func workshop():
+	var empty = design()
+	check(empty=="Garten1-8"+".".repeat(60),"Neuer Garten")
+	for tool in range(1,10):
+		await key(KEY_0+tool)
+		await key(KEY_ENTER)
+		check(design().substr(9).count(str(tool))==1,"Werkzeug "+str(tool))
+	await key(KEY_0)
+	await key(KEY_ENTER)
+	check(design()==empty, "Spaten")
+	await key(KEY_Z,true)
+	check("9" in design(),"Letztes Objekt zurück")
+	await key(KEY_Y,true)
+	check(design()==empty, "Entfernen wiederholen")
+	await key(KEY_2)
+	await touch(0,0)
+	check(design()==empty, "Eiche bleibt erhalten")
+	await touch(0,3)
+	check("2" in design(), "Feld per Kameraprojektion wählen")
+	await key(KEY_DELETE)
+	check(design()==empty, "Entf")
+	await key(KEY_7)
+	await touch(1,2)
+	await key(KEY_R)
+	check("H" in design(),"Bank am richtigen Ort drehen")
+	await key(KEY_5)
+	await touch(1,2,true)
+	await touch(0,2)
+	check(design().count("H")==2, "Pipette übernimmt die Drehung")
+	await key(KEY_Z,true)
+	await key(KEY_Z,true)
+	await key(KEY_Z,true)
+	check(design()==empty, "Einzelne Platzierungen zurück")
+	await key(KEY_5)
+	button(point(-2,2), true, true)
+	move(point(-2,4))
+	check(design()==empty, "Unfertiger Zug wird nicht gespeichert")
+	await key(KEY_ESCAPE)
+	button(point(-2,4), false, true)
+	check(design()==empty and not control("GardenMenu").visible, "Strich abbrechen")
+	button(point(-2,1),true,true)
+	move(point(-2,3))
+	button(point(-2,4),false,true)
+	await process_frame
+	var road = design()
+	check(road.count("5")==4, "Durchgehender Weg trotz schneller Bewegung")
+	var links = control("LinkInsel")
+	var near = control("Link")
+	var total = (links.multimesh.visible_instance_count if links else 0) + (near.multimesh.visible_instance_count if near else 0)
+	check(total==3, "Jede Verbindung nur einmal zeichnen")
+	await key(KEY_Z,true)
+	check(design()==empty,"Pinselstrich ist ein Schritt")
+	await key(KEY_Y,true)
+	check(design()==road,"Pinselstrich wiederholen")
+	await key(KEY_G)
+	await key(KEY_F)
+	await key(KEY_J)
+	check(design().begins_with("Garten1-5"),"Sommerabend ohne Rad")
+	await key(KEY_L)
+	await key(KEY_P)
+	check(paused and control("PostcardCamera") and not control("Palette").visible, "Freie Gartenaufnahme")
+	var view = design()
+	await key(KEY_3)
+	await key(KEY_ENTER)
+	await key(KEY_TAB)
+	check(design()==view and not control("Frame").visible,"Foto ohne Rahmen und ohne Gartenaktion")
+	await key(KEY_ESCAPE)
+	check(not paused and control("Palette").visible,"Kamera verlassen")
+	await key(KEY_F1)
+	check(control("GardenHelp").visible, "Hilfe")
+	await key(KEY_ESCAPE)
+	check(control("GardenMenu").visible, "Zurück zu Vorlagen")
+	await enter_code("falscher Code")
+	check(control("Apply").disabled and design()==view, "Ungültiger Code ändert nichts")
+	press("Idea1")
+	check(design()==view, "Vorlage zunächst nur als Vorschau")
+	press("Apply")
+	var roses = design()
+	check(roses!=view and "8" in roses.substr(9), "Vorlage mit Rosenbogen übernehmen")
+	await key(KEY_ESCAPE)
+	press("Empty")
+	press("Cancel")
+	check(design()==roses,"Leeren abbrechen")
+	press("Empty")
+	press("Yes")
+	check(design()==empty, "Leeren bestätigen")
+	await key(KEY_Z,true)
+	check(design()==roses,"Leeren rückgängig machen")
+	return roses
+
+func run():
+	var temp := OS.get_environment("ECO_TEST_HOME")
+	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp + "/") or \
+			not DirAccess.get_files_at("user://").is_empty():
+		push_error("Dieses Skript benötigt ein leeres Testprofil. Bitte tests/check.py verwenden.")
+		quit(2)
+		return
+
+	check(DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/moosgrund.json"),
+			ProjectSettings.globalize_path(SLOT)) == OK, "Vorhandene Waldpartie")
+	check(DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/muehlenjahr.json"),
+			ProjectSettings.globalize_path(YEAR)) == OK, "Vorhandenes Mühlenjahr")
+	var original = FileAccess.get_sha256(SLOT)
+	var mill = FileAccess.get_sha256(YEAR)
+	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn") == OK, "Hauptmenü laden")
+	await scene_ready("MainMenu")
+	await load_garden(1)
+	var roses = await workshop()
+	await home()
+
+	await load_garden(2)
+	check(design(TWO)!=roses, "Neuer Platz unabhängig")
+	await key(KEY_ESCAPE)
+	await enter_code(roses)
+	press("Apply")
+	check(design(TWO)==roses and design()==roses, "Transfer per Code")
+	await key(KEY_J)
+	await home()
+	write(TWO,"kaputt")
+	await load_garden(2)
+	check(design(TWO)==roses and design(TWO+".bak")==roses, "Sicherung laden und beschädigte Datei reparieren")
+	await home()
+
+	write(THREE,"kaputt")
+	write(THREE+".bak","beschädigt")
+	press("GardenButton")
+	press("Garden3")
+	press("CancelRepair")
+	check(design(THREE)=="kaputt","Reparatur abbrechen")
+	press("Garden3")
+	press("Preserve")
+	await scene_ready("Main")
+	var found = []
+	for file in DirAccess.get_files_at("user://"):
+		if ".defekt-" in file: found.append(design("user://"+file))
+	check("kaputt" in found and "beschädigt" in found and design(THREE).begins_with("Garten1-"),
+			"Beide beschädigten Dateien unverändert sichern")
+	await key(KEY_ESCAPE)
+	await enter_code("Garten1-B"+"8".repeat(60))
+	press("Apply")
+	check(design(THREE).count("8")==60, "Dichter Wintergarten")
+	await key(KEY_ESCAPE)
+	await enter_code("Garten1-C"+"6".repeat(60))
+	press("Apply")
+	var lamps = current_scene.get_node("BoardManager/Gartenmöbel").find_children("*","OmniLight3D",false,false)
+	check(lamps.size()<=5 and lamps.size()>0, "Auch mit 60 Laternen höchstens fünf Lichtquellen")
+	await home()
+	await load_garden(1)
+	check(design()==roses and design(TWO)==roses, "Ersten Garten wieder aufnehmen")
+	check(FileAccess.get_sha256(SLOT)==original and FileAccess.get_sha256(YEAR)==mill, "Partien bleiben erhalten")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	print("PASS ",checks," Inselgarten-Spielprüfungen")

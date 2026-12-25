@@ -10,6 +10,7 @@ public partial class MainMenu : Control
 	private Button _resumeButton;
 	private Button _chronicleButton;
 	private Button _millButton;
+	private Button _gardenButton;
 	private ChapterPicker _picker;
 	private ForestSave _save;
 	private MenuMusicPlayer _player;
@@ -35,6 +36,7 @@ public partial class MainMenu : Control
 		_resumeButton = GetNode<Button>("%ResumeButton");
 		_chronicleButton = GetNode<Button>("%ChronicleButton");
 		_millButton = GetNode<Button>("%MillButton");
+		_gardenButton = GetNode<Button>("%GardenButton");
 		_player = GetNode<MenuMusicPlayer>("MenuMusicPlayer");
 		_playButton = GetNodeOrNull<Button>("%PlayButton");
 		_tutorialButton = GetNodeOrNull<Button>("%TutorialButton");
@@ -63,7 +65,7 @@ public partial class MainMenu : Control
 		}
 		ForestUI.Style(_resumeButton, 32, true);
 		ForestUI.Style(_chronicleButton, 33, _save == null);
-		ForestUI.Style(_playButton, 29);
+		ForestUI.Style(_playButton, 29, quiet:true);
 		foreach (Button button in new[] { _tutorialButton, _encyclopediaButton, _achievementsButton, _settingsButton, _quitButton })
 			ForestUI.Style(button, 30, quiet: true);
 
@@ -86,6 +88,27 @@ public partial class MainMenu : Control
 		{
 			SetMenuButtonsDisabled(true);
 			millBook.Open(millSave);
+		};
+
+		ForestUI.Style(_gardenButton,30);
+		MillSymbol.Put(_gardenButton,MillSymbol.Mark.Sprout,ForestUI.Mint,19,10,49);
+		_gardenButton.TooltipText = "Deine eigene Insel, ohne Zeitdruck und ohne Wasserverbrauch.";
+		var gardens = new GardenBook { Name = "Gardens" };
+		AddChild(gardens);
+		gardens.Selected += slot =>
+		{
+			GameManager.PrepareGarden(slot);
+			StartNewGame();
+		};
+		gardens.Closed += () =>
+		{
+			SetMenuButtonsDisabled(false);
+			_gardenButton.GrabFocus();
+		};
+		_gardenButton.Pressed += () =>
+		{
+			SetMenuButtonsDisabled(true);
+			gardens.Open();
 		};
 
 		_picker = new ChapterPicker { Name = "ChapterPicker" };
@@ -393,6 +416,7 @@ public partial class MainMenu : Control
 		_resumeButton.Disabled = disabled;
 		_chronicleButton.Disabled = disabled;
 		_millButton.Disabled = disabled;
+		_gardenButton.Disabled = disabled;
 		_menuMargin.Visible = !disabled;
 		_player.Visible = !disabled;
 		_playButton.Disabled = disabled;

@@ -7,7 +7,7 @@ using static Godot.Mathf;
 // Colour alpha is a small material ID decoded by mill.gdshader.
 internal sealed partial class MillJoinery(bool far) : IDisposable
 {
-	private enum Finish { Oak, Stone, Plaster, Tile, Iron, Glass, Leaf, Bloom, Brass, Dark, Cloth }
+	private enum Finish { Oak, Stone, Plaster, Tile, Iron, Glass, Leaf, Bloom, Brass, Dark, Cloth, Basin, Twine, Lamp, Flame, Petal }
 	private readonly SurfaceTool _surface = new();
 	private readonly System.Random _random = new(14405);
 	private static readonly Vector3 X = Vector3.Right, Y = Vector3.Up, Z = Vector3.Back;

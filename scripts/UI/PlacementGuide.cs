@@ -20,6 +20,8 @@ public partial class PlacementGuide : Control
 	private Vector2 _viewportSize;
 	private float _fov;
 	private HexTile _selected;
+	internal bool OnlySelection { get; set; }
+	internal bool HideMarkers { get; set; }
 	public bool HasTargets => _targets.Count > 0;
 	public bool HasPartners { get; private set; }
 
@@ -127,6 +129,7 @@ public partial class PlacementGuide : Control
 			if (camera.IsPositionBehind(position))
 				continue;
 			bool selected = target.Tile == _selected;
+			if (OnlySelection && !selected) continue;
 			Color accent = target.Helpful ? ForestUI.Gold : new Color("f6ffb5");
 			Vector2 center = canvas * camera.UnprojectPosition(position);
 			for (int i = 0; i < 6; i++)
@@ -147,6 +150,7 @@ public partial class PlacementGuide : Control
 			Ring(w + 0.6f, edge);
 			Ring(w + 2, new Color(edge, 0));
 
+			if (HideMarkers) continue;
 			Circle(center, target.Helpful ? 14 : 6, new Color("18372ae6"));
 			if (target.Helpful)
 			{

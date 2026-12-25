@@ -12,9 +12,15 @@ public partial class DroughtWorldEffect
 	private bool ChangeSeason(MillYear year) => year != null && SetSeason(year.Current);
 
 	// Reading the calendar never touches the day, plant ages, gate or score.
+	internal void BeginGarden(Season season)
+	{
+		EnterChapter(Chapter.Mill);
+		PreviewSeason(season);
+	}
+
 	internal void PreviewSeason(Season season)
 	{
-		if (_season.HasValue && SetSeason(season))
+		if (SetSeason(season))
 			ApplyLook(WorldLook.Normal, immediate: true);
 	}
 

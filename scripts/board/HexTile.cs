@@ -571,7 +571,7 @@ public partial class HexTile : Node3D
 			_grassMultiMesh.Visible = grassVisible;
 
 		foreach (GeometryInstance3D geometry in _tileVisualGeometry)
-			geometry.Visible = tileModelsVisible;
+			geometry.Visible = tileModelsVisible && (_groundClearance == null || !GardenRock(geometry));
 
 		if (_plantAnchor != null)
 			_plantAnchor.Visible = plantsVisible;
@@ -1981,6 +1981,19 @@ public partial class HexTile : Node3D
 			RefreshGrassBlockers();
 	}
 
+	private System.Func<Vector2,bool> _groundClearance;
+
+	// An optional footprint in tile space for props rendered in a separate
+	// MultiMesh. Reuse the meadow's own fade and instance compaction.
+	private static bool GardenRock(Node node) => node.Name.ToString().StartsWith("Rock_",System.StringComparison.Ordinal);
+	internal void SetGroundClearance(System.Func<Vector2,bool> test)
+	{
+		_groundClearance = test;
+		foreach (var mesh in _tileVisualGeometry)
+			if (GardenRock(mesh)) mesh.Visible = test == null && _tileMesh.Visible;
+		RefreshGrassBlockers();
+	}
+
 	private void RefreshGrassBlockers()
 	{
 		MultiMesh grassMultiMesh = _grassMultiMesh?.Multimesh;
@@ -1999,7 +2012,7 @@ public partial class HexTile : Node3D
 		{
 			GrassPlacementCandidate candidate =
 				_grassPlacementCandidates[candidateIndex];
-			if (IsGrassPositionBlocked(
+			if (_groundClearance?.Invoke(candidate.TilePosition) == true || IsGrassPositionBlocked(
 				candidate.TilePosition,
 				candidate.ScaleJitter,
 				blockerTriangles,
@@ -2164,7 +2177,7 @@ public partial class HexTile : Node3D
 		List<GrassBlockerTriangle> triangles,
 		bool useGrowthTargetScale = false)
 	{
-		if (node == excludedBranch)
+		if (node == excludedBranch || (_groundClearance != null && GardenRock(node)))
 			return;
 
 		float branchMargin = node == _plantAnchor

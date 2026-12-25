@@ -137,6 +137,13 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Mühlenjahr"
 
+[node name="GardenButton" type="Button" parent="MenuMargin/MenuContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(464, 69)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Inselgarten"
+
 [node name="PlayButton" type="Button" parent="MenuMargin/MenuContent"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(464, 57)
