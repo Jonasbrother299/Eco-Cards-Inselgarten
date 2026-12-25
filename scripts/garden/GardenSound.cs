@@ -1,0 +1,99 @@
+using Godot;
+using System;
+using System.Buffers.Binary;
+using static Godot.Mathf;
+
+internal enum Footing { Grass, Rock, Deck }
+
+internal sealed class GardenSound
+{
+	private readonly AudioStreamPlayer _forest, _river, _place;
+	private readonly AudioStreamPlayer[] _steps = new AudioStreamPlayer[3];
+	private readonly System.Random _random = new();
+	private float _riverDb, _forestDb = -22f;
+	private ulong _lastPlant;
+
+	public GardenSound(Node parent)
+	{
+		if (DisplayServer.GetName()=="headless") return;
+		AudioStreamPlayer Add(string bus,float volume,AudioStream stream)
+		{
+			var player = new AudioStreamPlayer { Bus = bus, Stream = stream, VolumeDb = volume, MaxPolyphony = 2 };
+			parent.AddChild(player);
+			return player;
+		}
+		AudioStreamPlayer Loop(string bus,float volume,string path)
+		{
+			var player = Add(bus,volume,GD.Load<AudioStream>("res://assets/audio/ambiente/"+path));
+			player.Finished += () => player.Play();
+			player.Play();
+			return player;
+		}
+
+		_forest = Loop("ForestAmbience",-22f,"Waldambiente.mp3");
+		_river = Loop("WaterAmbience",_riverDb = -30f,"Wasser/Wasser1.mp3");
+		_place = Add("Planting",-7f,GD.Load<AudioStream>("res://assets/audio/Sound effects/Einpflanzen.mp3"));
+		for (int i=0;i<3;i++)
+			_steps[i] = Add("Effects",-16f,Footstep((Footing)i));
+	}
+
+	internal void Ambience(bool evening,Season season,float nearRiver=0)
+	{
+		if (_river==null) return;
+		float leaf = -22f-(evening?4:0)-(season==Season.Winter?5:0);
+		if (_forestDb!=leaf) _forest.VolumeDb = _forestDb = leaf;
+		float level = Lerp(-30f,-20f,nearRiver);
+		if (Abs(_riverDb-level)>.12f) _river.VolumeDb = _riverDb = level;
+	}
+
+	internal void Place(GardenTool what)
+	{
+		if (_place==null || Time.GetTicksMsec()-_lastPlant<127) return;
+		_lastPlant = Time.GetTicksMsec();
+		if (what>=GardenTool.Stones)
+		{
+			Step(what is GardenTool.Stones or GardenTool.Well ? Footing.Rock : Footing.Deck);
+			return;
+		}
+		_place.PitchScale = .9f+_random.NextSingle()*.16f;
+		_place.Play();
+	}
+
+	internal void Step(Footing floor)
+	{
+		var player = _steps[(int)floor];
+		if (player == null) return;
+		player.PitchScale = .88f+_random.NextSingle()*.218f;
+		player.Play();
+	}
+
+	// Short foley samples, generated once. A damped thud and two
+	// filtered noise bursts distinguish grass, paving and wooden boards.
+	private static AudioStreamWav Footstep(Footing floor)
+	{
+		const int rate = 22050;
+		var noise = new System.Random((int)floor+304);
+		var pcm = new byte[rate/2];
+		float soft=0, wood=0, tap=0;
+		for (int i=0;i<pcm.Length/2;i++)
+		{
+			float t = (float)i/rate;
+			float hit = SmoothStep(0,.004f,t)*Exp(-t*43);
+			float toe = SmoothStep(.064f,.079f,t)*Exp(-Max(t-.079f,0)*26f);
+			float grit = noise.NextSingle()*2-1;
+			soft += (grit-soft)*.046f;
+			wood += (grit-wood)*.115f;
+			tap += (grit-tap)*.389f;
+			float thud = soft*1.78f+Sin(Tau*(121f-238f*t)*t)*.251f;
+			float surface = floor switch
+			{
+				Footing.Grass => .47f*tap+.36f*wood,
+				Footing.Rock => .44f*grit+.18f*tap,
+				_ => .66f*wood+Sin(Tau*219f*t)*.334f+Sin(Tau*349f*t)*.148f
+			};
+			float value = thud*hit + surface*(.85f*hit+toe*(floor==Footing.Grass?.62f:.32f));
+			BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(2*i,2),(short)(Clamp(value,-1,1)*27646));
+		}
+		return new AudioStreamWav { MixRate=rate, Format=AudioStreamWav.FormatEnum.Format16Bits, Data=pcm };
+	}
+}

@@ -32,17 +32,19 @@ internal partial class GardenStudio
 		_palette.AddChild(_guide);
 		_guide.Begin(_board,tile => !tile.Coord.Equals(default));
 		_top = Add(_palette,new Control { MouseFilter = Control.MouseFilterEnum.Ignore },0,19,1440,91);
-		var info = Panel(_top,0,0,302,90,Ink,17,2);
-		Text(info,$"Inselgarten  {_slot.Number}",18,4,272,46,29,Paper,true);
-		_saved = Text(info,"",18,46,271,36,19,Mint,true);
-		_season = Tool(_top,"Season","",335,5,222,72,NextSeason,22);
+		var info = Panel(_top,0,0,268,90,Ink,17,2);
+		Text(info,$"Inselgarten  {_slot.Number}",16,4,244,46,27,Paper,true);
+		_saved = Text(info,"",16,46,244,36,18,Mint,true);
+		_season = Tool(_top,"Season","",285,5,205,72,NextSeason,21);
 		for (int i=0;i<4;i++)
 			_marks[i] = MillSymbol.Put(_season,(MillSymbol.Mark)i,MillSymbol.Tone((Season)i),10,15,42);
-		_light = Tool(_top,"Light","",570,5,207,72,Light);
-		_wheel = Tool(_top,"Wheel","",790,5,171,72,Wheel);
-		_grid = Tool(_top,"Grid","Raster  ·  L",974,5,144,72,Grid);
-		Tool(_top,"Photo","Foto  ·  P",1131,5,132,72,Photograph);
-		Tool(_top,"Menu","Menü  ·  Esc",1276,5,164,72,Menu);
+		_light = Tool(_top,"Light","",501,5,186,72,Light,20);
+		_wheel = Tool(_top,"Wheel","",698,5,151,72,Wheel,20);
+		_grid = Tool(_top,"Grid","Raster  ·  L",860,5,132,72,Grid);
+		var walk = Tool(_top,"Walk","Gehen  ·  Tab",1003,5,151,72,Stroll,20);
+		walk.TooltipText = "Spaziergang vom Steg aus. Tab über einem Feld startet direkt dort.";
+		Tool(_top,"Photo","Foto  ·  P",1165,5,118,72,Photograph);
+		Tool(_top,"Menu","Menü  ·  Esc",1294,5,146,72,Menu);
 		_shelf = Panel(_palette,0,0,1440,145,new("0b2928ef"),19,2);
 		for (int n=0;n<10;n++)
 		{
@@ -69,6 +71,7 @@ internal partial class GardenStudio
 		_tip = Panel(_palette,0,0,847,48,new("102d2bf5"),13,1);
 		_hint = Text(_tip,"",7,1,833,46,20,Paper,true,center:true);
 		BuildMenu();
+		BuildWalk();
 	}
 
 	private static Texture2D PropIcon(GardenTool tool)
@@ -88,6 +91,7 @@ internal partial class GardenStudio
 		_top.Position = new((page.X-1440)/2,19);
 		_shelf.Position = new((page.X-1440)/2,page.Y-165);
 		_tip.Position = new((page.X-_tip.Size.X)/2,page.Y-224);
+		ArrangeWalk();
 	}
 
 	private void Grid()
@@ -132,6 +136,8 @@ internal partial class GardenStudio
 		}
 		for (int i=0;i<4;i++) _marks[i].Visible = i==(int)Plan.Season;
 		_season.Text = $"       {MillYear.Name(Plan.Season)}  ·  J";
+		_sky.Text = MillYear.Name(Plan.Season)+"   ·   J";
+		_time.Text = Plan.Evening ? "Tageslicht  ·  F" : "Abendlicht  ·  F";
 		_light.Text = Plan.Evening ? "Tageslicht  ·  F" : "Abendlicht  ·  F";
 		_wheel.Text = Plan.Wheel ? "Rad an  ·  G" : "Rad aus  ·  G";
 		_wheel.TooltipText = "Das Wasserrad ein- oder ausschalten";

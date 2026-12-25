@@ -67,6 +67,46 @@ func enter_code(string):
 	box.text_changed.emit(string)
 	await process_frame
 
+func stroll():
+	var overhead = root.get_camera_3d()
+	var before = design()
+	press("Walk")
+	await process_frame
+	var walker = root.get_camera_3d()
+	check(walker!=overhead and control("Spaziergang").visible, "Spaziergang am Mühlsteg")
+	var start = walker.position
+	var down = InputEventKey.new()
+	down.keycode=KEY_W
+	down.pressed=true
+	root.push_input(down,true)
+	await create_timer(.33).timeout
+	down.pressed=false
+	root.push_input(down,true)
+	check(walker.position.distance_to(start)>.29, "Vorwärtsgehen")
+	await key(KEY_HOME)
+	check(walker.position.distance_to(start)<.03, "Zurück zum Mühlsteg")
+	await key(KEY_TAB)
+	check(overhead==root.get_camera_3d() and control("Palette").visible, "Baukamera wiederherstellen")
+	var motion = InputEventMouseMotion.new()
+	motion.position=point(2,1)
+	root.push_input(motion,true)
+	await key(KEY_TAB)
+	await process_frame
+	check(control("Sit").is_visible_in_tree(),"Bank ist erreichbar")
+	await key(KEY_E)
+	await create_timer(.63).timeout
+	check("Aufstehen" in control("Sit").text and root.get_camera_3d().position.y<1.35,"Hinsetzen")
+	await key(KEY_P)
+	var look = root.get_camera_3d().transform
+	await key(KEY_LEFT)
+	check(root.get_camera_3d().transform!=look and paused, "Bankperspektive für eine Postkarte ändern")
+	await key(KEY_ESCAPE)
+	await key(KEY_E)
+	await create_timer(.64).timeout
+	check(root.get_camera_3d().position.y>1.46, "Wieder aufstehen")
+	await key(KEY_ESCAPE)
+	check(before==design() and overhead==root.get_camera_3d(), "Spaziergang verändert keine Beete")
+
 func workshop():
 	var empty = design()
 	# Drop an ordinary, unrelated local PNG before ever opening the menu.
@@ -189,6 +229,7 @@ func run():
 	await scene_ready("MainMenu")
 	await load_garden(1)
 	var roses = await workshop()
+	await stroll()
 	await home()
 
 	await load_garden(2)

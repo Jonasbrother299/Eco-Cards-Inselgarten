@@ -46,7 +46,7 @@ internal partial class GardenStudio
 			("H  /  F1","Tipps ein oder aus  /  Hilfe")
 		});
 		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,695,267,61,23,ClosePage,true);
-		Text(_help,"Steinplatten verbinden sich auch durch Rosenbögen.",381,699,850,51,22,Fog);
+		Text(_help,"Tab startet den Spaziergang. Mit E setzt du dich auf eine Bank.",381,699,850,51,22,Fog);
 	}
 
 	private void Help()

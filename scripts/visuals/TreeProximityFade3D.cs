@@ -81,6 +81,9 @@ public partial class TreeProximityFade3D : Node
 			return;
 
 		Camera3D camera = GetViewport()?.GetCamera3D();
+		// In the garden walk, the eye is below the canopy and collision
+		// keeps the viewer outside the trunk. Keep its silhouette intact.
+		if (camera is GardenWalk) camera = null;
 		bool fullyHidden = camera != null &&
 			IsInsideCanopyBounds(camera.GlobalPosition);
 		float targetFade = camera == null

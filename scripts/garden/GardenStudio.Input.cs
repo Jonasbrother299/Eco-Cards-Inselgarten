@@ -50,6 +50,7 @@ internal partial class GardenStudio
 			}
 			return;
 		}
+		if (_walk != null) { WalkInput(e); return; }
 		if (Paint(e))
 		{
 			GetViewport().SetInputAsHandled();
@@ -87,6 +88,7 @@ internal partial class GardenStudio
 		{
 			case Key.Escape: Menu(); break;
 			case Key.P: Photograph(); break;
+			case Key.Tab: Stroll(); break;
 			case Key.F1: Help(); break;
 			case Key.Home: _rig.ShowBoardOverview(); break;
 			case Key.Space:
@@ -120,7 +122,7 @@ internal partial class GardenStudio
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (_menu.Visible) return;
+		if (_menu.Visible || _walk!=null) return;
 		if (e is InputEventMouseMotion motion && motion.ButtonMask==0)
 			Select(Hit(motion.Position));
 		else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed:true } click)

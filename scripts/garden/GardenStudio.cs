@@ -33,6 +33,7 @@ internal partial class GardenStudio : CanvasLayer
 		_props = new GardenProps { Name = "Gartenmöbel" };
 		board.AddChild(_props);
 		_props.Start(board,rig.Camera);
+		_sounds = new GardenSound(this);
 		_trail.Light(true);
 		_world.BeginGarden(Plan.Season);
 		BuildPalette();
@@ -84,6 +85,7 @@ internal partial class GardenStudio : CanvasLayer
 			_evening?.Apply(dusk);
 			_mill?.Evening(dusk);
 			_trail.Twilight(dusk);
+			_sounds.Ambience(Plan.Evening,Plan.Season,_walk?.River??0);
 		}
 		if (before?.Wheel != Plan.Wheel) _mill?.GardenWheel(Plan.Wheel);
 
@@ -122,7 +124,9 @@ internal partial class GardenStudio : CanvasLayer
 			Hint("Die alte Eiche bleibt stehen. Wähle eine andere Stelle.");
 			return;
 		}
-		Commit(Plan.Place(coord,Brush));
+		var plan = Plan.Place(coord,Brush);
+		if (plan != Plan) _sounds.Place(_tool);
+		Commit(plan);
 	}
 
 	private void Turn()
@@ -144,7 +148,8 @@ internal partial class GardenStudio : CanvasLayer
 	private void Photograph()
 	{
 		Select(null);
-		PostcardCamera.Open(this,_palette);
+		_walk?.Release();
+		PostcardCamera.Open(this,_walk==null ? _palette : _stroll,portrait:_walk!=null);
 	}
 
 	public override void _ExitTree()

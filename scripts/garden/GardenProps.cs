@@ -101,6 +101,12 @@ internal partial class GardenProps : Node3D
 		Refresh(ToLocal(_camera.GlobalPosition),true);
 	}
 
+	internal void View(Camera3D camera)
+	{
+		_camera = camera;
+		Refresh(ToLocal(camera.GlobalPosition),false);
+	}
+
 	public override void _Process(double delta)
 	{
 		if (_items.Count==0 || !IsInstanceValid(_camera)) return;

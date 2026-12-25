@@ -212,11 +212,12 @@ public partial class PostcardCamera : CanvasLayer
 
 	public override void _Input(InputEvent e)
 	{
+		if (!_taking && e is InputEventMouse) _garden?.Walker?.Mouse(e);
 		if (e is not InputEventKey { Pressed: true } key)
 			return;
 		// In particular, keep Esc from reaching the pause menu or the portrait.
 		GetViewport().SetInputAsHandled();
-		if (_taking || _visitor?.FrameKey(key.Keycode) == true ||
+		if (_taking || _garden?.Walker?.Photograph(key.Keycode) == true || _visitor?.FrameKey(key.Keycode) == true ||
 			_mill?.FrameKey(key.Keycode) == true || key.Echo)
 			return;
 		switch (key.Keycode)

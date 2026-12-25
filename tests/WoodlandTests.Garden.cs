@@ -4,6 +4,34 @@ using System.Linq;
 
 public partial class WoodlandTests
 {
+	private void CheckWalk()
+	{
+		var bridge = new Transform3D(new Basis(Vector3.Up,Mathf.DegToRad(-75)),new(12.55938f,0,-3.36528f));
+		GardenFootpath Walk(GardenPlan design) => new(design,1.25f,Vector2.Zero,bridge,4.088f);
+		var trail = Walk(GardenIdeas.Make(0));
+		Check(trail.Ground(trail.Start)==Footing.Deck && trail.Safe(trail.Start),"Am Mühlsteg losgehen");
+		var center = trail.Move(trail.Start,trail.Forward*17);
+		Check(center.Length()<2 && center.Length()>1,"Vom Steg bis zur Eiche gehen");
+		var west = trail.Move(center,Vector2.Left*34);
+		Check(trail.Safe(west) && west.Length()<=10.5f,"Am Ufer stehen bleiben");
+		Vector2 bench = trail.Point(new(2,1));
+		Check(!trail.Safe(bench) && trail.Bench(bench+Vector2.Down) is { } seat &&
+			seat.Forward.X<0 && seat.Forward.Y>0, "Sitzplatz und Ausrichtung erhalten");
+		Check(trail.Bench(trail.Start)==null && !trail.Safe(trail.Point(new(-2,3))),
+			"Keine Fernbedienung der Bank, Brunnen ist fest");
+		foreach (var turn in Enumerable.Range(0,6))
+		{
+			HexCoord spot = new(0,2);
+			var test = Walk(new GardenPlan().Place(spot,new(GardenTool.Arbor,turn)));
+			Vector2 o = test.Point(spot);
+			var side = Vector2.Right.Rotated(-turn*Mathf.Pi/3);
+			var post = o+side*.766f;
+			var far = test.Move(o,side*1.6f);
+			Check(test.Safe(o) && test.Ground(o)==Footing.Rock && !test.Safe(post) &&
+				far.DistanceTo(o)<1.17f, "Freier Durchgang und feste Pfosten "+turn);
+		}
+	}
+
 	private void CheckGardenPostcard()
 	{
 		var board = new BoardData();
@@ -56,6 +84,7 @@ public partial class WoodlandTests
 		var empty = new GardenPlan();
 		var studio = new GardenHistory(empty);
 		CheckGardenPostcard();
+		CheckWalk();
 		Check(GardenPlan.Fields.Distinct().Count() == 60 &&
 			GardenPlan.Fields.All(c => board.GetTile(c) != null && !c.Equals(default)),
 			"Die Eiche ist von genau sechzig Gartenfeldern umgeben");

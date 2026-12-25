@@ -47,6 +47,7 @@ public partial class LoadingScreen : Control
 		"Halte Umschalt gedrückt und ziehe mit der Maus für ganze Beete.",
 		"Strg und ein Mausklick übernehmen Werkzeug und Ausrichtung vom gewählten Feld.",
 		"F1 zeigt dir alle Gartenwerkzeuge.",
+		"Mit Tab gehst du im Garten spazieren. Neben einer Bank setzt du dich mit E.",
 		"Speichere mit P eine Postkarte mit Bauplan. Das Foto lässt sich später wieder öffnen.",
 		"Dein Garten wird nach jeder Änderung automatisch gespeichert.",
 		"Mit Strg+Z nimmst du einen Schritt zurück, mit Strg+Y holst du ihn wieder.",

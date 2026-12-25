@@ -59,6 +59,7 @@ internal partial class GardenStudio
 		_stroke = Plan.Stroke(_lastCell ?? tile.Coord,tile.Coord,Brush);
 		_lastCell = tile.Coord;
 		if (Plan==before) return;
+		_sounds.Place(_tool);
 		_tip.Hide();
 		Refresh(before);
 		_saved.Text = $"{Plan.Count}/60   ·   Esc bricht ab";
@@ -81,6 +82,7 @@ internal partial class GardenStudio
 		if (what == NotificationApplicationFocusOut)
 		{
 			_pressing = false;
+			_walk?.Release();
 			EndStroke(true);
 		}
 	}
