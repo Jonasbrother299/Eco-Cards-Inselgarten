@@ -1,9 +1,36 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 public partial class WoodlandTests
 {
+	private void CheckGardenNavigation()
+	{
+		var map = new GardenMap();
+		try
+		{
+			var arrows = new[] { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right };
+			foreach (var start in GardenPlan.Fields)
+			{
+				var reached = new HashSet<HexCoord> { start };
+				var search = new Queue<HexCoord>();
+				search.Enqueue(start);
+				while (search.TryDequeue(out var field))
+				{
+					foreach (var direction in arrows)
+					{
+						var target = map.Navigate(field,direction);
+						if (reached.Add(target)) search.Enqueue(target);
+					}
+				}
+				Check(reached.SetEquals(GardenPlan.Fields),
+					$"Von {start} aus alle Beete mit den Pfeiltasten erreichen");
+			}
+		}
+		finally { map.Free(); }
+	}
+
 	private void CheckWalk()
 	{
 		var bridge = new Transform3D(new Basis(Vector3.Up,Mathf.DegToRad(-75)),new(12.55938f,0,-3.36528f));
@@ -113,6 +140,7 @@ public partial class WoodlandTests
 		var studio = new GardenHistory(empty);
 		CheckGardenPostcard();
 		CheckWalk();
+		CheckGardenNavigation();
 		Check(GardenPlan.Fields.Distinct().Count() == 60 &&
 			GardenPlan.Fields.All(c => board.GetTile(c) != null && !c.Equals(default)),
 			"Die Eiche ist von genau sechzig Gartenfeldern umgeben");

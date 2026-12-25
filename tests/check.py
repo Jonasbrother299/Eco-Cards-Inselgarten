@@ -29,6 +29,7 @@ def run(*arguments, graphics=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--photos", action="store_true", help="Also test photo capture, visits and shutdown on a Vulkan desktop")
+    parser.add_argument("--layouts", action="store_true", help="Check game controls at four real window sizes")
     args = parser.parse_args()
     run("tests/WoodlandTests.tscn")
     run("--script", "res://tests/Playthrough.gd")
@@ -38,3 +39,5 @@ if __name__ == "__main__":
     if args.photos:
         run("--script", "res://tests/Postcards.gd", graphics=True)
         run("--script", "res://tests/WorkshopExit.gd", graphics=True)
+    if args.layouts:
+        run("--script", "res://tests/Layouts.gd", graphics=True)
