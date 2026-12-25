@@ -1,0 +1,72 @@
+{
+  "Version": 1,
+  "Plan": {
+    "Chapter": 1,
+    "DailyNumber": 0
+  },
+  "Round": 2,
+  "Water": 18,
+  "CardsPlayed": 2,
+  "PlantsDied": 0,
+  "Seconds": 4,
+  "Continuing": false,
+  "Found": true,
+  "DewUsed": false,
+  "RandomState": 20261225,
+  "HadWeather": true,
+  "Event": null,
+  "Plots": [
+    {
+      "Q": 0,
+      "R": 0,
+      "Type": 1,
+      "Remaining": 2,
+      "Spread": false,
+      "Blocked": 0,
+      "HandIndex": null
+    },
+    {
+      "Q": 1,
+      "R": 0,
+      "Type": 2,
+      "Remaining": 0,
+      "Spread": false,
+      "Blocked": 0,
+      "HandIndex": null
+    },
+    {
+      "Q": 0,
+      "R": 1,
+      "Type": 4,
+      "Remaining": 0,
+      "Blocked": 0,
+      "Spread": false,
+      "HandIndex": null
+    }
+  ],
+  "Hand": [
+    3,
+    4,
+    2
+  ],
+  "Pile": [],
+  "Missed": {
+    "Moss": 0,
+    "Flower": 1,
+    "Mushroom": 1,
+    "Birch": 1
+  },
+  "History": [
+    {
+      "RoundNumber": 1,
+      "CompletedAt": "2026-12-24T12:00:00+00:00",
+      "WaterAtRoundEnd": 14,
+      "LivingPlantCount": 2,
+      "PlantsDiedThisRound": 0,
+      "DeadPlantCountTotal": 0,
+      "CardsPlayedTotal": 1,
+      "MainTreeProgress": 33,
+      "PlayTimeSeconds": 4
+    }
+  ]
+}

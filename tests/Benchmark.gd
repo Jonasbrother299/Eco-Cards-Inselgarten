@@ -28,12 +28,47 @@ func run():
 			node.StartDistance = 23.5
 			node.FocusOffset = Vector3(0, -0.2, 0)
 	)
-	if change_scene_to_file("res://scenes/Main.tscn") != OK:
-		quit(1)
-		return
-	await scene_changed
-	for i in 12:
-		await process_frame
+	var scene := OS.get_environment("ECO_SCENE")
+	if scene == "fox" or scene == "portrait":
+		if DirAccess.copy_absolute(OS.get_environment("ECO_FIXTURE"),
+				ProjectSettings.globalize_path("user://waldpartie.json")) != OK:
+			quit(1)
+			return
+		if change_scene_to_file("res://scenes/UI/MainMenu.tscn") != OK:
+			quit(1)
+			return
+		await scene_changed
+		for i in 6:
+			await process_frame
+		var resume := current_scene.get_node_or_null("%ResumeButton")
+		if not resume or not resume.is_visible_in_tree():
+			push_error("Diese Version kann die Moosgrund-Partie nicht laden.")
+			quit(1)
+			return
+		resume.pressed.emit()
+		while not current_scene or current_scene.name != "Main":
+			await process_frame
+		for i in 15:
+			await process_frame
+		if not current_scene.has_node("GameManager/Visitor"):
+			push_error("Der Fuchs fehlt in der geladenen Partie.")
+			quit(1)
+			return
+		if scene == "portrait":
+			toggle_visit()
+			for i in 12:
+				await process_frame
+			if not paused or root.disable_3d:
+				push_error("Die Tieransicht konnte nicht geöffnet werden.")
+				quit(1)
+				return
+	else:
+		if change_scene_to_file("res://scenes/Main.tscn") != OK:
+			quit(1)
+			return
+		await scene_changed
+		for i in 12:
+			await process_frame
 	var start := Time.get_ticks_usec()
 	var samples := PackedFloat64Array()
 	for i in 27:
@@ -45,7 +80,7 @@ func run():
 	print("BENCH ", JSON.stringify({
 		"size": str(root.size), "camera": str(root.get_camera_3d().global_transform),
 		"scale": root.scaling_3d_scale, "device": RenderingServer.get_video_adapter_name(),
-		"detail": detail, "median_ms": samples[13], "p90_ms": samples[24],
+		"scene": scene, "detail": detail, "median_ms": samples[13], "p90_ms": samples[24],
 		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		"primitives": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		"video_bytes": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED),
@@ -56,6 +91,9 @@ func run():
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png(frame) != OK:
 			push_error("Das Vergleichsbild konnte nicht gespeichert werden.")
+		await process_frame
+	if scene == "portrait":
+		toggle_visit()
 	for audio_player in root.find_children("*", "AudioStreamPlayer", true, false):
 		audio_player.stop()
 	await create_timer(.5).timeout
@@ -63,3 +101,10 @@ func run():
 	for i in 6:
 		await process_frame
 	quit()
+
+func toggle_visit():
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_V
+		event.pressed = down
+		root.push_input(event, true)
