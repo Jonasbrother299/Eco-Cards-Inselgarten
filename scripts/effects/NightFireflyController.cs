@@ -54,7 +54,9 @@ public partial class NightFireflyController : Node3D
 	private readonly List<FireflyState> _fireflies = new();
 	private readonly List<OmniLight3D> _lights = new();
 	private MultiMeshInstance3D _swarm;
-	private StandardMaterial3D _glowMaterial;
+	private ShaderMaterial _glowMaterial;
+	private float _subjectDepth;
+	private static readonly StringName SubjectDepth = "subject_depth";
 	private float _nightAmount;
 	private float _visibility;
 	private double _animationTime;
@@ -96,6 +98,13 @@ public partial class NightFireflyController : Node3D
 			foreach (OmniLight3D light in _lights)
 				light.LightEnergy = 0.0f;
 		}
+	}
+
+	internal void FrameSubject(float distance)
+	{
+		if (_glowMaterial == null || Mathf.IsEqualApprox(distance, _subjectDepth)) return;
+		_subjectDepth = distance;
+		_glowMaterial.SetShaderParameter(SubjectDepth, distance);
 	}
 
 	private void BuildSwarm()
@@ -144,22 +153,13 @@ public partial class NightFireflyController : Node3D
 			});
 		}
 
-		_glowMaterial = new StandardMaterial3D
+		_glowMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/firefly.gdshader") };
+		_glowMaterial.SetShaderParameter("tint", FireflyColor);
+		_glowMaterial.SetShaderParameter("energy", Mathf.Max(GlowEnergy, 0.0f));
+		// The soft halo occupies the outer part of a single camera-facing quad.
+		QuadMesh glowMesh = new()
 		{
-			Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-			ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-			AlbedoColor = FireflyColor,
-			EmissionEnabled = true,
-			Emission = FireflyColor,
-			EmissionEnergyMultiplier = Mathf.Max(GlowEnergy, 0.0f)
-		};
-		float glowSize = Mathf.Max(GlowSize, 0.01f);
-		SphereMesh glowMesh = new()
-		{
-			Radius = glowSize * 0.5f,
-			Height = glowSize,
-			RadialSegments = 8,
-			Rings = 4,
+			Size = Vector2.One * (Mathf.Max(GlowSize, 0.01f) * 3.25f),
 			Material = _glowMaterial
 		};
 		MultiMesh multiMesh = new()

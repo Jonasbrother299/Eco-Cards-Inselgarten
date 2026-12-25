@@ -25,6 +25,8 @@ public partial class DroughtWorldEffect
 			_swarmMode = world._nightFireflies?.ProcessMode ?? ProcessModeEnum.Inherit;
 		}
 
+		public void Frame(float radius) => _world._nightFireflies?.FrameSubject(radius);
+
 		public void Apply(float t)
 		{
 			_world.Environment.AmbientLightColor = _ambient.Lerp(new("7799dc"),t);

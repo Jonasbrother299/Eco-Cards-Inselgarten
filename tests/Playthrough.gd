@@ -392,7 +392,14 @@ func run():
 	visit.call("_process",1.0)
 	check(daylight.light_energy < energy_before and daylight.light_color != color_before,
 			"Auch im Standbild zum Abendlicht wechseln")
+	var glow := current_scene.get_node("Fireflies/GlowPoints") as MultiMeshInstance3D
+	var motes := glow.multimesh.mesh.material as ShaderMaterial
+	var depth: float = motes.get_shader_parameter("subject_depth")
+	check(glow.multimesh.mesh is QuadMesh and depth > 1, "Glühwürmchen erst hinter dem Tier einblenden")
+	await key(KEY_UP)
+	check(motes.get_shader_parameter("subject_depth") < depth, "Abstand folgt dem Zoom im Standbild")
 	await key(KEY_ESCAPE)
+	check(motes.get_shader_parameter("subject_depth") == 0.0, "Glühwürmchen auf der Insel zurücksetzen")
 	check(not paused and daylight.light_color == color_before and daylight.light_energy == energy_before and
 			FileAccess.get_file_as_string(SLOT) == trail_before, "Wetter und Spielstand nach dem Abendlicht")
 	check(masks.keys().all(func(n): return n.layers == masks[n]), "Birke nach dem Besuch vollständig sichtbar")

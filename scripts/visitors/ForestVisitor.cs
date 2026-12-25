@@ -227,6 +227,7 @@ public partial class ForestVisitor : Node3D
 	private void ApplyDusk(float amount)
 	{
 		_evening?.Apply(amount);
+		_evening?.Frame(amount > 0 ? _view.Distance * _zoom : 0);
 		_trail.Twilight(amount);
 	}
 
@@ -377,6 +378,7 @@ public partial class ForestVisitor : Node3D
 		_portrait.Position = target+offset*radius;
 		_portrait.LookAt(ToGlobal(target));
 		_sightlines?.Frame(_portrait.Position, target);
+		if (_dusk > 0) _evening?.Frame(radius);
 		_lens.DofBlurFarDistance = radius + (_habitat.Id == Chapter.Butterfly ? .44f : 1.12f);
 	}
 
