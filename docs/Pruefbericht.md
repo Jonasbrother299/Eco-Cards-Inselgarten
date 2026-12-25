@@ -1,101 +1,73 @@
-# Prüfbericht zur Waldchronik 1.1.0
+# Prüfbericht zur Waldchronik 1.2.0
 
-Die Desktop-Pakete verwenden den Spielcode von `95ab679`. Die Grafikmessungen entstanden bei `05d755a`. Seither wurde im Spielcode ausschließlich der Menüwechsel während einer Blende korrigiert. Als Vergleich dient die archivierte Waldchronik 1.0 bei `2890122`. Den Vergleich mit dem ursprünglichen Projekt `93984da` enthält der [Prüfbericht zu 1.0](Pruefbericht-1.0.md).
+## Was sich nachspielen lässt
 
-## Was beim Spielen geprüft wurde
+Im [Spielablauf](../tests/Playthrough.gd) laufen eine Waldpartie, das Album, die vorhandenen Lebensräume und die neue Proberinne im Lexikon mit einem eigenen Testprofil. Die übrigen Durchläufe starten jeweils mit einem frischen, unabhängigen Profil. Die [Testanleitung](Entwicklung.md#tests) beschreibt den Aufruf unter Linux. Der [Prüfbericht zu 1.1](Pruefbericht-1.1.md) bleibt zum Vergleich erhalten.
 
-- Die [344 Prüfungen zu Regeln und Ressourcen](../tests/WoodlandTests.cs) behandeln unter anderem Licht, Wasser, Tageswälder, Spielstände aus 1.0, Brückenwege, Wachstumsstufen der Lilien und die Zuordnung der Fotos.
-- Die [158 Prüfungen des Spielablaufs](../tests/Playthrough.gd) durchlaufen unter anderem Pflanzen, Rücknahme, Tageswechsel, Sieg und Niederlage. Sie prüfen den Wechsel zwischen Insel, Tierkamera, Fotomodus, Album und Menü. Ein Test simuliert das Schließen des Fensters während eines erneuten Besuchs und vergleicht danach Partie, Sicherung und Spielstatistik.
-- Beim grafischen Durchlauf von Moosgrund erreichte die Insel an Tag 3 mit 13 Wasser das erste Tierziel. An Tag 9 lag der Vorrat bei 19. Acht Wasser Ertrag, fünf Verbrauch und vier durch Starkregen ergaben 26. Die Anzeige begrenzte den Vorrat auf 25 und wies den überzähligen Tropfen aus.
-- In den vier Tieransichten ließen sich alle zwölf Motive fotografieren, als PNG speichern und im Waldalbum öffnen. Ein Test führte unmittelbar nacheinander vom Album zum Falter, zum Waldkauz, zur Entenfamilie und zum Fuchs. Die letzten drei Eingaben erfolgten noch während der Menüblende. Nach jeder Rückkehr blieben Spielstand und Sicherung gleich. Godot meldete im Menü jeweils 434 Knoten und keinen verwaisten Knoten.
-- In einem weiteren Durchlauf standen hohe Bäume zwischen Tier und Kamera. Die betroffenen Bäume waren während der Nahaufnahme ausgeblendet und nach der Rückkehr zur Insel wieder sichtbar.
-- Bei der Entenfamilie prüft der Test die Abstände der Tiere an 120 Positionen auf dem Weg vom Schilf zum Ufer. Beim Abendlicht prüft er die Rückkehr zur vorherigen Beleuchtung und den unveränderten Stand der Partie.
-- Bei 960 × 540, 1.024 × 768, 1.280 × 800 und 1.680 × 720 wurden Kapitelwahl, Album, vergrößerte Bilder, angehaltene Ankunft, Abendlicht, Fotomodus, Insel und Lichtkarte geprüft. In allen vier Formaten lagen die Schaltflächen innerhalb des Fensters. Bei geöffnetem Tagebuch gingen Mausklicks an die sichtbare Seite, auch dort, wo auf der verdeckten Insel ein anderer Knopf lag.
+| Bereich | Geprüftes Verhalten |
+| --- | --- |
+| [Mühlenjahr](../tests/MillPlaythrough.gd) | Karten probeweise setzen, Plan übernehmen und zurücknehmen, Wehr wechseln, Saison anschauen, Spielstand fortsetzen, alle vier Siegel verdienen, Tag 20 gewinnen und frei weiterspielen, beide Niederlagen unterscheiden |
+| [Inselgarten](../tests/GardenPlaythrough.gd) | Alle 60 Beete im Plan in einem Pinselzug bearbeiten, mit einem Schritt zurücksetzen, eine Bank ausrichten und dort Platz nehmen, Entwürfe besuchen, Schäden an Speicherständen erkennen |
+| [Werkstatt](../tests/WorkshopPlaythrough.gd) | Acht Aufgaben mit einfachen und gekoppelten Drehungen lösen, Bestwerte behalten, vier Entwürfe freispielen, ansehen und übernehmen |
+| [Postkarten](../tests/Postcards.gd) | Echte PNGs erzeugen und über Galerie oder Dateiabwurf öffnen, Bildausschnitt, Blickrichtung und Sitzposition bei einem Besuch wiederherstellen |
+| [Fenstergrößen](../tests/Layouts.gd) | Sichtbare Knöpfe auf Überschneidungen und Grenzen prüfen, die Hinweise beim Pflanzen messen und alle vier Ränder des Gartenplans mit der Maus treffen |
+| [Schließen](../tests/WorkshopExit.gd) | Direkt von der Werkstatt zur Besichtigung wechseln und gleich nach dem ersten Aufbau der 3D-Szene das Spiel beenden |
 
-## Spielbalance
+Von jedem der 60 Beete aus erreicht der Test per Pfeiltasten alle übrigen. Die Regeln prüfen außerdem alle 3.600 Kombinationen aus Start- und Zielfeld eines Gartenstrichs in beiden Richtungen. Der Rundgang prüft Brücke, Ufer, Bäume, Sitzplätze und die Öffnung eines Rosenbogens. Bei Codes und Bilddateien gibt es auch Gegenproben mit beschädigten, unvollständigen oder fremden Daten. Der Besuch eines Entwurfs lässt den eigenen Garten samt Sicherungskopie unverändert.
 
-Das Testprogramm spielte 120 aufeinanderfolgende Tageswälder ab dem 1. Dezember 2026. Es nutzte den Wachstumstag, kombinierte Moos und Pilz und wählte weitere Pflanzen je nach Kapitel und Wasservorrat. In der Schilfbucht folgte es dem Vorschlag der Lichtkarte. Die Strategie kennt weder das kommende Wetter noch die nächsten Handkarten.
+## Mühlenjahr und Lösbarkeit
 
-| Kapitel | Siege | Niederlagen | Nach 55 Tagen offen | Mittlere Dauer gewonnener Partien |
-| --- | ---: | ---: | ---: | ---: |
-| Moosgrund | 30 | 0 | 0 | 7,8 Tage |
-| Blütenpfad | 29 | 1 | 0 | 15,1 Tage |
-| Mondhain | 28 | 2 | 0 | 22,9 Tage |
-| Schilfbucht | 29 | 1 | 0 | 17,8 Tage |
+Die [Simulation](../tests/WoodlandTests.Mill.cs) spielt 100 verschiedene Zufallsfolgen pro Bach mit einer festen Strategie und regulären Karten. Pro Tag vergleicht sie die Vorschau mit der tatsächlichen Abrechnung. Ein getrenntes Szenario prüft die Prognose über mehrere Tage. Die Ergebnisse zeigen, was diese Strategie unter den gewählten Bedingungen erreicht. Sie sagen keine Gewinnquote für Menschen voraus.
 
-Alle vier Kapitel waren mit dieser Strategie lösbar. Schwierigkeit und Spielspaß für Menschen lassen sich aus den 116 Siegen nicht ablesen.
+| Bach | Gewonnen | Siege mit vier Siegeln | Höchste Kraft |
+| --- | ---: | ---: | ---: |
+| Mühlbach | 100 von 100 | 88 | 22 |
+| Wildbach | 42 von 100 | 34 | 20 |
 
-### Neun Waldrätsel
+Der [Rätseltest](../tests/WoodlandTests.Rills.cs) zählt zulässige Endstellungen. Jede der acht Aufgaben hat genau eine vollständig angeschlossene Lösung, wenn symmetrische Drehungen als gleich gelten. Er prüft auch den jeweils nächsten Tipp. Die Mindestzahl an Drehungen bezieht sich auf den Startzustand und berücksichtigt die Kopplung der Zahnräder.
 
-Für jedes Rätsel wurden alle vollständigen legalen Platzierungen der Handkarten ermittelt. Gleiche Endstellungen zählen einmal. Alle Aufgaben wurden zusätzlich über die grafische Oberfläche gelöst.
-
-| Rätsel | Unterschiedliche Endstellungen | Lösungen |
-| --- | ---: | ---: |
-| Ein weiches Bett | 4 | 1 |
-| Drei Blüten | 60 | 3 |
-| Zwischen den Birken | 20 | 2 |
-| Ein neuer Schatten | 55 | 2 |
-| Das Pilzgeflecht | 72 | 3 |
-| Der ganze Wald | 226 | 1 |
-| Blüte am Steg | 217 | 1 |
-| Die Westbrücke | 1.158 | 2 |
-| Der lange Weg | 3.030 | 1 |
-| **Gesamt** | **4.842** | **16** |
+| Nr. | Aufgabe | Platten | Mindestens nötige Drehungen |
+| ---: | --- | ---: | ---: |
+| 1 | Quellstein | 5 | 1 |
+| 2 | Über den Hang | 8 | 7 |
+| 3 | Am Gabelbach | 9 | 7 |
+| 4 | Mühlengraben | 11 | 9 |
+| 5 | Zwillingsräder | 13 | 9 |
+| 6 | Der Umweg | 19 | 15 |
+| 7 | Frostblüten | 21 | 14 |
+| 8 | Der letzte Reif | 24 | 22 |
 
 ## Grafik und Bildzeit
 
-Die Messungen liefen unter Linux mit Godot 4.6.3 .NET, Vulkan Forward+ und **Mesa llvmpipe**. Dieser Renderer berechnet die Bilder auf der CPU. Die gemessenen Zeiten gelten für diese Cloud-Umgebung. Sie erlauben keine Aussage über die Bildrate auf einer physischen Grafikkarte.
+Alle [837 Bildzeiten](messwerte-1.2.json) stammen aus 31 getrennten Läufen des [Messprogramms](../tests/benchmark.py) mit je 27 Bildern nach einer Aufwärmphase. Jeder Lauf startet mit einem neuen Benutzerprofil. Die Messung erfolgt in Godot 4.6.3 .NET mit Vulkan Forward+, 1.280 × 720, 3D-Auflösung 100 %, VSync aus, Audioausgabe Dummy. Das Testsystem ist ein Linux-Rechner mit vier CPU-Kernen und Xvfb. **llvmpipe rechnet auf der CPU.** Die Bildzeiten lassen sich nicht auf eine Grafikkarte übertragen.
 
-Das [Messprogramm](../tests/benchmark.py) startet jede Partie mit leerem Profil, 1.280 × 720 Pixeln, voller 3D-Auflösung und ausgeschalteter vertikaler Synchronisation. Jeder Lauf umfasst 27 Bilder nach der Aufwärmphase. Auf der klassischen Insel sind das zwölf Bilder, beim Laden des [Moosgrund-Spielstands](../tests/moosgrund.json) 15 und beim Besuch weitere zwölf. Pro Vergleich wechselte die Reihenfolge der beiden Fassungen. Kein weiterer Grafiktest lief gleichzeitig.
+### Vergleich mit 1.1
 
-Die Spannen zeigen den kleinsten und größten Wert der einzelnen Läufe. Der Median ist der mittlere Messwert der 27 sortierten Bildzeiten. Das 90. Perzentil ist der 25. Wert. Beide Angaben sind in Millisekunden pro Bild, kleinere Werte sind besser. Die Zeichenaufrufe und den gemeldeten Grafikspeicher erfasst Godot am Ende jedes Laufs.
+Für jedes Motiv stimmte die Kameratransformation in allen Läufen überein. Die Tabelle zeigt das arithmetische Mittel der Laufmediane, die Zeichenaufrufe und die gerenderten Primitive. Die Fuchsansichten verwenden denselben [Spielstand aus Moosgrund](../tests/moosgrund.json). Die Messungen vergleichen den Stand `a41d972` mit `ef1cdfc` und einer Nachmessung bei `e06c75c`. Der Gartenplan kam danach hinzu.
 
-| Szene | Version | Stufe | Läufe | Median in ms | 90. Perzentil in ms | Zeichenaufrufe | Speicher in MiB |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Moosgrund | 1.0 | Ausgewogen | 2 | 496,6–504,5 | 530,9–544,3 | 602 | 545,3 |
-| Moosgrund | 1.1 | Ausgewogen | 2 | 362,1–363,3 | 390,2–396,0 | 534 | 484,9 |
-| Klassische Insel | 1.0 | Ausgewogen | 2 | 469,3–493,3 | 488,0–522,3 | 568 | 523,8 |
-| Klassische Insel | 1.1 | Ausgewogen | 2 | 333,6–349,6 | 366,3–372,5 | 505 | 462,1 |
-| Klassische Insel | 1.1 | Sparsam | 2 | 281,8–286,0 | 294,5–295,7 | 507 | 460,3 |
-| Klassische Insel | 1.1 | Detailreich | 2 | 650,5–655,3 | 690,4–704,0 | 507 | 481,9 |
-| Fuchsbesuch | 1.0 | Ausgewogen | 2 | 305,2–308,3 | 322,7–323,7 | 262 | 546,1 |
-| Fuchsbesuch | 1.1 | Ausgewogen | 2 | 295,9–296,9 | 311,9–322,3 | 203 | 486,5 |
+| Motiv | Läufe je Version | Bildzeit 1.1 → 1.2 | Änderung | Zeichenaufrufe | Primitive |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Klassische Insel | 3 | 346,23 → 325,16 ms | −6,1 % | 505 → 401 | 418.300 → 302.868 |
+| Moosgrund | 3 | 362,90 → 347,73 ms | −4,2 % | 534 → 434 | 473.784 → 366.608 |
+| Fuchs in Nahansicht | 4 | 298,43 → 288,22 ms | −3,4 % | 203 → 193 | 265.492 → 232.998 |
 
-In **Moosgrund** sank das Mittel der Laufmediane bei identischer Kamera von 500,6 auf 362,7 ms. Das sind **27,5 % weniger Bildzeit**. Beide Fassungen zeigen dieselbe Partie an Tag 2 mit 18 Wasser, zwei gesetzten Karten und freigespieltem Fuchs. In 1.1 gehören der Steg und der Wurzelbau zur Szene. Auf der **klassischen Insel** ohne Tierauftrag sank der entsprechende Wert von 481,3 auf 341,6 ms. Das entspricht einer Verringerung um 29,0 %.
+Die klassische Insel benötigt 20,6 % weniger Zeichenaufrufe. Der von Godot gemeldete Grafikspeicher sank dort im Mittel von 462,1 auf 434,0 MiB. Boden und Gras teilen Materialressourcen, Gräser am Ufer stehen in größeren Gruppen und die Kronen verwenden in der Entfernung weniger Blattflächen.
 
-Beim **Fuchsbesuch** steht die Kamera in 1.1 tiefer und schaut entlang der Brücke. Das Mittel der Laufmediane sank um 3,4 % von 306,8 auf 296,4 ms. Der Messwert umfasst die gesamte Ansicht einschließlich Perspektive, Modell, Animation und Tiefenunschärfe. Der Beitrag einzelner Änderungen lässt sich daraus nicht ableiten.
+**Ausreißer in der Nahansicht.** Im ersten Durchlauf von 1.2 dauerten vier Bilder zwischen 1,97 und 2,42 Sekunden. Die Ursache ist offen. Die drei Wiederholungen hatten ein 90. Perzentil von 300,11, 314,47 und 314,45 ms. Mit dem Ausreißer liegt der Mittelwert der vier 90. Perzentile bei 730,98 ms, in 1.1 bei 329,75 ms. Der günstigere Median belegt hier keine gleichmäßigere Darstellung.
 
-Die [Rohdaten](messwerte-1.1.json) enthalten alle Einzelmessungen, die Reihenfolge, die Kameratransformationen und die Versionsstände. Die [Testanleitung](Entwicklung.md) beschreibt, wie sich die Messungen wiederholen lassen.
+### Neue Spielsituationen
 
-## Modelle und Animation
+Je ein Durchlauf in der mittleren Grafikstufe. Die beiden Zeilen zur Abendrunde messen denselben Entwurf bei `8ccfdd0`. Die übrigen Messungen sind aus der ersten Reihe. Der ältere Messwert der Abendrunde mit 589 Aufrufen bleibt in den Rohdaten enthalten.
 
-Die [Modellwerkzeuge](../tests/art) erzeugen die Oberflächen vor dem Export. Die Tierkamera verwendet das feinere Modell. Die [Animation](../scripts/visitors) treibt in beiden Ansichten dasselbe Skelett an. Beim Fuchs folgen die Pfoten den einzelnen Bohlen, während der Schweif nachschwingt. Für die Wiese am Wurzelbau kommt der [bestehende Grasshader](../shaders/anime-grass.gdshader) zum Einsatz.
+| Situation | Median | 90. Perzentil | Zeichenaufrufe |
+| --- | ---: | ---: | ---: |
+| Mühlenjahr, Insel | 338,78 ms | 371,66 ms | 447 |
+| Mühle mit Kalender | 362,98 ms | 386,28 ms | 269 |
+| Abendrunde, 3D-Übersicht | 405,02 ms | 418,71 ms | 590 |
+| Abendrunde, Gartenplan | 18,10 ms | 19,61 ms | 162 |
+| Spaziergang am Steg | 432,16 ms | 454,46 ms | 546 |
+| Werkstatt, achte Aufgabe | 15,44 ms | 20,31 ms | 192 |
+| 60 Rosenbögen | 355,02 ms | 373,45 ms | 421 |
+| 60 Laternen | 358,83 ms | 388,31 ms | 421 |
 
-| Modell | Dreiecke in der Nähe | Dreiecke auf Distanz |
-| --- | ---: | ---: |
-| Rotfuchs | 19.150 | 7.429 |
-| Schwalbenschwanz | 17.532 | 4.614 |
-| Waldkauz | 27.252 | 9.094 |
-| Stockente | 13.864 | 4.928 |
-| Je Entenküken | 12.208 | 4.568 |
-| Spinnenlilie | 5.752 | 1.000 |
-| Knospe | 532 | 130 |
-| Moospolster | 860 | 114 |
-| Pilz | 456 | 120 |
-
-Die Werte gelten pro Modell. Der Wurzelbau hat 9.234 Dreiecke. Für die Glühwürmchen genügen 25 animierte Leuchtflächen mit jeweils zwei Dreiecken. Lichtpunkte vor dem Tier blenden bei der Annäherung an die Kamera aus.
-
-## Desktop-Pakete
-
-Der frische Klon ließ sich mit Godot 4.6.3 .NET und dem .NET SDK 8.0.428 kompilieren, importieren und für beide Zielsysteme exportieren. In den Paketen sind die Laufzeit, die PCK-Datei, eine Kurzanleitung und die [Lizenzhinweise](Quellen.md) enthalten. Die Tests liefen aus den wieder entpackten ZIP-Dateien in eigenen Profilen. Sie umfassen den ersten Export und die Wiederholung nach der Korrektur des Menüwechsels.
-
-| Plattform | Geprüfter Ablauf |
-| --- | --- |
-| Linux x86-64 | Moos und Pilz per Tastatur setzen, Wachstumstag wählen, Tier besuchen, Ankunft anhalten, Zeitregler bedienen, die drei Fuchsmotive fotografieren, dabei den Rahmen wechseln, speichern und ins Menü zurückkehren. Nach dem Neustart den Fuchs aus dem Album erneut besuchen und geordnet beenden. Spielstand und Sicherung blieben bei diesem Besuch bytegleich. |
-| Windows x86-64 unter Wine 10 | Eine gespeicherte Partie aus 1.0 im Mondhain fortsetzen, Lichtkarte prüfen, Postkarte speichern und aus der Pause beenden. In einem zweiten Test eine vorbereitete Schilfbucht mit Lichterpfad laden, die Entenfamilie im Abendlicht fotografieren und das neue Bild über F12 im Album öffnen. |
-
-Im letzten Linux-Export wurde der Fuchs mit mehreren schnellen Enter-Eingaben erneut aufgerufen und die Aufnahme „Leise Pfoten“ bei 7,72 Sekunden gespeichert. Im letzten Windows-Export unter Wine gelang der Wechsel vom Waldkauz zur Entenfamilie über die Pfeiltasten und Enter. Nach beiden Testreihen waren die laufenden Partien und die Sicherungen bytegenau erhalten.
-
-Die Spielprotokolle der fertigen Pakete enthielten keine Godot-Fehler. Bei einigen Texturen meldete der Vulkan-Treiber über Godot die automatische Umwandlung von RGB8 in RGBA8. Für einzelne ungültige Farbwerte vor Tiefenunschärfe und Leuchteffekt gibt es auf llvmpipe eine [Korrektur](../scripts/visitors/PortraitPixels.cs), die nur bei Tierbesuchen auf diesem Software-Renderer aktiv ist.
-
-Die Audiotests verwendeten einen virtuellen Treiber. Klang und Latenz an echten Lautsprechern, ein natives Windows-System und physische Grafikkarten wurden in dieser Umgebung nicht geprüft. Die [Entwicklungsanleitung](Entwicklung.md) beschreibt die Testbefehle und die Ablage der Spielstände.
+Auf der klassischen Insel ergab die Sparstufe 264,98 ms, die höchste Stufe 667,92 ms. Im Plan und an der Werkbank pausiert die 3D-Ausgabe. Die Szene bleibt im Speicher. Im Plan erfasst der Editor jede Aktion im Verlauf und in der Gartendatei. Erst wenn wieder eine 3D-Ansicht gebraucht wird, gleicht er den sichtbaren Garten mit dem Entwurf ab.

@@ -1,4 +1,4 @@
-ECO CARDS   ·   WALDCHRONIK                                     1.1.0
+ECO CARDS   ·   WALDCHRONIK                                     1.2.0
 
 Eine kleine Flussinsel, drei Karten und eine Eiche, die Wasser braucht.
 
@@ -19,6 +19,106 @@ mit Vulkan-Unterstützung. Die erste Shader-Kompilierung kann länger dauern.
 Bei geringer Bildrate unter Einstellungen → Anzeige die Grafikstufe
 „Sparsam“ wählen und die 3D-Auflösung senken. Die Detailstufe wird beim
 nächsten Laden der Insel aktiv.
+
+
+WAS IST NEU IN 1.2?
+
+Mühlenjahr     20 Tage mit einer eigenen Partie. Stelle das Wehr und
+               sichere dir die vier Wimpel an der Mühle.
+Inselgarten    Drei freie Gärten. Baue Wege, setze Rosenbögen und spaziere
+               im Licht der Laternen über die Insel.
+Werkstatt      Acht Rätsel am Steg. Für jedes gelöste Paar bekommst du
+               einen neuen Entwurf zum Weiterbauen.
+Vorschau       Probiere mit B deine ganze Hand aus, auch in der Waldpartie.
+Lexikon        Unter „Am Fluss“ kannst du die Mühlenwerkstatt mit E
+               ausprobieren. Deine Rätselstände bleiben erhalten.
+
+
+DAS MÜHLENJAHR
+
+Beginne am Mühlbach mit 18 Wasser. Beende den Winter mit mindestens
+16 Kraft und einem Rest Wasser. Im Wildbach startest du mit 15 Wasser
+und brauchst 20 Kraft. Der Vorrat darf an keinem Abend auf null fallen.
+
+M führt dich zur Mühle. Dort kannst du das Wehr bis zum Abend umstellen.
+Die letzte Stellung bleibt an den folgenden Tagen bestehen.
+
+1   Stauen    +2 Wasser, höchstens 30 im Speicher
+2   Gießen    −2 Wasser für einen zusätzlichen Wachstumstag
+3   Mahlen    −4 Wasser für 1 Kraft
+
+Auf der Insel wechselt G die Stellung direkt. B zeigt dir, wie sich das
+auf die nächsten fünf Tage auswirkt. Wähle mit 1–3 eine Karte und dann
+ein Feld auf der kleinen Karte. Wähle die nächste Karte für eine weitere
+Pflanzung. Mit G kannst du ein anderes Wehr ausprobieren. Enter übernimmt
+den Plan. Esc schließt die Vorschau ohne Änderungen.
+
+Jede Jahreszeit hat fünf Tage. Viermal kannst du ein Siegel mit 1 Kraft
+und einem Wimpel verdienen. Nur reife Pflanzen zählen am Tagesende.
+
+Frühling   1–5   Pilz zwischen Moos und Blume, beide direkt neben ihm
+Sommer     6–10  Drei zusammenhängende Blumen
+Herbst    11–15  Eine Birke mit zwei Nachbarn. Auch die Eiche zählt
+Winter    16–20  Eine Kette von Pflanzen zwischen Eiche und Steg. Tipp L
+
+
+INSELGARTEN UND WERKSTATT
+
+Öffne im Hauptmenü den Inselgarten. Schon vor der Platzwahl startet W
+die Mühlenwerkstatt ohne 3D-Insel. V zeigt die vier Vorlagen. Klicke
+auf eine verschlossene Vorlage, um das nächste fehlende Rätsel zu spielen.
+Eine erspielte Vorlage kannst du in einem Garten besichtigen. Erst wenn
+du auf „Entwurf übernehmen“ klickst, ersetzt sie deinen bisherigen Garten.
+
+Wähle im Hauptmenü einen der drei Plätze im Inselgarten. Öffne mit Esc
+die Vorlagen. „Entwurf übernehmen“ legt den gewählten Garten an. Die
+Änderungen werden sofort gespeichert. Strg+Z macht sie wieder rückgängig,
+solange der Garten geöffnet ist.
+
+1 bis 4     Moos, Blume, Pilz, Birke
+5 bis 9     Weg, Laterne, Bank, Rosenbogen, Brunnen
+0           Spaten
+R           Drehen
+B           Zwischen 3D und Gartenplan wechseln
+L           In 3D das Raster anzeigen, im Plan die Wege zum Steg
+J, F, G     Jahreszeit, Licht, Wasserrad
+F1          Alle Tasten nachschlagen
+
+Klicke zum Bauen oder wähle mit Pfeiltasten und Enter. Halte Umschalt
+beim Ziehen, um mehrere Felder zu bemalen. Strg+Klick kopiert ein Objekt.
+
+Im Gartenplan erreichst du auch Felder, die Bäume verdecken. Pos1
+wählt das Feld am Steg. Ein Rechtsklick wählt ein Feld aus, ohne dort
+zu bauen. Die Leertaste zeigt es in 3D. Mit L siehst du, welche Wege
+und Rosenbögen mit dem Steg verbunden sind. Esc schließt den Plan.
+
+Tab startet einen Spaziergang. Gehe mit WASD und drehe die Kamera mit
+der Maus oder den Pfeiltasten. E setzt dich auf eine nahe Bank. Drücke
+Pos1 und danach E, um am Steg in die Mühlenwerkstatt einzutreten. Auch
+über das Gartenmenü mit Esc und W erreichst du die Werkstatt.
+
+Verbinde alle Rinnen mit der Quelle. Drehe mit Links- und Rechtsklick
+oder Q und E. Ab dem fünften Rätsel bewegen sich die Platten mit den
+Zahnrädern paarweise. H schlägt eine Drehung vor. Strg+Z macht eine
+Drehung rückgängig. Mit 1–8 wählst du eine Aufgabe. T zeigt dir einen
+gewonnenen Garten. Esc führt dich zur Insel zurück.
+
+
+POSTKARTEN ZUM WEITERSPIELEN
+
+Drücke P und wähle mit G „Mit Bauplan“. Enter speichert ein PNG mit
+der Gestaltung deines Gartens. So kannst du auch eine Insel aus dem
+Mühlenjahr oder einer Waldpartie mitnehmen und im Inselgarten umbauen.
+
+Ziehe ein solches Bild in den geöffneten Garten oder wähle im Gartenmenü
+Postkarten → PNG öffnen. Klicke auf „Besichtigen“. Bei Fotos, die auf
+einem Spaziergang entstanden sind, stehst oder sitzt du am Aufnahmeort.
+Esc bringt dich zur Auswahl zurück. Erst „Entwurf übernehmen“ ändert
+deinen Garten.
+
+Verschicke die PNG-Datei im Original. Manche Messenger entfernen beim
+Verkleinern den Bauplan. Du kannst im Gartenmenü auch den Gartencode als
+Text kopieren und weitergeben.
 
 
 DEIN ERSTER WALD
@@ -61,6 +161,7 @@ Strg + Z          Letzte Pflanzung des Tages zurücknehmen
 Leertaste         Tag beenden oder Nacht überspringen
 Tab               Tagebuch öffnen
 L                 Lichtkarte öffnen
+B                 Wasservorschau öffnen
 T                 Ab dem dritten Tag Saatgut tauschen
 R                 Wasserverlauf ansehen
 Pos1              Kamera zurücksetzen
@@ -77,9 +178,9 @@ DEINE DATEN
 
 Das Spiel speichert lokal. „Fortsetzen“ führt dich zur laufenden Partie.
 Die Waldchronik verwendet einen eigenen Profilordner. Die Spielstände
-der ursprünglichen Fassung bleiben erhalten. Version 1.1 liest die
-Spielstände aus Waldchronik 1.0. Beide verwenden dasselbe Profil.
-Wenn du später mit 1.0 weiterspielen willst, kopiere vorher diesen Ordner.
+der ursprünglichen Fassung bleiben erhalten. Die Versionen 1.0, 1.1 und
+1.2 der Waldchronik teilen sich ein Profil. Sichere bei geschlossenem
+Spiel den ganzen Ordner, bevor du die Version wechselst.
 
 Windows   %APPDATA%\Godot\app_userdata\Eco Cards - Waldchronik\
 Linux     ~/.local/share/godot/app_userdata/Eco Cards - Waldchronik/

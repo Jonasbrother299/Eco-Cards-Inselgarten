@@ -1,10 +1,82 @@
-# Eco Cards · Waldchronik 1.1
+# Eco Cards · Waldchronik 1.2
 
-Eine alte Eiche, eine kleine Flussinsel und drei Karten auf der Hand. Pflanze Moos in den Schatten, locke Tiere an und sammle genug Wasser für die Eiche. Du entscheidest selbst, wann der nächste Tag beginnt.
+An der alten Eiche beginnt ein Weg über die Insel, vorbei an Rosenbögen und Moospolstern, bis zum Wasserrad am anderen Flussufer. Du entscheidest, wie der Garten aussieht und wann der nächste Tag beginnt.
 
-![Der Rotfuchs hält am Ende der Holzbrücke inne. Am anderen Ufer liegt sein Bau.](docs/bilder/fuchs.png)
+![Winter an der Mühle mit den vier erspielten Wimpeln](docs/bilder/muehle.png)
 
 Diese eigenständige Fassung baut auf dem [ursprünglichen Projekt bei Commit 93984da](https://github.com/Jonasbrother299/Game_Design_Prototyp_2026/tree/93984da2b33534d0314f748195705b60aacf60ff) auf. Sie verwendet einen eigenen Ordner für Spielstände, Einstellungen und Erfolge. Die Originalfassung bleibt separat spielbar.
+
+**Zum Ausprobieren** öffne **Lexikon → Am Fluss → Mühlenwerkstatt**. Mit **E** drehst du die Rinne und siehst, wie das Wasser die Blüte erreicht. Der Versuch verändert keine Bestwerte.
+
+## Ein Jahr am Fluss
+
+Starte im Hauptmenü **Mühlenjahr → Mühlbach**. In 20 Tagen brauchst du 16 Kraft. Am schwierigeren **Wildbach** brauchst du 20. Halte den Wasservorrat bis zum Ende des Winters über null. In den Speicher passen 30 Wasser. Das Jahr hat einen eigenen Spielstand neben deiner Waldpartie.
+
+Drücke **M** und schau dir an, wie das Rad auf deine Entscheidung reagiert. In der Nahansicht und beim Spaziergang hörst du, wie die Schaufeln ins Wasser tauchen. Bis zum Tagesende kannst du das Wehr beliebig oft umstellen. Die letzte Wahl gilt auch an den folgenden Tagen. Auf der Insel schaltet **G** zwischen den drei Stellungen um.
+
+| Wehr an der Mühle | Bilanz am Abend |
+| --- | --- |
+| **1** · Stauen | +2 Wasser |
+| **2** · Gießen | −2 Wasser und ein zusätzlicher Wachstumstag für junge Pflanzen |
+| **3** · Mahlen | −4 Wasser und 1 Kraft |
+
+Jede Jahreszeit dauert fünf Tage. Schaffst du ihre Aufgabe rechtzeitig mit **ausgewachsenen** Pflanzen, hängt ein neuer Wimpel an der Mühle. Das zugehörige Siegel gibt dir einmalig **1 Kraft**. Du kannst im Voraus pflanzen.
+
+| Tage | Siegel | Was du dafür brauchst |
+| --- | --- | --- |
+| 1–5 | Frühling | Einen Pilz, an den sowohl Moos als auch eine Blume grenzen |
+| 6–10 | Sommer | Drei zusammenhängende Blumen. Auch ein Dreieck zählt |
+| 11–15 | Herbst | Eine Birke mit zwei Nachbarpflanzen. Die Eiche zählt mit |
+| 16–20 | Winter | Eine Kette von Pflanzen zwischen Eiche und Steg. **L** zeigt einen Weg |
+
+**Für den ersten Frühling** lege den Pilz in den Halbschatten und lasse zwei passende Plätze frei. Prüfe mit **B**, ob du schon mahlen kannst. Wenn dein Vorrat im Sommer einbricht, wechsle rechtzeitig auf Stauen. Ein Siegel kann dir einen ganzen Mahltag sparen.
+
+### Fünf Tage vorausplanen
+
+**B** öffnet die Wasservorschau auch in deiner Waldpartie. Wähle eine Karte mit **1–3** und ein Feld auf der kleinen Insel. Wechsle zur nächsten Karte, um die erste an ihrem Platz zu lassen. So kannst du die ganze Hand ausprobieren. Im Mühlenjahr lässt sich mit **G** auch das Wehr testen. **Enter** übernimmt deinen Plan, **Esc** verwirft den Versuch. Nach der Übernahme kannst du einzelne Pflanzungen mit **Strg+Z** zurücknehmen.
+
+Die Rechnung führt deine Einstellung ohne weitere Eingriffe fort. Im Mühlenjahr ist der Bachverlauf fest. In den Waldkapiteln können künftige Ereignisse und die Ausbreitung der Pflanzen die Bilanz ändern.
+
+## Dein Inselgarten
+
+Öffne im Hauptmenü **Inselgarten**. Schon in der Auswahl startet **W** die Mühlenwerkstatt, ohne dass du die 3D-Insel laden musst. **V** zeigt alle vier freispielbaren Vorlagen. Wählst du dort eine noch verschlossene Vorlage, kommst du direkt zum nächsten fehlenden Rätsel.
+
+Im **Inselgarten** stehen drei eigene Speicherplätze bereit. Pflanzen wachsen sofort. Du kannst alle 60 Felder rund um die Eiche frei gestalten. Für einen ersten Spaziergang öffne mit **Esc** das Gartenmenü, wähle eine Vorlage und klicke auf **Entwurf übernehmen**.
+
+![Auf dem Weg durch den Inselgarten](docs/bilder/inselgarten.png)
+
+Mit **B** wechselst du in den **Gartenplan**. So kommst du auch an Felder unter dichten Baumkronen. Baue direkt auf dem Plan oder wähle mit Rechtsklick ein Beet aus. Die **Leertaste** bringt dich in der 3D-Ansicht dorthin. **L** hebt alle Steinwege und Rosenbögen hervor, die lückenlos mit der Brücke verbunden sind. Zum Spazieren brauchst du keinen gepflasterten Weg.
+
+| Im Garten | Aktion |
+| --- | --- |
+| **1–4** | Moos, Blume, Pilz oder Birke |
+| **5–9** | Wegsteine, Laterne, Bank, Rosenbogen oder Brunnen |
+| Klick oder **Enter** | Setzen oder ersetzen. Mit **R** drehst du in 60°-Schritten |
+| **Umschalt** + Ziehen | Mehrere Felder in einem Zug bemalen. **Esc** bricht den Pinselzug ab |
+| **Strg** + Klick | Objekt und Ausrichtung kopieren |
+| **0**, **Entf** | Spaten wählen oder ein Objekt entfernen |
+| **Strg+Z**, **Strg+Y** | Änderung rückgängig machen oder wiederholen, auch bei Vorlagen |
+| **B**, **L** | Gartenplan öffnen oder schließen. Im Plan Wege zeigen, in 3D das Raster |
+| Pfeiltasten, **Pos1** | Feld wählen. Im Plan zur Brücke springen, in 3D zur Übersicht |
+| **J**, **F**, **G** | Jahreszeit, Licht und Wasserrad wechseln |
+| **Tab** | Am ausgewählten Ort spazieren gehen und wieder zum Bauen wechseln |
+| **F1** | Tasten nachschlagen |
+
+### Ein Spaziergang zur Werkstatt
+
+Gehe mit **WASD** über den Steg. Halte **Umschalt** für schnellere Schritte. Schau dich durch Ziehen mit der Maus oder mit den Pfeiltasten um. Mit **E** setzt du dich auf eine Bank. **Pos1** führt dich zurück zum Steg.
+
+Drücke dort **E** oder öffne in der 3D-Ansicht mit **Esc → W** die Mühlenwerkstatt. In acht Aufgaben drehst du Holzplatten, bis alle Rinnen verbunden sind und das Wasser jedes Beet erreicht. Ab Aufgabe fünf drehen gekoppelte Räder entgegengesetzt.
+
+![Die hölzernen Wasserrinnen auf der Werkbank](docs/bilder/werkstatt.png)
+
+Mit Links- und Rechtsklick oder **Q** und **E** drehst du in beide Richtungen. **Strg+Z** nimmt einen Schritt zurück. **H** schlägt einen Zug vor. Deine Stellungen und Bestwerte bleiben beim Verlassen erhalten. Jedes gelöste Aufgabenpaar schaltet einen eigenen Garten frei. **T** zeigt den Entwurf vor dem Übernehmen.
+
+### Postkarten zum Weiterspielen
+
+Öffne mit **P** die Kamera. Wähle **Mit Bauplan** mit **G** und speichere mit **Enter**. Auch aus einer Waldpartie oder dem Mühlenkalender kannst du so eine Insel mitnehmen. Der Bauplan enthält die Gestaltung, die Jahreszeit, das Licht und die Stellung des Wasserrads. Beim Spaziergang merkt sich das Foto außerdem Aufnahmeort, Blickrichtung, Zoom und Sitzposition. Karten, Punkte und Spielfortschritt bleiben im ursprünglichen Spielstand.
+
+Ziehe die **unveränderte PNG-Datei** in einen geöffneten Inselgarten oder gehe über **Esc → Postkarten → PNG öffnen**. Mit **Besichtigen** gehst du durch den Entwurf, ohne deinen Garten zu verändern. Bei einem Spaziergangsfoto startest du genau dort, wo es aufgenommen wurde. **Esc** führt zum Grundriss zurück. Zum Weiterbauen klicke auf **Entwurf übernehmen**. **Strg+Z** bringt deinen vorherigen Garten in dieser Sitzung zurück. Wenn ein Messenger beim Verkleinern die Bilddaten verändert, kannst du stattdessen den Gartencode im Gartenmenü kopieren und dort wieder einfügen.
 
 ## Die erste Partie
 
@@ -15,6 +87,8 @@ Diese eigenständige Fassung baut auf dem [ursprünglichen Projekt bei Commit 93
 5. Drücke die **Leertaste**, um den Tag zu beenden. Ist das Paar ausgewachsen, kannst du den Fuchs mit **V** besuchen. Fülle den Vorrat auf 25, um zu gewinnen.
 
 ## Die erste Aufnahme
+
+![Der Fuchs auf der Holzbrücke am Wurzelbau](docs/bilder/fuchs.png)
 
 Drücke während des Besuchs **A**. Am anderen Flussufer tritt der Fuchs aus seinem Wurzelbau, schnuppert und trabt über den Steg. Halte ihn auf halber Strecke mit der **Leertaste** an. Ziehe am Zeitregler, bis die Vorderpfote gerade über einer Bohle schwebt. Mit gedrückter linker Maustaste kannst du um den Fuchs herumsehen. Das Mausrad bringt dich näher heran.
 
@@ -64,6 +138,7 @@ Die Waldchronik zählt am Tagesende nur ausgewachsene Pflanzen. Mehrere Pflanzen
 | Hand abwerfen | Ab Tag 2 zweimal den Kartenstapel rechts anklicken. Ersatz kommt am nächsten Morgen |
 | Nächster Tag | **Leertaste**, erneut drücken zum Überspringen der Nacht |
 | Tagebuch und Wasserbilanz | **Tab** oder die Auftragskarte unten links |
+| Wasservorschau | **B** zum Ausprobieren der Handkarten |
 | Lichtkarte | **L**, dann ein Feld anklicken oder mit den Pfeiltasten wählen und mit **1–3** pflanzen |
 | Saatguttausch | **T** in einem Kapitel. Ab Tag 3 alle drei Tage eine Karte für zwei Wasser tauschen |
 | Wasserverlauf | **R** im Spiel oder in der Auswertung. Tage anklicken oder mit **←** und **→** vergleichen |
