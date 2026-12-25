@@ -35,7 +35,7 @@ internal partial class GardenStudio
 		if (e is InputEventMouseMotion move)
 		{
 			var tile = GetViewport().GuiGetHoveredControl()==null ? Hit(move.Position) : null;
-			Select(tile);
+			if (!OnMap || tile!=null) Select(tile);
 			if (tile!=null) BrushTo(tile);
 			else _lastCell = null;
 		}
@@ -61,7 +61,7 @@ internal partial class GardenStudio
 		if (Plan==before) return;
 		_sounds.Place(_tool);
 		_tip.Hide();
-		Refresh(before);
+		Refresh();
 		_saved.Text = $"{Plan.Count}/60   ·   Esc bricht ab";
 	}
 
@@ -72,7 +72,7 @@ internal partial class GardenStudio
 		_stroke = null;
 		_lastCell = null;
 		if (keep) _history.Change(draft);
-		if (draft != Plan) Refresh(draft);
+		if (draft != Plan) Refresh();
 		else UpdatePalette();
 		Save();
 	}

@@ -20,6 +20,12 @@ internal partial class GardenStudio
 
 	private void UpdatePreview()
 	{
+		if (OnMap)
+		{
+			_props.Preview(null,Brush);
+			_map.Present(Plan,_field?.Coord ?? default,Brush,_paths);
+			return;
+		}
 		var tile = _field!=null && Plan.At(_field.Coord)!=Brush ? _field : null;
 		_props.Preview(tile,Brush);
 	}
@@ -28,6 +34,8 @@ internal partial class GardenStudio
 	// physics ray. Axial cube rounding also works under a rotated camera.
 	private HexTile Hit(Vector2 pointer)
 	{
+		if (OnMap)
+			return _map.Hit(pointer) is { } coord ? _board.GetTileView(coord) : null;
 		var camera = _rig.Camera;
 		var ray = camera.ProjectRayNormal(pointer);
 		if (ray.Y>=-.001f) return null;
@@ -58,6 +66,7 @@ internal partial class GardenStudio
 			return;
 		}
 		if (_walk != null) { WalkInput(e); return; }
+		if (OnMap && e is not InputEventMouseMotion) _map.Hover(null);
 		if (Paint(e))
 		{
 			GetViewport().SetInputAsHandled();
@@ -76,7 +85,9 @@ internal partial class GardenStudio
 		if (e is InputEventMouseMotion motion)
 		{
 			if (_pressing && motion.Position.DistanceTo(_press)>=6) _pressing=false;
-			if (GetViewport().GuiGetHoveredControl()!=null || motion.ButtonMask != 0) Select(null);
+			if (OnMap && (motion.ButtonMask!=0 || GetViewport().GuiGetHoveredControl()!=null))
+				_map.Hover(null);
+			if (!OnMap && (GetViewport().GuiGetHoveredControl()!=null || motion.ButtonMask!=0)) Select(null);
 			return;
 		}
 		if (e is not InputEventKey { Pressed:true } key) return;
@@ -89,19 +100,20 @@ internal partial class GardenStudio
 		else if (key.Keycode is >=Key.Key0 and <=Key.Key9)
 		{
 			Choose((GardenTool)((int)key.Keycode-(int)Key.Key0));
-			if (_field==null) Select(_guide.Navigate(null,Vector2.Zero));
+			if (_field==null) Select(NextField(Vector2.Zero));
 		}
 		else switch (key.Keycode)
 		{
-			case Key.Escape: Menu(); break;
+			case Key.B: ToggleMap(); break;
+			case Key.Escape: if (OnMap) ToggleMap(); else Menu(); break;
 			case Key.P: Photograph(); break;
 			case Key.Tab: Stroll(); break;
 			case Key.F1: Help(); break;
-			case Key.Home: _rig.ShowBoardOverview(); break;
-			case Key.Space:
-				if (_field == null || _field.Coord.Equals(default)) _rig.ShowBoardOverview();
-				else _rig.FocusTile(_field);
+			case Key.Home:
+				if (OnMap) Select(_board.GetTileView(_trail.LandingTile?.Coord ?? default));
+				else _rig.ShowBoardOverview();
 				break;
+			case Key.Space: Focus(); break;
 			case Key.R: Turn(); break;
 			case Key.F: Light(); break;
 			case Key.J: NextSeason(); break;
@@ -113,11 +125,11 @@ internal partial class GardenStudio
 				{
 					Key.Up => Vector2.Up, Key.Left => Vector2.Left, Key.Right => Vector2.Right, _ => Vector2.Down
 				};
-				Select(_guide.Navigate(_field,direction) ?? _field);
+				Select(NextField(direction) ?? _field);
 				break;
 			case Key.Enter or Key.KpEnter:
 				if (_field!=null) Put(_field.Data.Coord);
-				else Select(_guide.Navigate(null,Vector2.Zero));
+				else Select(NextField(Vector2.Zero));
 				break;
 			case Key.Delete or Key.Backspace:
 				if (_field!=null) Commit(Plan.Place(_field.Data.Coord,default));
@@ -131,12 +143,23 @@ internal partial class GardenStudio
 	{
 		if (_menu.Visible || _walk!=null) return;
 		if (e is InputEventMouseMotion motion && motion.ButtonMask==0)
-			Select(Hit(motion.Position));
+		{
+			var hit = Hit(motion.Position);
+			// Keep the selection when crossing other beds on the way to a button.
+			if (OnMap) _map.Hover(hit?.Coord);
+			else Select(hit);
+		}
+		else if (OnMap && e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed:true } pick)
+		{
+			if (Hit(pick.Position) is { } tile) Select(tile);
+		}
 		else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed:true } click)
 		{
+			var tile = Hit(click.Position);
+			if (OnMap && tile==null) return;
 			_pressing = true;
 			_press = click.Position;
-			Select(Hit(_press));
+			Select(tile);
 		}
 	}
 }

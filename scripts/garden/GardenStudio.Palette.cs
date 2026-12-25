@@ -32,8 +32,10 @@ internal partial class GardenStudio
 		_palette.AddChild(_guide);
 		_guide.Begin(_board,tile => !tile.Coord.Equals(default));
 		_top = Add(_palette,new Control { MouseFilter = Control.MouseFilterEnum.Ignore },0,19,1440,91);
-		var info = Panel(_top,0,0,268,90,Ink,17,2);
-		Text(info,$"Inselgarten  {_slot.Number}",16,4,244,46,27,Paper,true);
+		var info = Tool(_top,"PlanToggle","",0,0,268,90,ToggleMap);
+		info.TooltipText = "Gartenplan   ·   B   ·   Alle Felder auch unter Baumkronen gestalten.";
+		Text(info,$"Garten {_slot.Number}",16,4,135,46,27,Paper,true);
+		_viewHint = Text(info,"Plan  ·  B",150,4,104,46,21,Gold,true,center:true);
 		_saved = Text(info,"",16,46,244,36,18,Mint,true);
 		_season = Tool(_top,"Season","",285,5,205,72,NextSeason,21);
 		for (int i=0;i<4;i++)
@@ -44,7 +46,7 @@ internal partial class GardenStudio
 		var walk = Tool(_top,"Walk","Gehen  ·  Tab",1003,5,151,72,Stroll,20);
 		walk.TooltipText = "Spaziergang vom Steg aus. Tab über einem Feld startet direkt dort.";
 		Tool(_top,"Photo","Foto  ·  P",1165,5,118,72,Photograph);
-		Tool(_top,"Menu","Menü  ·  Esc",1294,5,146,72,Menu);
+		_menuButton = Tool(_top,"Menu","Menü  ·  Esc",1294,5,146,72,Menu);
 		_shelf = Panel(_palette,0,0,1440,145,new("0b2928ef"),19,2);
 		for (int n=0;n<10;n++)
 		{
@@ -54,8 +56,7 @@ internal partial class GardenStudio
 			button.TooltipText = GardenPiece.Name(tool)+"   ·   "+id;
 			_numbers[id] = Text(button,id.ToString(),6,3,24,32,19,Gold,true,center:true);
 			_names[id] = Text(button,GardenPiece.Name(tool),1,86,111,30,id==8?16:18,Paper,true,center:true);
-			var plant = new GardenPiece(tool,0).Plant;
-			var picture = plant != PlantType.None ? Icon(plant) : PropIcon(tool);
+			var picture = Art(tool);
 			Add(button,new TextureRect
 			{
 				Texture = picture, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
@@ -96,6 +97,13 @@ internal partial class GardenStudio
 
 	private void Grid()
 	{
+		if (OnMap)
+		{
+			_paths = !_paths;
+			Style(_grid,21,_paths);
+			UpdatePreview();
+			return;
+		}
 		_guide.OnlySelection = !_guide.OnlySelection;
 		_guide.QueueRedraw();
 		Style(_grid,21,!_guide.OnlySelection);
@@ -105,8 +113,8 @@ internal partial class GardenStudio
 	{
 		_hint.Text = text;
 		_dismiss?.Kill();
-		_tip.Visible = _hints;
-		if (!_hints) return;
+		_tip.Visible = _hints && !OnMap;
+		if (!_tip.Visible) return;
 		_tip.Modulate = Colors.White;
 		_dismiss = CreateTween();
 		_dismiss.TweenInterval(4);

@@ -182,7 +182,7 @@ internal static class ForestUI
 	public static AtlasTexture Icon(PlantType type) =>
 		new() { Atlas = FieldArt, Region = IconRegion(type), FilterClip = true };
 
-	public static float GameScale(Vector2 size) => Mathf.Max(0.1f, Mathf.Min(size.X / 1500f, size.Y / 900f));
+	public static float GameScale(Vector2 size) => Mathf.Max(0.001f, Mathf.Min(size.X / 1500f, size.Y / 900f));
 
 	public static void Fit(Control sheet, Vector2 bounds, Vector2 design)
 	{

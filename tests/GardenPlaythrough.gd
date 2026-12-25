@@ -139,6 +139,97 @@ func terrain():
 		return
 	check(false, "Kein freier Fels für Rücknahme")
 
+func flat_plan():
+	var before = design()
+	press("PlanToggle")
+	await process_frame
+	var chart = control("GardenMap")
+	check(chart.is_visible_in_tree() and root.disable_3d,"Gartenplan pausiert die 3D-Ansicht")
+	await key(KEY_HOME)
+	await key(KEY_5)
+	press("UseTool")
+	check(design().substr(9)==".".repeat(56)+"5...","Pos1 wählt das Feld am Steg")
+	await key(KEY_UP)
+	await key(KEY_ENTER)
+	check(design().substr(9).ends_with("55..."),"Pfeiltasten folgen den Nachbarn im Plan")
+	await key(KEY_L)
+	await key(KEY_Z,true)
+	await key(KEY_Z,true)
+	var end = chart.FieldCenter(0,0)
+	button(end,true)
+	button(end,false)
+	check(control("UseTool").disabled and design()==before, "Die Eiche ist auch im Plan geschützt")
+	# Paint all beds in one stroke. Check that the canvas transform and the
+	# axial hit test agree at every position, including the edges.
+	var first = true
+	for q in range(-4,5):
+		for r in range(-4,5):
+			if abs(q+r)>4 or (q==0 and r==0): continue
+			end = chart.FieldCenter(q,r)
+			if first:
+				button(end,true,true)
+				first=false
+			else:
+				move(end)
+	check(design()==before,"Strich im Gartenplan bleibt bis zum Loslassen ein Entwurf")
+	button(end,false,true)
+	await process_frame
+	check(design().substr(9)=="5".repeat(60),"Alle 60 Felder im Plan mit der Maus erreichbar")
+	var camera = root.get_camera_3d()
+	await key(KEY_TAB)
+	check(not root.disable_3d and root.get_camera_3d()!=camera,"Vom Plan aus im neuen Garten spazieren")
+	await key(KEY_TAB)
+	check(root.disable_3d and chart.is_visible_in_tree(), "Rückkehr in den Gartenplan")
+	await key(KEY_Z,true)
+	check(design()==before, "Strich mit allen 60 Feldern auf einmal zurücknehmen")
+	var click = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.position = chart.FieldCenter(1,2)
+	click.pressed = true
+	root.push_input(click,true)
+	click.pressed = false
+	root.push_input(click,true)
+	var hover = InputEventMouseMotion.new()
+	hover.position = chart.FieldCenter(3,-1)
+	root.push_input(hover,true)
+	await key(KEY_7)
+	press("UseTool")
+	await key(KEY_R)
+	check(design().count("H")==1,"Im Plan platzierte Bank drehen")
+	await key(KEY_TAB)
+	await process_frame
+	check(control("Sit").is_visible_in_tree(),"Bank ist direkt erreichbar")
+	await key(KEY_TAB)
+	await key(KEY_0)
+	button(chart.FieldCenter(1,2),true)
+	button(chart.FieldCenter(1,2),false)
+	check(design()==before,"Rechtsklick hält das gewählte Feld beim Wechsel zum Werkzeug fest")
+	await key(KEY_Z,true)
+	press("Menu")
+	check(root.disable_3d and control("GardenMenu").visible, "Gartenmenü vom Plan aus öffnen")
+	press("Idea1")
+	press("VisitPlan")
+	await process_frame
+	check(not root.disable_3d and control("Spaziergang").visible, "Planbesuch aktiviert die Kamera")
+	await key(KEY_ESCAPE)
+	await key(KEY_ESCAPE)
+	check(root.disable_3d and design().count("H")==1, "Besuch schließt wieder mit der eigenen Karte")
+	press("FocusBed")
+	await process_frame
+	check(not root.disable_3d and not chart.is_visible_in_tree() and root.get_camera_3d()==camera,
+			"Nahansicht holt das gewählte Feld in die Welt")
+	await key(KEY_Z,true)
+	await key(KEY_Z,true)
+	check(design()==before, "Plan und Insel teilen den Verlauf")
+	await key(KEY_HOME)
+	await key(KEY_B)
+	await key(KEY_ESCAPE)
+	check(not root.disable_3d and not control("GardenMenu").visible, "Esc schließt zuerst den Plan")
+	await create_timer(.61).timeout
+	# Sample the cleared plot to reset the brush rotation for subsequent tests.
+	await touch(1,2,true)
+	await key(KEY_2)
+
 func workshop():
 	var empty = design()
 	# Drop an ordinary, unrelated local PNG before ever opening the menu.
@@ -151,6 +242,7 @@ func workshop():
 	await key(KEY_ESCAPE)
 	check(empty=="Garten1-8"+".".repeat(60),"Neuer Garten")
 	await terrain()
+	await flat_plan()
 	for tool in range(1,10):
 		await key(KEY_0+tool)
 		await key(KEY_ENTER)

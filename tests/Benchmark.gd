@@ -29,7 +29,7 @@ func run():
 			node.FocusOffset = Vector3(0, -0.2, 0)
 	)
 	var scene := OS.get_environment("ECO_SCENE")
-	if scene in ["mill", "calendar", "garden", "lanterns", "arches", "walk", "workshop"]:
+	if scene in ["mill", "calendar", "garden", "plan", "lanterns", "arches", "walk", "workshop"]:
 		if not await river_scene(scene):
 			push_error("Diese Version kann die Vergleichsszene nicht laden: " + scene)
 			quit(1)
@@ -147,13 +147,18 @@ func river_scene(scene):
 		send_key(KEY_M)
 		for i in 9: await process_frame
 		if not paused: return false
-	if scene in ["garden","walk","workshop"]:
+	if scene in ["garden","plan","walk","workshop"]:
 		send_key(KEY_ESCAPE)
 		await process_frame
 		var editor=current_scene.get_node("GardenStudio")
 		editor.find_child("Idea2",true,false).pressed.emit()
 		editor.find_child("Apply",true,false).pressed.emit()
 		for i in 15: await process_frame
+		if scene=="plan":
+			send_key(KEY_B)
+			for i in 9: await process_frame
+			if not root.disable_3d or not editor.find_child("GardenMap",true,false).is_visible_in_tree():
+				return false
 		if scene in ["walk","workshop"]:
 			send_key(KEY_TAB)
 			for i in 7: await process_frame

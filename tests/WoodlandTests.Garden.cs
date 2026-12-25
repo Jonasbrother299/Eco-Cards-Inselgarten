@@ -140,6 +140,16 @@ public partial class WoodlandTests
 		var gap = arch.Place(new(0,2),new(GardenTool.Bench,1));
 		Check(arch.Exits(new(0,2))==36 && gap.Exits(new(0,1))==0 && gap.Exits(new(0,3))==32,
 			"Weg durch den Bogen, keine Platten unter der Bank");
+		var landing = new HexCoord(4,-3);
+		var line = empty.Stroke(landing,new(1,-3),paving)
+			.Place(new(3,-3),new(GardenTool.Arbor,0))
+			.Place(new(2,-2),paving).Place(new(-1,4),paving);
+		Check(arch.PathsFrom(new(0,1)).Count==4 && gap.PathsFrom(new(0,1)).Count==1 &&
+			gap.PathsFrom(new(0,2)).Count==0 && arch.PathsFrom(default).Count==0,
+			"Auf dem Gartenplan trennen Bank und Eiche zwei Wege, der Rosenbogen verbindet sie");
+		Check(line.PathsFrom(landing).SetEquals(new HexCoord[] { landing, new(3,-3), new(2,-3), new(1,-3), new(2,-2) })
+			&& line.Place(new(3,-3),default).PathsFrom(landing).Count==1,
+			"Nur mit dem Steg verbundene Felder zählen, auch bei Schleifen und Lücken");
 		bool symmetric = true;
 		foreach (var a in GardenPlan.Fields)
 		foreach (var b in GardenPlan.Fields)

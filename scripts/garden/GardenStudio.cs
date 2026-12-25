@@ -18,7 +18,7 @@ internal partial class GardenStudio : CanvasLayer
 	private int _rotation;
 	private bool _saveFailed;
 	// The preview is never written to the slot or the editor's undo stack.
-	private GardenPlan _tour;
+	private GardenPlan _tour, _rendered;
 	internal GardenPlan Plan => _stroke ?? _tour ?? _history.Now;
 	private GardenPiece Brush => new(_tool,_rotation);
 
@@ -41,7 +41,7 @@ internal partial class GardenStudio : CanvasLayer
 		BuildPalette();
 		Arrange();
 		GetViewport().SizeChanged += Arrange;
-		Refresh(null);
+		Refresh();
 		Save();
 	}
 
@@ -56,15 +56,14 @@ internal partial class GardenStudio : CanvasLayer
 
 	private void Commit(GardenPlan plan)
 	{
-		var before = Plan;
 		if (_tour != null)
 		{
 			_tour = plan;
-			Refresh(before);
+			Refresh();
 			return;
 		}
 		if (!_history.Change(plan)) return;
-		Refresh(before);
+		Refresh();
 		Save();
 	}
 
@@ -74,12 +73,23 @@ internal partial class GardenStudio : CanvasLayer
 		if (redo) _history.Redo();
 		else _history.Undo();
 		if (before == Plan) return;
-		Refresh(before);
+		Refresh();
 		Save();
 	}
 
-	private void Refresh(GardenPlan before)
+	private void Refresh()
 	{
+		if (!OnMap || _walk!=null) RefreshWorld();
+		UpdatePalette();
+	}
+
+	// Editing on paper can change many beds in one stroke. Materialize
+	// only the net changes on returning to a live camera or visiting a plan.
+	private void RefreshWorld()
+	{
+		var before = _rendered;
+		if (before==Plan) return;
+		_rendered = Plan;
 		if (before?.Season != Plan.Season)
 		{
 			_evening?.Apply(0);
@@ -116,7 +126,6 @@ internal partial class GardenStudio : CanvasLayer
 		}
 		if (plants) _board.RecalculateLightLevels();
 		_props.Display(before,Plan);
-		UpdatePalette();
 	}
 
 	private void Choose(GardenTool tool)
@@ -156,6 +165,7 @@ internal partial class GardenStudio : CanvasLayer
 	private void Photograph()
 	{
 		Select(null);
+		if (_walk==null && OnMap) ToggleMap();
 		_walk?.Release();
 		PostcardCamera.Open(this,_walk==null ? _palette : _stroll,portrait:_walk!=null);
 	}

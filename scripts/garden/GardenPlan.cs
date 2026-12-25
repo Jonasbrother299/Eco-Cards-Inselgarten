@@ -78,6 +78,28 @@ internal sealed record GardenPlan
 		return mask;
 	}
 
+	// The map reports paved connections only. Grass stays walkable even
+	// when there is no continuous stone path to the bridge.
+	internal HashSet<HexCoord> PathsFrom(HexCoord start)
+	{
+		var reached = new HashSet<HexCoord>();
+		if (!At(start).Path) return reached;
+		var queue = new Queue<HexCoord>();
+		reached.Add(start);
+		queue.Enqueue(start);
+		while (queue.TryDequeue(out var tile))
+		{
+			int exits = Exits(tile);
+			for (int edge=0;edge<6;edge++)
+			{
+				if ((exits&(1<<edge))==0) continue;
+				var next = HexDirections.GetNeighbor(tile,edge);
+				if (reached.Add(next)) queue.Enqueue(next);
+			}
+		}
+		return reached;
+	}
+
 	// Interpolate in cube coordinates. Fast strokes still cover every crossed
 	// bed, even if consecutive mouse events skip several steps.
 	public static HexCoord Nearest(float q,float r)

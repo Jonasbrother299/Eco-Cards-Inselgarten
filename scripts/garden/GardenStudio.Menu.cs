@@ -90,7 +90,7 @@ internal partial class GardenStudio
 	private void Menu()
 	{
 		_pressing = false;
-		Select(null);
+		if (!OnMap) Select(null);
 		_rig.SetInteractionEnabled(false);
 		_palette.Hide();
 		_menu.Show();
@@ -114,7 +114,7 @@ internal partial class GardenStudio
 		}
 		_menu.Hide();
 		_palette.Show();
-		_rig.SetInteractionEnabled(true);
+		_rig.SetInteractionEnabled(!OnMap);
 	}
 
 	private void Preview(string code)

@@ -36,9 +36,9 @@ internal partial class GardenStudio
 		});
 		Column(710,"Ansicht",new[]
 		{
-			("Pfeiltasten  /  L","Feld wählen  /  Raster"),
-			("Ziehen links","Kamera verschieben"),
-			("Ziehen rechts","Ansicht drehen"),
+			("B  /  L","Gartenplan  /  Raster oder Wege"),
+			("Pfeile oder Rechtsklick","Im Plan ein Feld wählen"),
+			("Ziehen links  /  rechts","Verschieben  /  drehen"),
 			("Mausrad","Ein- und auszoomen"),
 			("Leertaste  /  Pos1","Nahansicht  /  Übersicht"),
 			("J  /  F  /  G","Jahreszeit, Licht, Wasserrad"),

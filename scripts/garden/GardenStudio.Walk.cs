@@ -45,21 +45,21 @@ internal partial class GardenStudio
 	private void Visit()
 	{
 		if (_offered == null || _walk!=null) return;
-		var before = Plan;
 		_tour = _offered;
 		_menu.Hide();
-		Refresh(before);
+		UpdatePalette();
 		Stroll();
 		if (_view is { } view) _walk.Restore(view);
 	}
 
 	private void Stroll()
 	{
+		RefreshWorld();
 		_stroll.GetNode<Button>("StopWalk").Text = _tour!=null ? "Zurück   ·   Esc" : "Bauen   ·   Tab";
 		_pressing = false;
 		var space = new GardenFootpath(Plan,_board.HexSize,Vector2.Zero,_trail.Frame.Transform,_trail.Span);
-		Vector2? focus = _field==null ? null : space.Point(_field.Coord);
-		Select(null);
+		Vector2? focus = _field==null || _tour!=null ? null : space.Point(_field.Coord);
+		if (!OnMap) Select(null);
 		_palette.Hide();
 		_stroll.Show();
 		_sit.Hide();
@@ -105,16 +105,15 @@ internal partial class GardenStudio
 		_walk.Release();
 		_walk.QueueFree();
 		_walk = null;
-		_rig.SetInteractionEnabled(_tour==null);
+		_rig.SetInteractionEnabled(_tour==null && !OnMap);
 		_rig.Camera.MakeCurrent();
 		_props.View(_rig.Camera);
 		_mill?.Detail(false);
 		_stroll.Hide();
 		if (_tour != null)
 		{
-			var before = _tour;
 			_tour = null;
-			Refresh(before);
+			Refresh();
 			_menu.Show();
 			_visit.GrabFocus();
 		}
