@@ -46,6 +46,8 @@ uniform float edge_fade : hint_range(0.1, 4.0, 0.1) = 1.2;
 
 varying vec3 world_position;
 varying float water_view_depth;
+varying flat vec4 height_from_clip;
+varying flat vec4 weight_from_clip;
 
 vec2 hash_position(vec2 point)
 {
@@ -221,8 +223,8 @@ vec4 cellular_metrics(vec2 point, float time_value)
 {
 	vec2 cell = floor(point);
 	vec2 local_position = fract(point);
-	float nearest = 8.0;
-	float second_nearest = 8.0;
+	float nearest = 64.0;
+	float second_nearest = 64.0;
 	vec2 nearest_cell = vec2(0.0);
 	vec2 nearest_position = vec2(0.0);
 	vec2 second_nearest_position = vec2(0.0);
@@ -236,8 +238,8 @@ vec4 cellular_metrics(vec2 point, float time_value)
 			random_position = 0.5 + 0.32 * sin(
 				time_value + 6.283185 * random_position);
 			vec2 candidate_position = cell + neighbor + random_position;
-			float distance_to_point = length(
-				neighbor + random_position - local_position);
+			vec2 delta = neighbor + random_position - local_position;
+			float distance_to_point = dot(delta, delta);
 
 			if (distance_to_point < nearest)
 			{
@@ -255,6 +257,8 @@ vec4 cellular_metrics(vec2 point, float time_value)
 		}
 	}
 
+	nearest = sqrt(nearest);
+	second_nearest = sqrt(second_nearest);
 	float nearest_seed = hash_position(
 		nearest_cell + vec2(19.37, 41.73)).x;
 	vec2 edge_direction = normalize(
@@ -289,99 +293,49 @@ vec2 wobble_cell_position(
 	) * wobble_strength;
 }
 
-vec3 scene_world_position_at_uv(
-	vec2 screen_uv,
-	mat4 inverse_projection,
-	mat4 inverse_view)
-{
-	vec2 clamped_uv = clamp(screen_uv, vec2(0.001), vec2(0.999));
-	float scene_depth = textureLod(depth_texture, clamped_uv, 0.0).r;
+// Every contact sample only needs the world-space height, not XYZ. Two
+// clip-space rows are constant over the plane, including perspective divide.
+float scene_height(vec2 screen_uv) {
+	vec2 uv = clamp(screen_uv, vec2(0.001), vec2(0.999));
+	float depth = textureLod(depth_texture, uv, 0.0).r;
 	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	vec3 ndc = vec3(clamped_uv, scene_depth) * 2.0 - 1.0;
-	#else
-	vec3 ndc = vec3(clamped_uv * 2.0 - 1.0, scene_depth);
+	depth = depth * 2.0 - 1.0;
 	#endif
-	vec4 scene_view_position = inverse_projection * vec4(ndc, 1.0);
-	scene_view_position.xyz /= scene_view_position.w;
-	return (inverse_view * vec4(scene_view_position.xyz, 1.0)).xyz;
+	vec4 ndc = vec4(uv * 2.0 - 1.0, depth, 1.0);
+	return dot(height_from_clip, ndc) / dot(weight_from_clip, ndc);
 }
 
-float shoreline_contact_at_uv(
-	vec2 screen_uv,
-	float water_height,
-	mat4 inverse_projection,
-	mat4 inverse_view)
-{
-	vec3 sampled_world_position = scene_world_position_at_uv(
-		screen_uv,
-		inverse_projection,
-		inverse_view);
-	float sampled_gap = water_height - sampled_world_position.y;
-	float sampled_contact_width = contact_width * 0.18;
-	float sampled_contact_softness = contact_softness * 0.12;
-	float sampled_contact = 1.0 - smoothstep(
-		sampled_contact_width,
-		sampled_contact_width + sampled_contact_softness,
-		sampled_gap);
-	return sampled_contact * step(0.0, sampled_gap);
+float shoreline_contact_at_uv(vec2 uv, float height) {
+	float gap = height - scene_height(uv);
+	float start = contact_width * 0.18;
+	return (1.0 - smoothstep(start, start + contact_softness * 0.12, gap)) * step(0.0, gap);
 }
 
-float shoreline_ring(
-	vec2 screen_uv,
-	float radius_pixels,
-	float water_height,
-	vec2 viewport_size,
-	mat4 inverse_projection,
-	mat4 inverse_view)
-{
-	vec2 radius_uv = vec2(radius_pixels) / viewport_size;
-	vec2 diagonal_uv = radius_uv * 0.707107;
-	float ring = 0.0;
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv + vec2(radius_uv.x, 0.0),
-		water_height,
-		inverse_projection,
-		inverse_view));
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv - vec2(radius_uv.x, 0.0),
-		water_height,
-		inverse_projection,
-		inverse_view));
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv + vec2(0.0, radius_uv.y),
-		water_height,
-		inverse_projection,
-		inverse_view));
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv - vec2(0.0, radius_uv.y),
-		water_height,
-		inverse_projection,
-		inverse_view));
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv + diagonal_uv,
-		water_height,
-		inverse_projection,
-		inverse_view));
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv - diagonal_uv,
-		water_height,
-		inverse_projection,
-		inverse_view));
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv + vec2(diagonal_uv.x, -diagonal_uv.y),
-		water_height,
-		inverse_projection,
-		inverse_view));
-	ring = max(ring, shoreline_contact_at_uv(
-		screen_uv + vec2(-diagonal_uv.x, diagonal_uv.y),
-		water_height,
-		inverse_projection,
-		inverse_view));
-	return ring;
+float shoreline_ring(vec2 uv, float radius_pixels, float height, vec2 viewport_size, float phase) {
+	// All pixels share the same phases. Never fetch eight depth samples
+	// for a ring that is between waves and contributes zero everywhere.
+	if (phase <= 0.02 || phase >= 0.68 || shore_ripple_strength <= 0.0)
+		return 0.0;
+	vec2 radius = vec2(radius_pixels) / viewport_size;
+	vec2 diag = radius * 0.707107;
+	vec2 dx = vec2(radius.x, 0.0);
+	vec2 dy = vec2(0.0, radius.y);
+	vec2 cross_diag = vec2(diag.x, -diag.y);
+	float ring = max(shoreline_contact_at_uv(uv + dx, height), shoreline_contact_at_uv(uv - dx, height));
+	ring = max(ring, shoreline_contact_at_uv(uv + dy, height));
+	ring = max(ring, shoreline_contact_at_uv(uv - dy, height));
+	ring = max(ring, shoreline_contact_at_uv(uv + diag, height));
+	ring = max(ring, shoreline_contact_at_uv(uv - diag, height));
+	ring = max(ring, shoreline_contact_at_uv(uv + cross_diag, height));
+	ring = max(ring, shoreline_contact_at_uv(uv - cross_diag, height));
+	return ring * smoothstep(0.02, 0.12, phase) * (1.0 - smoothstep(0.54, 0.68, phase));
 }
 
 void vertex()
 {
+	mat4 rows = transpose(INV_VIEW_MATRIX * INV_PROJECTION_MATRIX);
+	height_from_clip = rows[1];
+	weight_from_clip = rows[3];
 	vec3 base_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float wave = sin(
 		(base_world_position.x + base_world_position.z) * 0.62 +
@@ -483,17 +437,22 @@ void fragment()
 		refraction_direction * refraction_strength * refraction_mask,
 		vec2(0.002),
 		vec2(0.998));
-	vec3 base_scene_world_position = scene_world_position_at_uv(
+	float scene_depth_sample = textureLod(
+		depth_texture,
 		SCREEN_UV,
-		INV_PROJECTION_MATRIX,
-		INV_VIEW_MATRIX);
-	vec3 refracted_scene_world_position = scene_world_position_at_uv(
-		refracted_uv,
-		INV_PROJECTION_MATRIX,
-		INV_VIEW_MATRIX);
-	float refraction_height_jump = max(
-		refracted_scene_world_position.y - base_scene_world_position.y,
-		0.0);
+		0.0).r;
+	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(SCREEN_UV, scene_depth_sample) * 2.0 - 1.0;
+	#else
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, scene_depth_sample);
+	#endif
+	vec4 scene_view_position = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+	scene_view_position.xyz /= scene_view_position.w;
+	float scene_view_depth = -scene_view_position.z;
+	vec4 scene_world_position = INV_VIEW_MATRIX * vec4(
+		scene_view_position.xyz,
+		1.0);
+	float refraction_height_jump = max(scene_height(refracted_uv) - scene_world_position.y, 0.0);
 	float refraction_occlusion_guard = 1.0 - smoothstep(
 		0.015,
 		0.060,
@@ -514,21 +473,6 @@ void fragment()
 			0.0,
 			1.0));
 
-	float scene_depth_sample = textureLod(
-		depth_texture,
-		SCREEN_UV,
-		0.0).r;
-	#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	vec3 ndc = vec3(SCREEN_UV, scene_depth_sample) * 2.0 - 1.0;
-	#else
-	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, scene_depth_sample);
-	#endif
-	vec4 scene_view_position = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
-	scene_view_position.xyz /= scene_view_position.w;
-	float scene_view_depth = -scene_view_position.z;
-	vec4 scene_world_position = INV_VIEW_MATRIX * vec4(
-		scene_view_position.xyz,
-		1.0);
 	float vertical_gap = world_position.y - scene_world_position.y;
 	float geometry_is_behind_water = step(
 		water_view_depth,
@@ -583,33 +527,9 @@ void fragment()
 		2.0,
 		shore_ripple_reach,
 		ripple_travel_c) + ripple_radius_wobble * 0.40;
-	float ripple_a = shoreline_ring(
-		SCREEN_UV,
-		ripple_radius_a,
-		world_position.y,
-		VIEWPORT_SIZE,
-		INV_PROJECTION_MATRIX,
-		INV_VIEW_MATRIX);
-	float ripple_b = shoreline_ring(
-		SCREEN_UV,
-		ripple_radius_b,
-		world_position.y,
-		VIEWPORT_SIZE,
-		INV_PROJECTION_MATRIX,
-		INV_VIEW_MATRIX);
-	float ripple_c = shoreline_ring(
-		SCREEN_UV,
-		ripple_radius_c,
-		world_position.y,
-		VIEWPORT_SIZE,
-		INV_PROJECTION_MATRIX,
-		INV_VIEW_MATRIX);
-	ripple_a *= smoothstep(0.02, 0.12, ripple_phase_a) * (
-		1.0 - smoothstep(0.54, 0.68, ripple_phase_a));
-	ripple_b *= smoothstep(0.02, 0.12, ripple_phase_b) * (
-		1.0 - smoothstep(0.54, 0.68, ripple_phase_b));
-	ripple_c *= smoothstep(0.02, 0.12, ripple_phase_c) * (
-		1.0 - smoothstep(0.54, 0.68, ripple_phase_c));
+	float ripple_a = shoreline_ring(SCREEN_UV, ripple_radius_a, world_position.y, VIEWPORT_SIZE, ripple_phase_a);
+	float ripple_b = shoreline_ring(SCREEN_UV, ripple_radius_b, world_position.y, VIEWPORT_SIZE, ripple_phase_b);
+	float ripple_c = shoreline_ring(SCREEN_UV, ripple_radius_c, world_position.y, VIEWPORT_SIZE, ripple_phase_c);
 	float broad_breakup = sin(
 		world_position.x * 1.70 +
 		world_position.z * 1.30 +
