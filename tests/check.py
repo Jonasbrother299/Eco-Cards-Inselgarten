@@ -1,4 +1,5 @@
 """Run rule and interface checks on Linux in a fresh Godot profile."""
+import argparse
 import os
 from pathlib import Path
 import subprocess
@@ -7,11 +8,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(*arguments):
+def run(*arguments, graphics=False):
+    options = ["--windowed", "--resolution", "1280x720", "--audio-driver", "Dummy"] if graphics else ["--headless"]
     with tempfile.TemporaryDirectory(prefix="eco-test-") as home:
         result = subprocess.run(
-            [os.environ.get("GODOT", "godot"), "--headless", *arguments],
-            cwd=ROOT, timeout=100, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            [os.environ.get("GODOT", "godot"), *options, *arguments],
+            cwd=ROOT, timeout=600 if graphics else 100, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             env=dict(os.environ, XDG_DATA_HOME=home, ECO_TEST_HOME=home),
         )
         lines = result.stdout.splitlines()
@@ -25,8 +27,13 @@ def run(*arguments):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--photos", action="store_true", help="Also test photo capture and visits on a Vulkan desktop")
+    args = parser.parse_args()
     run("tests/WoodlandTests.tscn")
     run("--script", "res://tests/Playthrough.gd")
     run("--script", "res://tests/MillPlaythrough.gd")
     run("--script", "res://tests/GardenPlaythrough.gd")
     run("--script", "res://tests/WorkshopPlaythrough.gd")
+    if args.photos:
+        run("--script", "res://tests/Postcards.gd", graphics=True)

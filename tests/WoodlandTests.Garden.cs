@@ -10,11 +10,21 @@ public partial class WoodlandTests
 		GardenFootpath Walk(GardenPlan design) => new(design,1.25f,Vector2.Zero,bridge,4.088f);
 		var trail = Walk(GardenIdeas.Make(0));
 		Check(trail.Ground(trail.Start)==Footing.Deck && trail.Safe(trail.Start),"Am Mühlsteg losgehen");
+		var view = new GardenView(trail.Start,-.25f,.2f,58,false);
+		Check(view.Fits(trail) && !(view with { Seated=true }).Fits(trail),
+			"Aufnahmepunkt auf dem Steg braucht festen Boden, Sitzen eine Bank");
+		Check(!(view with { Ground=Vector2.Zero }).Fits(trail) &&
+			!(view with { Ground=new Vector2(18,18) }).Fits(trail) &&
+			!(view with { Ground=new Vector2(float.NaN,0) }).Fits(trail) &&
+			!(view with { Yaw=float.NaN }).Fits(trail) && !(view with { Pitch=2 }).Fits(trail) &&
+			!(view with { Fov=float.PositiveInfinity }).Fits(trail), "Unplausible Aussichtspunkte ignorieren");
 		var center = trail.Move(trail.Start,trail.Forward*17);
 		Check(center.Length()<2 && center.Length()>1,"Vom Steg bis zur Eiche gehen");
 		var west = trail.Move(center,Vector2.Left*34);
 		Check(trail.Safe(west) && west.Length()<=10.5f,"Am Ufer stehen bleiben");
 		Vector2 bench = trail.Point(new(2,1));
+		Check(trail.Approach(bench,out var ground) &&
+			new GardenView(ground,-Mathf.Pi/3,0,45,true).Fits(trail), "Sitzplatz als Aufnahmeort");
 		Check(!trail.Safe(bench) && trail.Bench(bench+Vector2.Down) is { } seat &&
 			seat.Forward.X<0 && seat.Forward.Y>0, "Sitzplatz und Ausrichtung erhalten");
 		Check(trail.Bench(trail.Start)==null && !trail.Safe(trail.Point(new(-2,3))),
@@ -62,6 +72,20 @@ public partial class WoodlandTests
 			var plan = GardenIdeas.Make(1);
 			Check(GardenPostcard.Save(image,path,plan) && GardenPostcard.Read(path) == plan,
 				"Postkarte mit vollständigem Inselgarten lesen");
+			string viewPath = folder.FullName.PathJoin("aussicht.png");
+			var view = new GardenView(new(2.84f,-1.23f),-1.304f,.033f,59,true);
+			Check(GardenPostcard.Save(image,viewPath,plan,view) &&
+				GardenPostcard.Read(viewPath,out var saved)==plan && saved==view,
+				"Blickwinkel, Zoom und Bank in einer PNG");
+			Check(GardenPostcard.Read(path,out var old)==plan && old==null, "Ältere PNG ohne Aufnahmeort");
+			using var atSeat = Image.LoadFromFile(viewPath);
+			Check(atSeat.GetData().SequenceEqual(image.GetData()),"Ansicht verändert keine Bildpixel");
+			byte[] spot = System.IO.File.ReadAllBytes(viewPath);
+			int offset = spot.AsSpan().IndexOf("ecVp"u8);
+			if (offset>0) spot[offset+8] ^= 16;
+			System.IO.File.WriteAllBytes(copy,spot);
+			Check(offset>0 && GardenPostcard.Read(copy,out var fallback)==plan && fallback==null,
+				"Bei beschädigtem Blickwinkel bleibt der Garten erhalten");
 			using var photo = Image.LoadFromFile(path);
 			Check(photo.GetData().SequenceEqual(image.GetData()),"Die Bildpixel bleiben unverändert");
 			Check(image.SavePng(copy)==Error.Ok && GardenPostcard.Read(copy)==null,

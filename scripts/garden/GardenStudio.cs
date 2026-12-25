@@ -17,7 +17,9 @@ internal partial class GardenStudio : CanvasLayer
 	private GardenTool _tool = GardenTool.Flower;
 	private int _rotation;
 	private bool _saveFailed;
-	internal GardenPlan Plan => _stroke ?? _history.Now;
+	// The preview is never written to the slot or the editor's undo stack.
+	private GardenPlan _tour;
+	internal GardenPlan Plan => _stroke ?? _tour ?? _history.Now;
 	private GardenPiece Brush => new(_tool,_rotation);
 
 	internal void Start(GardenSlot slot, BoardManager board, WildlifeTrail trail, WaterMill mill,
@@ -55,6 +57,12 @@ internal partial class GardenStudio : CanvasLayer
 	private void Commit(GardenPlan plan)
 	{
 		var before = Plan;
+		if (_tour != null)
+		{
+			_tour = plan;
+			Refresh(before);
+			return;
+		}
 		if (!_history.Change(plan)) return;
 		Refresh(before);
 		Save();

@@ -5,7 +5,8 @@ internal partial class GardenStudio
 {
 	private Control _menu;
 	private Panel _page, _confirm;
-	private Button _resume, _apply;
+	private Button _resume, _apply, _visit;
+	private GardenView? _view;
 	private Label _message, _warning;
 	private LineEdit _code;
 	private GardenPlan _offered;
@@ -36,8 +37,10 @@ internal partial class GardenStudio
 		_code.AddThemeFontSizeOverride("font_size",20);
 		_code.AddThemeStyleboxOverride("normal",Box(Spruce,Edge,12,2));
 		_code.TextChanged += Preview;
-		Action(_page,"Copy","Code kopieren",49,379,265,68,22,Copy);
-		_apply = Action(_page,"Apply","Entwurf übernehmen",334,379,369,68,22,Accept,true);
+		Action(_page,"Copy","Code kopieren",49,379,188,68,21,Copy);
+		_visit = Action(_page,"VisitPlan","Besichtigen",249,379,179,68,21,Visit);
+		_visit.TooltipText = "Gehe durch den Entwurf, ohne deinen Garten zu verändern.";
+		_apply = Action(_page,"Apply","Entwurf übernehmen",440,379,263,68,21,Accept,true);
 		_message = Text(_page,"",218,481,476,124,22,Mint,true,wrap:true);
 		_diagram = Add(_page,new GardenChart { Plan = Plan },40,463,157,150);
 		Text(_page,"Vorlagen",768,128,444,55,33,Gold,true);
@@ -50,7 +53,7 @@ internal partial class GardenStudio
 				26,65,363,39,22,Mint);
 			Add(button,new GardenChart { Plan = idea },409,9,119,103);
 		}
-		Text(_page,"Strg+Z macht eine Änderung rückgängig.",52,616,649,52,22,Fog);
+		Text(_page,"Besichtigen lässt deinen Garten unverändert.",52,616,649,52,22,Fog);
 		Action(_page,"GardenKeys","Bedienung   ·   F1",768,605,550,60,22,Help);
 		BuildHelp(frame);
 		_resume = Action(_page,"ReturnGarden","Zum Garten   ·   Esc",48,686,317,67,23,ClosePage,true);
@@ -114,7 +117,9 @@ internal partial class GardenStudio
 
 	private void Preview(string code)
 	{
+		_view = null;
 		_offered = GardenPlan.Parse(code);
+		_visit.Disabled = _offered == null;
 		_apply.Disabled = _offered == null || _offered == Plan;
 		_diagram.Visible = _offered != null;
 		_diagram.Plan = _offered ?? Plan;
@@ -139,7 +144,7 @@ internal partial class GardenStudio
 	{
 		_code.Text = idea.Code;
 		Preview(idea.Code);
-		if (!_apply.Disabled) _apply.GrabFocus();
+		if (!_visit.Disabled) _visit.GrabFocus();
 	}
 
 	private void Accept()

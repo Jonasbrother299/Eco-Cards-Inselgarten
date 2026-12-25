@@ -140,7 +140,7 @@ internal partial class GardenStudio
 
 	private void OfferFile(string path)
 	{
-		var plan = GardenPostcard.Read(path);
+		var plan = GardenPostcard.Read(path,out var view);
 		if (plan == null)
 		{
 			if (!_postcards.Visible) Postcards();
@@ -151,6 +151,11 @@ internal partial class GardenStudio
 		_postcards.Hide();
 		_page.Show();
 		Pick(plan);
-		if (_apply.Disabled) _resume.GrabFocus();
+		_view = view;
+		if (view!=null)
+		{
+			_message.Text = "Besichtige den Garten vom Aufnahmeort aus." +
+				(_apply.Disabled?"":" Übernehmen ersetzt deinen Garten.");
+		}
 	}
 }

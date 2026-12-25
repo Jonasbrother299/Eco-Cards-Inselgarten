@@ -46,7 +46,7 @@ internal static class GardenPostcard
 		return ~crc;
 	}
 
-	public static bool Save(Image image,string path,GardenPlan plan)
+	public static bool Save(Image image,string path,GardenPlan plan,GardenView? view = null)
 	{
 		if (image == null || image.IsEmpty() || plan == null) return false;
 		byte[] png = image.SavePngToBuffer();
@@ -61,6 +61,7 @@ internal static class GardenPostcard
 			using var file = new FileStream(path,FileMode.CreateNew,FileAccess.Write);
 			file.Write(png.AsSpan(0,Header));
 			file.Write(chunk);
+			if (view is { InRange:true } point) WriteView(file,point);
 			file.Write(png.AsSpan(Header));
 			return true;
 		}
@@ -71,8 +72,47 @@ internal static class GardenPostcard
 		}
 	}
 
-	public static GardenPlan Read(string path)
+	// ecVp is a private, ancillary PNG chunk. The layout remains readable
+	// by itself. Readers can skip this versioned, fixed-size viewpoint.
+	private const int ViewBlock = 12+2+5*sizeof(float);
+
+	private static void WriteView(FileStream stream,GardenView view)
 	{
+		Span<byte> bytes = stackalloc byte[ViewBlock];
+		BinaryPrimitives.WriteInt32BigEndian(bytes,ViewBlock-12);
+		"ecVp"u8.CopyTo(bytes[4..]);
+		bytes[8] = 1;
+		bytes[9] = (byte)(view.Seated?1:0);
+		BinaryPrimitives.WriteSingleBigEndian(bytes[10..],view.Ground.X);
+		BinaryPrimitives.WriteSingleBigEndian(bytes[14..],view.Ground.Y);
+		BinaryPrimitives.WriteSingleBigEndian(bytes[18..],view.Yaw);
+		BinaryPrimitives.WriteSingleBigEndian(bytes[22..],view.Pitch);
+		BinaryPrimitives.WriteSingleBigEndian(bytes[26..],view.Fov);
+		BinaryPrimitives.WriteUInt32BigEndian(bytes[^4..],PngCrc(bytes[4..^4]));
+		stream.Write(bytes);
+	}
+
+	private static GardenView? ReadView(FileStream stream)
+	{
+		if (stream.Length-stream.Position<ViewBlock+12) return null;
+		Span<byte> bytes = stackalloc byte[ViewBlock];
+		stream.ReadExactly(bytes);
+		if (BinaryPrimitives.ReadInt32BigEndian(bytes)!=ViewBlock-12 ||
+			!bytes[4..8].SequenceEqual("ecVp"u8) || bytes[8]!=1 || bytes[9]>1 ||
+			BinaryPrimitives.ReadUInt32BigEndian(bytes[^4..])!=PngCrc(bytes[4..^4])) return null;
+		GardenView view = new(new(BinaryPrimitives.ReadSingleBigEndian(bytes[10..]),
+			BinaryPrimitives.ReadSingleBigEndian(bytes[14..])),
+			BinaryPrimitives.ReadSingleBigEndian(bytes[18..]),
+			BinaryPrimitives.ReadSingleBigEndian(bytes[22..]),
+			BinaryPrimitives.ReadSingleBigEndian(bytes[26..]),bytes[9]!=0);
+		return view.InRange ? view : null;
+	}
+
+	public static GardenPlan Read(string path) => Read(path,out _);
+
+	public static GardenPlan Read(string path,out GardenView? view)
+	{
+		view = null;
 		if (string.IsNullOrEmpty(path) || !path.EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return null;
 		try
 		{
@@ -87,12 +127,15 @@ internal static class GardenPostcard
 			Span<byte> chunk = prefix[Header..];
 			if (BinaryPrimitives.ReadInt32BigEndian(chunk)!=Block-12 || !chunk[4..].StartsWith(Label) ||
 				BinaryPrimitives.ReadUInt32BigEndian(chunk[^4..])!=PngCrc(chunk[4..^4])) return null;
+			var spot = ReadView(stream);
 			stream.Seek(-12,SeekOrigin.End);
 			Span<byte> end = stackalloc byte[12];
 			stream.ReadExactly(end);
 			if (BinaryPrimitives.ReadUInt32BigEndian(end)!=0 || !end[4..8].SequenceEqual("IEND"u8) ||
 				BinaryPrimitives.ReadUInt32BigEndian(end[8..])!=0xae426082) return null;
-			return GardenPlan.Parse(Encoding.ASCII.GetString(chunk[(4+Label.Length)..^4]));
+			var plan = GardenPlan.Parse(Encoding.ASCII.GetString(chunk[(4+Label.Length)..^4]));
+			if (plan!=null) view = spot;
+			return plan;
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
 		{

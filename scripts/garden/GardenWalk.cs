@@ -2,6 +2,22 @@ using Godot;
 using System.Collections.Generic;
 using static Godot.Mathf;
 
+// All coordinates are relative to the island. Derive camera height and
+// collision from the live path instead of trusting a transform from a file.
+internal readonly record struct GardenView(Vector2 Ground, float Yaw, float Pitch, float Fov, bool Seated)
+{
+	public bool InRange => Ground.IsFinite() && Ground.LengthSquared() <= 24*24 &&
+		Yaw is >= -Pi and <= Pi && Pitch is >= -1.23f and <= 1.30f && Fov is >= 34 and <= 86;
+
+	public bool Fits(GardenFootpath walk)
+	{
+		if (!InRange || !walk.Safe(Ground)) return false;
+		if (!Seated) return true;
+		return walk.Bench(Ground) is { } seat &&
+			Abs(AngleDifference(Atan2(seat.Forward.X,seat.Forward.Y),Yaw)) <= 2.201f;
+	}
+}
+
 internal partial class GardenWalk : Camera3D
 {
 	private GardenFootpath _space;
@@ -53,6 +69,31 @@ internal partial class GardenWalk : Camera3D
 		_sit = _travel = _pace = _tilt = 0;
 		_elevation = Floor();
 		Pose();
+	}
+
+	internal GardenView View => new(_here,Wrap(_yaw,-Pi,Pi),_pitch,Fov,Seated);
+
+	// A chair stores the walker's previous standing place. Getting up after
+	// entering a postcard should return to a legal spot facing the bench.
+	internal bool Restore(GardenView view)
+	{
+		if (!view.Fits(_space)) return false;
+		ResetView();
+		_here = view.Ground;
+		_elevation = Floor();
+		if (view.Seated && _space.Bench(_here) is { } seat)
+		{
+			_seat = seat;
+			_sit = 1;
+			Vector2 direction = seat.Center-_here;
+			_standAngle = Atan2(direction.X,direction.Y);
+			_standPitch = -.214f;
+		}
+		Fov = view.Fov;
+		_yaw = view.Yaw;
+		_pitch = view.Pitch;
+		Pose();
+		return true;
 	}
 
 	internal void Release()

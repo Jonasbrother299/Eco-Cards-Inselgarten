@@ -102,7 +102,7 @@ public partial class PostcardCamera : CanvasLayer
 		if (_layout != null)
 		{
 			_include = Action(strip,"Embed","",611,0,269,64,22,ToggleLayout);
-			_include.TooltipText = "Der Bauplan im PNG lässt sich im Inselgarten öffnen. Er enthält nur Pflanzen, Objekte und Lichtstimmung.";
+			_include.TooltipText = "Der Bauplan lässt sich im Inselgarten besichtigen. Beim Spaziergang enthält er auch deinen Aufnahmeort.";
 			UpdateLayoutButton();
 		}
 		Action(strip, "OpenFolder", "Ordner öffnen", 611+offset, 0, 222, 64, 22, ShowFolder);
@@ -183,7 +183,7 @@ public partial class PostcardCamera : CanvasLayer
 		{
 			using var image = GetViewport().GetTexture().GetImage();
 			string path = Folder.PathJoin(file);
-			success = _embed ? GardenPostcard.Save(image,path,_layout) :
+			success = _embed ? GardenPostcard.Save(image,path,_layout,_garden?.Walker?.View) :
 				image != null && !image.IsEmpty() && image.SavePng(path) == Error.Ok;
 			if (success) ForestAlbum.Remember(_subject,path,image);
 		}
