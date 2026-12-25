@@ -241,6 +241,16 @@ public partial class StylizedWaterController : MeshInstance3D
 		ApplyRainIntensity();
 	}
 
+	internal void GardenWeather(float rain,float mist,Color haze)
+	{
+		// The refractive surface deliberately opts out of engine fog.
+		// Supply the same daylight tint to its final composition instead.
+		SetRainIntensity(NormalRainIntensity*rain,true);
+		var colour=haze.SrgbToLinear();
+		_waterMaterial?.SetShaderParameter("mist_tint",new Vector4(colour.R,colour.G,colour.B,
+			mist*.019f+rain*.004f));
+	}
+
 	public void SetNightAmount(float amount)
 	{
 		_nightAmount = Mathf.Clamp(amount, 0.0f, 1.0f);
@@ -290,6 +300,7 @@ public partial class StylizedWaterController : MeshInstance3D
 		Shader causticShader = GD.Load<Shader>(RiverRockCausticShaderPath);
 		if (causticShader != null)
 			_riverRockCausticMaterial = new ShaderMaterial { Shader = causticShader };
+		RiverPhases.Attach(_waterMaterial, _underlayMaterial, _riverRockCausticMaterial);
 	}
 
 	private static ShaderMaterial DuplicateShaderMaterial(
@@ -847,6 +858,8 @@ public partial class StylizedWaterController : MeshInstance3D
 		Dictionary<PackedScene, List<Transform3D>> batches)
 	{
 		int batchIndex = 0;
+		var detail=Engine.IsEditorHint() ? GraphicsDetail.Full : SettingsMenu.LoadGraphicsDetail();
+		float bias=VisibilityRangeUtility.ImportedLod(detail,.412f);
 
 		foreach ((PackedScene scene, List<Transform3D> transforms) in batches)
 		{
@@ -881,6 +894,7 @@ public partial class StylizedWaterController : MeshInstance3D
 				MultiMeshInstance3D multiMeshInstance = new()
 				{
 					Name = $"RiverRocks_{batchIndex}_{meshIndex}",
+					LodBias = bias,
 					Multimesh = multiMesh,
 					CastShadow = template.CastShadow,
 					Layers = template.Layers,

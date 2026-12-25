@@ -74,6 +74,13 @@ func run():
 		await scene_changed
 		for i in 12:
 			await process_frame
+	# Since 1.3 the taller shelf changes the opening view. Use the same
+	# 1.2 camera for time and draw comparisons of the three overhead scenes.
+	if scene in ["garden","lanterns","arches"]:
+		var camera := root.get_camera_3d()
+		camera.get_parent().set_process(false)
+		camera.global_position = Vector3(17.36899, 14.8402, 13.52233)
+		for i in 4: await process_frame
 	var start := Time.get_ticks_usec()
 	var samples := PackedFloat64Array()
 	for i in 27:

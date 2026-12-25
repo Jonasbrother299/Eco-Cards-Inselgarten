@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
+#include "res://shaders/island_time.gdshaderinc"
 
 global uniform vec4 mill_season;
 
@@ -17,7 +18,7 @@ void vertex() {
 	finish = int(round(16.0 * COLOR.a));
 	point = VERTEX;
 	if (finish == 7 || finish == 8) {
-		VERTEX.xz += vec2(.014,.019) * sin(TIME * 1.8 + dot(point,vec3(3.2,0.6,1.9)));
+		VERTEX.xz += vec2(.014,.019) * sin(ISLAND_TIME * 1.8 + dot(point,vec3(3.2,0.6,1.9)));
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX,1.)).y;
 	slope = NORMAL.y;
@@ -51,7 +52,7 @@ void fragment() {
 	} else if (finish == 6) {
 		base *= .35;
 		light = pigment * vec3(1.14,1.0,.62) * (.39 + warmth*1.57)
-			* (.91 + .093 * wash + .023 * sin(TIME*3.+point.x*4.));
+			* (.91 + .093 * wash + .023 * sin(ISLAND_TIME*3.+point.x*4.));
 	} else if (finish == 7) {
 		base = mix(base,vec3(.66,.16,.03)*(.6+wash),mill_season.z);
 	}

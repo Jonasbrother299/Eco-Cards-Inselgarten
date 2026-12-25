@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode depth_draw_opaque, cull_disabled, unshaded, fog_disabled;
+#include "res://shaders/island_time.gdshaderinc"
 
 uniform vec4 underlay_color : source_color = vec4(0.16, 0.50, 0.57, 1.0);
 uniform vec4 caustic_color : source_color = vec4(0.32, 0.72, 0.76, 1.0);
@@ -57,7 +58,7 @@ void fragment()
 	if (length(relative_position) > underlay_radius)
 		discard;
 
-	float time_value = TIME * animation_speed;
+	float time_value = ISLAND_TIME * animation_speed;
 	vec2 cell_position = relative_position * cell_scale + pattern_offset;
 	cell_position += vec2(
 		sin(relative_position.y * 0.16 + time_value),

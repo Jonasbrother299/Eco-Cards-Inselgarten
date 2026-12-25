@@ -1,4 +1,9 @@
 // Share the moving reflections across the surface, bed and stones.
+// Two small numeric lookup tables replace the repeated static part of
+// each calculation. They wrap at cell boundaries, also for negative points.
+uniform sampler2D cell_phases : repeat_enable, filter_nearest;
+uniform sampler2D cell_seeds : repeat_enable, filter_linear;
+
 vec2 hash_position(vec2 point)
 {
 	vec3 hash = fract(vec3(point.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -12,13 +17,7 @@ float value_noise(vec2 point)
 	vec2 local_position = fract(point);
 	vec2 blend = local_position * local_position * (
 		3.0 - 2.0 * local_position);
-	float bottom_left = hash_position(cell).x;
-	float bottom_right = hash_position(cell + vec2(1.0, 0.0)).x;
-	float top_left = hash_position(cell + vec2(0.0, 1.0)).x;
-	float top_right = hash_position(cell + vec2(1.0, 1.0)).x;
-	float bottom = mix(bottom_left, bottom_right, blend.x);
-	float top = mix(top_left, top_right, blend.x);
-	return mix(bottom, top, blend.y);
+	return textureLod(cell_seeds, (cell + .5 + blend) * (1./128.), 0.).r;
 }
 
 float rounded_line_lobe(
@@ -71,14 +70,16 @@ vec4 cellular_metrics(vec2 point, float time_value)
 	vec2 nearest_position = vec2(0.0);
 	vec2 second_nearest_position = vec2(0.0);
 
+	float now_cos = cos(time_value);
+	float now_sin = sin(time_value);
 	for (int y = -1; y <= 1; y++)
 	{
 		for (int x = -1; x <= 1; x++)
 		{
 			vec2 neighbor = vec2(float(x), float(y));
-			vec2 random_position = hash_position(cell + neighbor);
-			random_position = 0.5 + 0.32 * sin(
-				time_value + 6.283185 * random_position);
+			ivec2 slot = ivec2(cell + neighbor) & ivec2(127);
+			vec4 phase = texelFetch(cell_phases, slot, 0);
+			vec2 random_position = .5 + .32 * (phase.xy * now_cos + phase.zw * now_sin);
 			vec2 candidate_position = cell + neighbor + random_position;
 			vec2 delta = neighbor + random_position - local_position;
 			float distance_to_point = dot(delta, delta);
@@ -101,8 +102,7 @@ vec4 cellular_metrics(vec2 point, float time_value)
 
 	nearest = sqrt(nearest);
 	second_nearest = sqrt(second_nearest);
-	float nearest_seed = hash_position(
-		nearest_cell + vec2(19.37, 41.73)).x;
+	float nearest_seed = texelFetch(cell_seeds, ivec2(nearest_cell) & ivec2(127), 0).g;
 	vec2 edge_direction = normalize(
 		second_nearest_position - nearest_position);
 	vec2 edge_tangent = vec2(-edge_direction.y, edge_direction.x);

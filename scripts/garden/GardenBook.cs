@@ -10,7 +10,7 @@ internal partial class GardenBook : Control
 	private GardenSlot _broken;
 	private Label _message;
 	internal event Action Closed;
-	internal event Action<GardenSlot,Season?> Selected;
+	internal event Action<GardenSlot,GardenGift?> Selected;
 
 	public override void _Ready()
 	{
@@ -44,7 +44,7 @@ internal partial class GardenBook : Control
 		MillSymbol.Put(banner,MillSymbol.Mark.Sprout,Mint,19,15,62);
 		Text(banner,"Inselgarten",102,2,468,84,55,Paper).AddThemeFontOverride("font",Display);
 		Text(_cover,"Freies Gestalten",45,521,579,51,32,Gold,true);
-		Text(_cover,"Baue Wege, setze Rosenbögen oder pflanze einen Birkenhain. Teile deine Insel als Postkarte mit Bauplan.",
+		Text(_cover,"Pflanze Obst, leite Bäche um und baue einen Pavillon. Mit N sammelst du neun eigene Entwürfe im Gartenalbum.",
 			45,571,598,99,23,Paper,wrap:true);
 		_heading = Text(book,"",706,24,604,71,44,Paper,true);
 		_details = Text(book,"",706,102,590,83,22,Fog,wrap:true);
@@ -130,6 +130,8 @@ internal partial class GardenBook : Control
 		{
 			if (key.Keycode==Key.W) Workshop();
 			else if (key.Keycode==Key.V) ToggleLibrary();
+			else if (_plans.Visible && key.Keycode is Key.Pageup or Key.Pagedown)
+				GiftPage(key.Keycode==Key.Pageup ? 0 : 1);
 			else return;
 		}
 		else return;

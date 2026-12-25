@@ -20,14 +20,17 @@ internal partial class GardenStudio
 
 	private void UpdatePreview()
 	{
+		var piece=_origin is { } coord ? Plan.At(coord) : Brush;
+		var pattern=_origin==null ? _pattern : GardenPattern.Single;
+		var project=ShowProject();
 		if (OnMap)
 		{
 			_props.Preview(null,Brush);
-			_map.Present(Plan,_field?.Coord ?? default,Brush,_paths);
+			_map.Present(Plan,_field?.Coord ?? default,piece,_tab,pattern,_paths,_water,_origin,project);
 			return;
 		}
-		var tile = _field!=null && Plan.At(_field.Coord)!=Brush ? _field : null;
-		_props.Preview(tile,Brush);
+		_guide.Pattern(_field?.Coord ?? default,pattern,_origin);
+		_props.Preview(_field,piece,pattern,Plan);
 	}
 
 	// Select the horizontal hex, not the first branch or lantern struck by a
@@ -50,6 +53,13 @@ internal partial class GardenStudio
 	{
 		if (_menu.Visible)
 		{
+			if ((_album?.Visible==true || (_page.Visible && !_code.HasFocus())) &&
+				e is InputEventKey { Pressed:true, Keycode:Key.N, Echo:false, CtrlPressed:false, MetaPressed:false })
+			{
+				Projects();
+				GetViewport().SetInputAsHandled();
+				return;
+			}
 			if (_page.Visible && !_code.HasFocus() &&
 				e is InputEventKey { Pressed:true, Keycode:Key.W, Echo:false, CtrlPressed:false, MetaPressed:false })
 			{
@@ -67,7 +77,7 @@ internal partial class GardenStudio
 		}
 		if (_walk != null) { WalkInput(e); return; }
 		if (OnMap && e is not InputEventMouseMotion) _map.Hover(null);
-		if (Paint(e))
+		if (Carry(e) || Paint(e))
 		{
 			GetViewport().SetInputAsHandled();
 			return;
@@ -99,12 +109,20 @@ internal partial class GardenStudio
 		}
 		else if (key.Keycode is >=Key.Key0 and <=Key.Key9)
 		{
-			Choose((GardenTool)((int)key.Keycode-(int)Key.Key0));
+			Choose(GardenPiece.Slot(_tab,(int)key.Keycode-(int)Key.Key0));
 			if (_field==null) Select(NextField(Vector2.Zero));
 		}
 		else switch (key.Keycode)
 		{
+			case Key.N: Projects(); break;
+			case Key.M: Pickup(); break;
 			case Key.B: ToggleMap(); break;
+			case Key.Q: SwitchTab(-1); break;
+			case Key.E: SwitchTab(1); break;
+			case Key.X: NextPattern(); break;
+			case Key.T: NextWeather(); break;
+			case Key.V: Motion(); break;
+			case Key.K: WaterMap(); break;
 			case Key.Escape: if (OnMap) ToggleMap(); else Menu(); break;
 			case Key.P: Photograph(); break;
 			case Key.Tab: Stroll(); break;
@@ -132,7 +150,7 @@ internal partial class GardenStudio
 				else Select(NextField(Vector2.Zero));
 				break;
 			case Key.Delete or Key.Backspace:
-				if (_field!=null) Commit(Plan.Place(_field.Data.Coord,default));
+				if (_field!=null) Commit(Plan.Stamp(_field.Data.Coord,default,_pattern));
 				break;
 			default: return;
 		}

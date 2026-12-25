@@ -61,6 +61,7 @@ internal partial class GardenStudio
 		Vector2? focus = _field==null || _tour!=null ? null : space.Point(_field.Coord);
 		if (!OnMap) Select(null);
 		_palette.Hide();
+		CancelMove();
 		_stroll.Show();
 		_sit.Hide();
 		_sitting = _atMill = false;
@@ -72,7 +73,7 @@ internal partial class GardenStudio
 		_rig.SetInteractionEnabled(false);
 		_walk = new GardenWalk { Name = "Gartenweg" };
 		_board.AddChild(_walk);
-		_walk.Start(space,_trail,_sounds,focus);
+		_walk.Start(space,_trail,_sounds,focus,_props);
 		_mill?.Detail(true);
 		_props.View(_walk);
 		SetProcess(true);
@@ -134,6 +135,8 @@ internal partial class GardenStudio
 					case Key.E: UseNearby(); break;
 					case Key.P: Photograph(); break;
 					case Key.J: NextSeason(); break;
+					case Key.T: NextWeather(); break;
+					case Key.V: Motion(); break;
 					case Key.F: Light(); break;
 					case Key.G: Wheel(); break;
 					case Key.H: _walkingHint.Visible = !_walkingHint.Visible; break;

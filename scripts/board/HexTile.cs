@@ -21,7 +21,8 @@ public partial class HexTile : Node3D
 	private readonly List<(GeometryInstance3D Mesh, uint Layers, bool CarriesGrass)> _tileVisualGeometry = new();
 	private bool _tileModelsVisible = true;
 	private bool _receivesCanopyShadow;
-	private float _canopyShadowAmount;
+	private float _canopyShadowAmount, _canopyShadowTarget;
+	internal GroundPalette GroundColours { get; set; }
 	private Tween _canopyShadowTween;
 	private readonly List<CanopyShadowMaterialBinding>
 		_canopyShadowMaterialBindings = new();
@@ -64,6 +65,8 @@ public partial class HexTile : Node3D
 	private Tween _grassBlockerTween;
 	private Tween _treeGrowthTween;
 	private Vector4 _renderedGrassState;
+	private MeadowNeighbours _grassNeighbours;
+	private float[] _grassBuffer;
 	private bool _hasRenderedGrassState;
 	private float[] _renderedGrassBlockerVisibility = new float[0];
 	private const float DeadPlantFirstRoundTintStrength = 0.42f;
@@ -114,6 +117,14 @@ public partial class HexTile : Node3D
 		public int SurfaceIndex = -1;
 		public Material OriginalAssignedMaterial;
 		public Material ShadowMaterial;
+		public BaseMaterial3D GroundSource, InTransition;
+		public void SetGround(BaseMaterial3D current)
+		{
+			if (ReferenceEquals(current,ShadowMaterial)) return;
+			ShadowMaterial=current;
+			if (SurfaceIndex<0) Geometry.MaterialOverride=current;
+			else ((MeshInstance3D)Geometry).SetSurfaceOverrideMaterial(SurfaceIndex,current);
+		}
 		public bool HasCanopyFilter;
 		public bool HasAlbedoColor;
 		public Color AlbedoColor;
@@ -127,17 +138,20 @@ public partial class HexTile : Node3D
 	{
 		public Transform3D Transform { get; }
 		public Vector2 TilePosition { get; }
+		public Vector2 Bend { get; }
 		public float ScaleJitter { get; }
 		public float BlockerEdgeVariation { get; }
 
 		public GrassPlacementCandidate(
 			Transform3D transform,
 			Vector2 tilePosition,
+			Vector2 bend,
 			float scaleJitter,
 			float blockerEdgeVariation)
 		{
 			Transform = transform;
 			TilePosition = tilePosition;
+			Bend = bend;
 			ScaleJitter = scaleJitter;
 			BlockerEdgeVariation = blockerEdgeVariation;
 		}
@@ -352,10 +366,11 @@ public partial class HexTile : Node3D
 		bool receivesCanopyShadow = targetAmount > 0.001f;
 
 		if (_receivesCanopyShadow == receivesCanopyShadow &&
-			Mathf.IsEqualApprox(_canopyShadowAmount, targetAmount))
+			Mathf.IsEqualApprox(_canopyShadowTarget, targetAmount))
 			return;
 
 		_receivesCanopyShadow = receivesCanopyShadow;
+		_canopyShadowTarget=targetAmount;
 
 		if (!IsInsideTree())
 		{
@@ -681,6 +696,7 @@ public partial class HexTile : Node3D
 				// Ground, tufts and stones all receive the winter decal. The
 				// first mesh in two of the three tile scenes is a rock.
 				geometry.Layers |= GroundLayer;
+				geometry.LodBias = VisibilityRangeUtility.ImportedLod(GraphicsDetailLevel,.481f);
 				_tileVisualGeometry.Add((geometry, geometry.Layers,
 					_grassMultiMesh != null && geometry.IsAncestorOf(_grassMultiMesh)));
 			}
@@ -785,7 +801,7 @@ public partial class HexTile : Node3D
 		if (materialOverride != null)
 		{
 			CanopyShadowMaterialBinding binding =
-				CreateCanopyShadowMaterialBinding(materialOverride);
+				CreateCanopyShadowMaterialBinding(geometry,materialOverride);
 
 			if (binding == null)
 				return;
@@ -812,7 +828,7 @@ public partial class HexTile : Node3D
 			Material sourceMaterial = surfaceOverride ??
 				meshInstance.Mesh.SurfaceGetMaterial(surfaceIndex);
 			CanopyShadowMaterialBinding binding =
-				CreateCanopyShadowMaterialBinding(sourceMaterial);
+				CreateCanopyShadowMaterialBinding(geometry,sourceMaterial);
 
 			if (binding == null)
 				continue;
@@ -827,11 +843,14 @@ public partial class HexTile : Node3D
 		}
 	}
 
-	private static CanopyShadowMaterialBinding
-		CreateCanopyShadowMaterialBinding(Material sourceMaterial)
+	private CanopyShadowMaterialBinding
+		CreateCanopyShadowMaterialBinding(GeometryInstance3D geometry,Material sourceMaterial)
 	{
 		if (sourceMaterial == null)
 			return null;
+
+		if (sourceMaterial is BaseMaterial3D ground && GroundColours!=null && (geometry.Layers & GroundLayer)!=0)
+			return new() { GroundSource=ground, ShadowMaterial=ground };
 
 		Material shadowMaterial = sourceMaterial.Duplicate() as Material;
 
@@ -879,7 +898,8 @@ public partial class HexTile : Node3D
 
 	private void ApplyCanopyShadowAmount(float amount)
 	{
-		_canopyShadowAmount = Mathf.Clamp(amount, 0.0f, 1.0f);
+		_canopyShadowAmount = Mathf.IsEqualApprox(amount, _canopyShadowTarget)
+			? _canopyShadowTarget : Mathf.Clamp(amount, 0.0f, 1.0f);
 		float tintStrength = _canopyShadowAmount *
 			Mathf.Clamp(CanopyShadowFieldTint.A, 0.0f, 1.0f);
 
@@ -896,6 +916,21 @@ public partial class HexTile : Node3D
 			{
 				Color tint = GetCanopyShadowColor(Colors.White, tintStrength);
 				binding.Geometry.SetInstanceShaderParameter(UnderstoryCluster.Shade, new Vector3(tint.R, tint.G, tint.B));
+			}
+			else if (binding.GroundSource is { } source)
+			{
+				Color colour=GetCanopyShadowColor(source.AlbedoColor,tintStrength);
+				if (_canopyShadowAmount == _canopyShadowTarget)
+				{
+					binding.SetGround(GroundColours.Get(source,colour));
+					binding.InTransition=null;
+				}
+				else
+				{
+					binding.InTransition??=(BaseMaterial3D)source.Duplicate();
+					binding.InTransition.AlbedoColor=colour;
+					binding.SetGround(binding.InTransition);
+				}
 			}
 			else if (binding.ShadowMaterial is BaseMaterial3D baseMaterial &&
 				binding.HasAlbedoColor)
@@ -1546,11 +1581,6 @@ public partial class HexTile : Node3D
 
 		BoardManager boardManager = FindBoardManager();
 
-		TransitionGrassState(new Vector4(
-			densityAndHeight.X,
-			densityAndHeight.Y,
-			dryAmount,
-			seed));
 		_grassMultiMesh.SetInstanceShaderParameter(
 			"canopy_shadow",
 			new Vector4(
@@ -1588,27 +1618,15 @@ public partial class HexTile : Node3D
 				_grassOuterEdges[1],
 				_grassOuterEdges[2],
 				_grassOuterEdges[3]));
-		_grassMultiMesh.SetInstanceShaderParameter(
-			"grass_outer_edges_45",
-			new Vector2(_grassOuterEdges[4], _grassOuterEdges[5]));
-		_grassMultiMesh.SetInstanceShaderParameter(
-			"grass_neighbor_dry_01",
-			PackGrassNeighborDryAmounts(boardManager, 0, 1));
-		_grassMultiMesh.SetInstanceShaderParameter(
-			"grass_neighbor_dry_23",
-			PackGrassNeighborDryAmounts(boardManager, 2, 3));
-		_grassMultiMesh.SetInstanceShaderParameter(
-			"grass_neighbor_dry_45",
-			PackGrassNeighborDryAmounts(boardManager, 4, 5));
-		_grassMultiMesh.SetInstanceShaderParameter(
-			"grass_neighbor_state_01",
-			PackGrassNeighborStates(boardManager, 0, 1));
-		_grassMultiMesh.SetInstanceShaderParameter(
-			"grass_neighbor_state_23",
-			PackGrassNeighborStates(boardManager, 2, 3));
-		_grassMultiMesh.SetInstanceShaderParameter(
-			"grass_neighbor_state_45",
-			PackGrassNeighborStates(boardManager, 4, 5));
+		_grassNeighbours = new MeadowNeighbours();
+		SetGrassPair(boardManager, 0, "grass_neighbor_dry_01", "grass_neighbor_state_01");
+		SetGrassPair(boardManager, 2, "grass_neighbor_dry_23", "grass_neighbor_state_23");
+		SetGrassPair(boardManager, 4, "grass_neighbor_dry_45", "grass_neighbor_state_45");
+		TransitionGrassState(new Vector4(
+			densityAndHeight.X,
+			densityAndHeight.Y,
+			dryAmount,
+			seed));
 	}
 
 	private void TransitionGrassState(Vector4 targetState)
@@ -1649,6 +1667,8 @@ public partial class HexTile : Node3D
 	{
 		_renderedGrassState = state;
 		_grassMultiMesh?.SetInstanceShaderParameter("grass_state", state);
+		_grassMultiMesh?.SetInstanceShaderParameter("grass_outer_edges_45",
+			_grassNeighbours.Mask(state, new Vector2(_grassOuterEdges[4], _grassOuterEdges[5])));
 	}
 
 	private Vector2 GetGrassDensityAndHeight(HexTileData tileData)
@@ -1713,68 +1733,18 @@ public partial class HexTile : Node3D
 		};
 	}
 
-	private Vector4 PackGrassNeighborDryAmounts(
-		BoardManager boardManager,
-		int firstDirection,
-		int secondDirection)
+	private void SetGrassPair(BoardManager board, int first, StringName dryKey, StringName sizeKey)
 	{
-		Vector2 firstNeighbor = GetGrassNeighborDryAmount(
-			boardManager,
-			firstDirection);
-		Vector2 secondNeighbor = GetGrassNeighborDryAmount(
-			boardManager,
-			secondDirection);
-
-		return new Vector4(
-			firstNeighbor.X,
-			firstNeighbor.Y,
-			secondNeighbor.X,
-			secondNeighbor.Y);
-	}
-
-	private Vector2 GetGrassNeighborDryAmount(
-		BoardManager boardManager,
-		int directionIndex)
-	{
-		if (boardManager == null)
-			return Vector2.Zero;
-
-		HexCoord neighborCoord = HexDirections.GetNeighbor(Coord, directionIndex);
-		HexTileData neighborData = boardManager.GetTileData(neighborCoord);
-
-		return neighborData == null
-			? Vector2.Zero
-			: new Vector2(GetGrassDryAmount(neighborData), 1.0f);
-	}
-
-	private Vector4 PackGrassNeighborStates(
-		BoardManager boardManager,
-		int firstDirection,
-		int secondDirection)
-	{
-		Vector2 firstNeighbor = GetGrassNeighborState(boardManager, firstDirection);
-		Vector2 secondNeighbor = GetGrassNeighborState(boardManager, secondDirection);
-
-		return new Vector4(
-			firstNeighbor.X,
-			firstNeighbor.Y,
-			secondNeighbor.X,
-			secondNeighbor.Y);
-	}
-
-	private Vector2 GetGrassNeighborState(
-		BoardManager boardManager,
-		int directionIndex)
-	{
-		if (boardManager == null)
-			return Vector2.Zero;
-
-		HexCoord neighborCoord = HexDirections.GetNeighbor(Coord, directionIndex);
-		HexTileData neighborData = boardManager.GetTileData(neighborCoord);
-
-		return neighborData == null
-			? Vector2.Zero
-			: GetGrassDensityAndHeight(neighborData);
+		var a = board?.GetTileData(HexDirections.GetNeighbor(Coord, first));
+		var b = board?.GetTileData(HexDirections.GetNeighbor(Coord, first + 1));
+		var dry = new Vector4(a == null ? 0 : GetGrassDryAmount(a), a == null ? 0 : 1,
+			b == null ? 0 : GetGrassDryAmount(b), b == null ? 0 : 1);
+		var left = a == null ? Vector2.Zero : GetGrassDensityAndHeight(a);
+		var right = b == null ? Vector2.Zero : GetGrassDensityAndHeight(b);
+		var size = new Vector4(left.X, left.Y, right.X, right.Y);
+		_grassNeighbours.AddPair(dry, size);
+		_grassMultiMesh.SetInstanceShaderParameter(dryKey, dry);
+		_grassMultiMesh.SetInstanceShaderParameter(sizeKey, size);
 	}
 
 	private void SetupGrassCoverage(
@@ -1798,8 +1768,8 @@ public partial class HexTile : Node3D
 
 		int tileSeed = unchecked(
 			grassCoord.Q * 73856093 ^ grassCoord.R * 19349663);
-		Transform3D grassToTile = GlobalTransform.AffineInverse() *
-			_grassMultiMesh.GlobalTransform;
+		Transform3D grassToWorld = _grassMultiMesh.GlobalTransform;
+		Transform3D grassToTile = GlobalTransform.AffineInverse() * grassToWorld;
 		Transform3D tileToGrass = grassToTile.AffineInverse();
 		_grassTileHeight = 0.0f;
 
@@ -1862,6 +1832,7 @@ public partial class HexTile : Node3D
 			_grassPlacementCandidates.Add(new GrassPlacementCandidate(
 				transform,
 				new Vector2(tileX, tileZ),
+				MeadowBuffer.Curve(grassToWorld * transform.Origin),
 				scaleJitter,
 				GetGrassBlockerEdgeVariation(new Vector2(tileX, tileZ))));
 		}
@@ -1877,6 +1848,7 @@ public partial class HexTile : Node3D
 		_grassBlockerTween?.Kill();
 		_grassBlockerTween = null;
 		_renderedGrassBlockerVisibility = new float[0];
+		_grassBuffer = new float[_grassPlacementCandidates.Count * MeadowBuffer.Stride];
 		_grassMultiMesh.Multimesh = expanded;
 
 		if (refreshBlockers)
@@ -1888,11 +1860,15 @@ public partial class HexTile : Node3D
 	// An optional footprint in tile space for props rendered in a separate
 	// MultiMesh. Reuse the meadow's own fade and instance compaction.
 	private static bool GardenRock(Node node) => node.Name.ToString().StartsWith("Rock_",System.StringComparison.Ordinal);
-	internal void SetGroundClearance(System.Func<Vector2,bool> test)
+	internal void SetGroundClearance(System.Func<Vector2,bool> test,GardenGround ground,bool level)
 	{
 		_groundClearance = test;
 		foreach (var (mesh, _, _) in _tileVisualGeometry)
+		{
 			if (GardenRock(mesh)) mesh.Visible = test == null && _tileModelsVisible;
+			else if (mesh is MeshInstance3D floor && floor.Name.ToString().StartsWith("Tile",System.StringComparison.Ordinal))
+				ground.Adjust(floor,level);
+		}
 		RefreshGrassBlockers();
 	}
 
@@ -1933,6 +1909,10 @@ public partial class HexTile : Node3D
 			return;
 		}
 
+		if (_grassBlockerTween == null &&
+			System.MemoryExtensions.SequenceEqual<float>(_renderedGrassBlockerVisibility, targetVisibility))
+			return;
+
 		float[] startVisibility =
 			(float[])_renderedGrassBlockerVisibility.Clone();
 		List<int> visibleCandidateIndices = new();
@@ -1950,12 +1930,8 @@ public partial class HexTile : Node3D
 
 			int slot = visibleCandidateIndices.Count;
 			visibleCandidateIndices.Add(candidateIndex);
-			grassMultiMesh.SetInstanceTransform(
-				slot,
-				_grassPlacementCandidates[candidateIndex].Transform);
-			grassMultiMesh.SetInstanceCustomData(
-				slot,
-				new Color(start, 0.0f, 0.0f, 1.0f));
+			var root = _grassPlacementCandidates[candidateIndex];
+			MeadowBuffer.Write(_grassBuffer, slot, root.Transform, root.Bend, start);
 
 			if (!Mathf.IsEqualApprox(start, target))
 				transitionSlots.Add(slot);
@@ -1971,6 +1947,7 @@ public partial class HexTile : Node3D
 			return;
 		}
 
+		grassMultiMesh.Buffer = _grassBuffer;
 		grassMultiMesh.VisibleInstanceCount = visibleCandidateIndices.Count;
 		_grassBlockerTween = CreateTween()
 			.SetTrans(Tween.TransitionType.Sine)
@@ -2019,7 +1996,7 @@ public partial class HexTile : Node3D
 			_renderedGrassBlockerVisibility[candidateIndex] = visibility;
 			grassMultiMesh.SetInstanceCustomData(
 				slot,
-				new Color(visibility, 0.0f, 0.0f, 1.0f));
+				MeadowBuffer.Ink(_grassPlacementCandidates[candidateIndex].Bend, visibility));
 		}
 	}
 
@@ -2036,15 +2013,11 @@ public partial class HexTile : Node3D
 			if (visibility[candidateIndex] < 0.5f)
 				continue;
 
-			grassMultiMesh.SetInstanceTransform(
-				visibleIndex,
-				_grassPlacementCandidates[candidateIndex].Transform);
-			grassMultiMesh.SetInstanceCustomData(
-				visibleIndex,
-				new Color(1.0f, 0.0f, 0.0f, 1.0f));
-			visibleIndex++;
+			var root = _grassPlacementCandidates[candidateIndex];
+			MeadowBuffer.Write(_grassBuffer, visibleIndex++, root.Transform, root.Bend, 1);
 		}
 
+		grassMultiMesh.Buffer = _grassBuffer;
 		grassMultiMesh.VisibleInstanceCount = visibleIndex;
 	}
 

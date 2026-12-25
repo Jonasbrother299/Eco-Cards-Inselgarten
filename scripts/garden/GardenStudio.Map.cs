@@ -9,11 +9,23 @@ internal partial class GardenStudio
 	private GardenMap _map;
 	private Label _viewHint;
 	private Button _menuButton;
-	private bool _paths;
+	private bool _paths, _water;
+
+	private void WaterMap()
+	{
+		bool enabled=!(OnMap && _water);
+		if (!OnMap) ToggleMap();
+		_water=enabled;
+		_paths=false;
+		Style(_grid,21);
+		Style(_waterButton,19,_water);
+		UpdatePreview();
+	}
 	private bool OnMap => _mapLayer?.Visible==true;
 
 	private void ToggleMap()
 	{
+		CancelMove();
 		_pressing = false;
 		_tip.Hide();
 		if (_mapLayer==null)
@@ -26,16 +38,17 @@ internal partial class GardenStudio
 			_map = new GardenMap { Name = "GardenMap" };
 			_mapLayer.AddChild(_map);
 			_map.Build(_trail.LandingTile?.Coord ?? default,Art,
-				() => { if (_field!=null) Put(_field.Coord); },Focus);
+				() => { if (_field!=null) Put(_field.Coord); },Focus,Pickup);
 		}
 		_mapLayer.Visible = !OnMap;
 		_guide.Visible = !OnMap;
+		Style(_waterButton,19,OnMap && _water);
 		if (!OnMap) RefreshWorld();
 		_rig.SetInteractionEnabled(!OnMap);
 		_viewHint.Text = OnMap ? "3D  ·  B" : "Plan  ·  B";
 		_menuButton.Text = OnMap ? "Menü" : "Menü  ·  Esc";
 		_grid.Text = OnMap ? "Wege  ·  L" : "Raster  ·  L";
-		_grid.TooltipText = OnMap ? "Alle Wege und Rosenbögen zeigen, die mit dem Steg verbunden sind." :
+		_grid.TooltipText = OnMap ? "Alle Wege, Brücken und Durchgänge zeigen, die mit dem Steg verbunden sind." :
 			"Umrisse der bebaubaren Felder anzeigen.";
 		Style(_grid,21,OnMap ? _paths : !_guide.OnlySelection);
 		if (OnMap && _field==null) Select(_board.GetTileView(_trail.LandingTile?.Coord ?? default));

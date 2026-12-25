@@ -2,56 +2,48 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// The values are part of the interchange format. The central oak has no
-// writable cell, even in a design pasted by another player.
-internal enum GardenTool { Erase, Moss, Flower, Mushroom, Birch, Stones, Lantern, Bench, Arbor, Well }
-
-internal readonly record struct GardenPiece(GardenTool Tool, int Turn)
-{
-	public PlantType Plant => Tool switch
-	{
-		GardenTool.Moss => PlantType.Moss,
-		GardenTool.Flower => PlantType.Flower,
-		GardenTool.Mushroom => PlantType.Mushroom,
-		GardenTool.Birch => PlantType.Birch,
-		_ => PlantType.None
-	};
-
-	public static string Name(GardenTool tool) => tool switch
-	{
-		GardenTool.Moss => "Moos",
-		GardenTool.Flower => "Blume",
-		GardenTool.Mushroom => "Pilz",
-		GardenTool.Birch => "Birke",
-		GardenTool.Stones => "Steinweg",
-		GardenTool.Lantern => "Laterne",
-		GardenTool.Bench => "Bank",
-		GardenTool.Arbor => "Rosenbogen",
-		GardenTool.Well => "Brunnen",
-		_ => "Entfernen"
-	};
-
-	public bool Path => Tool is GardenTool.Stones or GardenTool.Arbor;
-	public bool Rotates => Tool is GardenTool.Bench or GardenTool.Lantern or GardenTool.Arbor or GardenTool.Well;
-}
-
-// One symbol per bed in stable axial order. Codes contain no paths,
-// names or executable content. Loading a new design is a single undo step.
+// The value in each cell is local to this immutable plan. On disk, retain
+// exactly the old code when every piece can be expressed in that format.
 internal sealed record GardenPlan
 {
 	public const int Radius = 4;
-	private const string Prefix = "Garten1-";
+	internal const int LegacyLength = 69, ExtendedLength = 129, MaxInput = 192;
+	private const string Legacy = "Garten1-", Extended = "Garten2-";
 	private const string Symbols = ".123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 	public static readonly IReadOnlyList<HexCoord> Fields = Coordinates();
 	private static readonly Dictionary<HexCoord,int> Index = Fields
 		.Select((field,i) => (field,i)).ToDictionary(x => x.field,x => x.i);
 
-	private string Beds { get; init; } = new('.',60);
+	private string Beds { get; init; } = new('\0',60);
 	public Season Season { get; init; }
+	public GardenWeather Weather { get; init; }
 	public bool Evening { get; init; }
 	public bool Wheel { get; init; } = true;
-	public int Count => Beds.Count(x => x != '.');
-	public string Code => Prefix + Symbols[(int)Season + (Evening?4:0) + (Wheel?8:0)] + Beds;
+	internal bool SameBeds(GardenPlan other) => other!=null && Beds==other.Beds;
+	public int Count => Beds.Count(x => x != '\0');
+	public string Code
+	{
+		get
+		{
+			bool compact = Weather==GardenWeather.Clear && Beds.All(c=>(c&63)<=9);
+			Span<char> code = stackalloc char[compact ? LegacyLength : ExtendedLength];
+			string prefix = compact ? Legacy : Extended;
+			prefix.AsSpan().CopyTo(code);
+			int i = prefix.Length;
+			code[i++] = Symbols[(int)Season + (Evening?4:0) + (Wheel?8:0) + ((int)Weather<<4)];
+			foreach (char c in Beds)
+			{
+				int tool=c&63, angle=c>>6;
+				if (compact) code[i++] = Symbols[tool+10*angle];
+				else
+				{
+					code[i++] = Symbols[tool];
+					code[i++] = Symbols[angle];
+				}
+			}
+			return new string(code);
+		}
+	}
 
 	private static List<HexCoord> Coordinates()
 	{
@@ -65,16 +57,17 @@ internal sealed record GardenPlan
 	public GardenPiece At(HexCoord coord)
 	{
 		if (!Index.TryGetValue(coord,out int i)) return default;
-		int n = Symbols.IndexOf(Beds[i]);
-		return new((GardenTool)(n%10),n/10);
+		int n = Beds[i];
+		return new((GardenTool)(n&63),n>>6);
 	}
 
 	public int Exits(HexCoord coord)
 	{
-		if (!At(coord).Path) return 0;
+		var here=At(coord);
+		if (!here.Path) return 0;
 		int mask = 0;
 		for (int edge=0;edge<6;edge++)
-			if (At(HexDirections.GetNeighbor(coord,edge)).Path) mask |= 1<<edge;
+			if (here.Road(At(HexDirections.GetNeighbor(coord,edge)),edge)) mask |= 1<<edge;
 		return mask;
 	}
 
@@ -112,23 +105,60 @@ internal sealed record GardenPlan
 		return new(x,z);
 	}
 
-	public GardenPlan Stroke(HexCoord start,HexCoord end,GardenPiece brush)
+	// Rotate by one sixth of a turn around the oak in the same direction as
+	// the furniture. Reflection also reflects the facing of doors and seats.
+	internal static int Copies(HexCoord at,GardenPiece brush,GardenPattern pattern,
+		Span<(HexCoord At,GardenPiece Brush)> points)
+	{
+		points[0]=(at,brush.Normalized());
+		if (pattern==GardenPattern.Mirror && at.Q!=0)
+		{
+			points[1]=(new(-at.Q,at.Q+at.R),(brush with { Turn=-brush.Turn }).Normalized());
+			return 2;
+		}
+		int jump = pattern==GardenPattern.Triple ? 2 : pattern==GardenPattern.Wreath ? 1 : 6;
+		for (int i=1;i<6 && jump<6;i++)
+		{
+			at=new(at.Q+at.R,-at.Q);
+			if (i%jump==0) points[i/jump]=(at,(brush with { Turn=brush.Turn+i }).Normalized());
+		}
+		return 6/jump;
+	}
+
+	internal GardenPlan Stamp(HexCoord at,GardenPiece brush,GardenPattern pattern)
+	{
+		if (pattern==GardenPattern.Single) return Place(at,brush);
+		if (!Index.ContainsKey(at)) return this;
+		Span<(HexCoord At,GardenPiece Brush)> cells = stackalloc (HexCoord,GardenPiece)[6];
+		int count=Copies(at,brush,pattern,cells);
+		var plan=this;
+		for (int n=0;n<count;n++) plan=plan.Place(cells[n].At,cells[n].Brush);
+		return plan;
+	}
+
+	public GardenPlan Stroke(HexCoord start,HexCoord end,GardenPiece brush,GardenPattern pattern=GardenPattern.Single)
 	{
 		if ((!start.Equals(default) && !Index.ContainsKey(start)) ||
 			(!end.Equals(default) && !Index.ContainsKey(end))) return this;
 		int dq = end.Q-start.Q, dr = end.R-start.R;
 		int steps = Math.Max(Math.Max(Math.Abs(dq),Math.Abs(dr)),Math.Abs(dq+dr));
-		var plan = Place(start,brush);
+		var plan = Stamp(start,brush,pattern);
 		for (int i=1;i<=steps;i++)
-			plan = plan.Place(Nearest(start.Q+(float)(i*dq)/steps,start.R+(float)(i*dr)/steps),brush);
+			plan = plan.Stamp(Nearest(start.Q+(float)(i*dq)/steps,start.R+(float)(i*dr)/steps),brush,pattern);
 		return plan;
+	}
+
+	internal GardenPlan Swap(HexCoord from,HexCoord to)
+	{
+		if (!Index.ContainsKey(from) || !Index.ContainsKey(to) || from.Equals(to) ||
+			At(from).Tool==GardenTool.Erase || At(from)==At(to)) return this;
+		return Place(to,At(from)).Place(from,At(to));
 	}
 
 	public GardenPlan Place(HexCoord coord, GardenPiece piece)
 	{
 		if (!Index.TryGetValue(coord,out int i) || !Enum.IsDefined(piece.Tool)) return this;
-		int turn = piece.Rotates ? ((piece.Turn%6)+6)%6 : 0;
-		char symbol = Symbols[(int)piece.Tool+10*turn];
+		char symbol = (char)((int)piece.Tool | (piece.Normalized().Turn<<6));
 		if (Beds[i] == symbol) return this;
 		var result = Beds.ToCharArray();
 		result[i] = symbol;
@@ -137,22 +167,28 @@ internal sealed record GardenPlan
 
 	public static GardenPlan Parse(string code)
 	{
-		if (code == null || code.Length > 120) return null;
-		code = code.Trim();
-		if (!code.StartsWith(Prefix,StringComparison.Ordinal) || code.Length != Prefix.Length + 1 + Fields.Count)
-			return null;
-		int sky = Symbols.IndexOf(code[Prefix.Length]);
-		if (sky is <0 or >15) return null;
-		string beds = code[(Prefix.Length+1)..];
-		foreach (char c in beds)
+		if (code==null || code.Length>MaxInput) return null;
+		code=code.Trim();
+		bool compact=code.Length==LegacyLength && code.StartsWith(Legacy,StringComparison.Ordinal);
+		if (!compact && (code.Length!=ExtendedLength || !code.StartsWith(Extended,StringComparison.Ordinal))) return null;
+		int offset=Legacy.Length;
+		int sky=Symbols.IndexOf(code[offset++]);
+		if (sky<0 || sky>(compact ? 15 : 47)) return null;
+		Span<char> beds = stackalloc char[Fields.Count];
+		for (int i=0;i<beds.Length;i++)
 		{
-			int n = Symbols.IndexOf(c);
-			if (n is <0 or >=60 || (n>=10 && !new GardenPiece((GardenTool)(n%10),0).Rotates))
-				return null;
+			int n=Symbols.IndexOf(code[offset++]);
+			if (n<0) return null;
+			int type=compact ? n%10 : n;
+			int turn=compact ? n/10 : Symbols.IndexOf(code[offset++]);
+			if (type>=GardenPiece.Count || turn is <0 or >5 ||
+				(turn!=0 && !new GardenPiece((GardenTool)type,0).Rotates)) return null;
+			beds[i]=(char)(type | (turn<<6));
 		}
 		return new GardenPlan
 		{
-			Beds = beds, Season = (Season)(sky%4), Evening = (sky&4)!=0, Wheel = (sky&8)!=0
+			Beds = new string(beds), Season = (Season)(sky%4), Evening = (sky&4)!=0,
+			Wheel = (sky&8)!=0, Weather = (GardenWeather)(sky>>4)
 		};
 	}
 }

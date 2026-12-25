@@ -1,0 +1,159 @@
+using Godot;
+using static ForestUI;
+
+internal partial class GardenStudio
+{
+	private readonly GardenTool[] _lastTool =
+		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring };
+	private readonly Button[] _tabs = new Button[GardenPiece.Pages.Length];
+	private readonly TextureRect[] _pictures = new TextureRect[10];
+	private Button _patternButton, _weatherButton, _waterButton, _motionButton;
+	private int _shownTab=-1;
+	private Tween _lift;
+
+	private void Tabs()
+	{
+		float x=13;
+		Tool(_shelf,"PrevTray","Q",x,11,45,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
+		x+=53;
+		int[] widths={132,112,162,122,116};
+		for (int i=0;i<widths.Length;i++)
+		{
+			int id=i;
+			_tabs[i]=Tool(_shelf,"Tray"+id,GardenPiece.Pages[id],x,11,widths[i],43,
+				() => Choose(_lastTool[id]),19);
+			_tabs[i].TooltipText=GardenPiece.Pages[id]+"   ·   Q und E blättern";
+			x+=widths[i]+8;
+		}
+		Tool(_shelf,"NextTray","E",x,11,45,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
+		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",814,11,167,43,NextPattern,19);
+		_patternButton.TooltipText="Mit einem Strich ein, zwei, drei oder sechs Felder gestalten.";
+		_weatherButton=Tool(_shelf,"Weather","",990,11,141,43,NextWeather,19);
+		_weatherButton.TooltipText="Zwischen klarem Himmel, Niederschlag und Nebel wechseln.";
+		_waterButton=Tool(_shelf,"Flow","Wasserplan  ·  K",1140,11,163,43,WaterMap,19);
+		_waterButton.TooltipText="Zuläufe, versorgte Anlagen und bewässerte Pflanzen ansehen.";
+		_motionButton=Tool(_shelf,"Motion","Ruhe  ·  V",1312,11,114,43,Motion,18);
+		_motionButton.TooltipText="Garten, Mühle, Fluss und Schaukelkamera anhalten oder weiterbewegen.";
+	}
+
+	private readonly System.Collections.Generic.Dictionary<ulong,float> _leafSpeeds=new();
+
+	private void StillLeaves()
+	{
+		foreach (var node in _board.FindChildren("FallingLeaves","GPUParticles3D",true,false))
+		{
+			if (node is not GpuParticles3D leaves) continue;
+			if (_props.Still)
+			{
+				_leafSpeeds.TryAdd(leaves.GetInstanceId(),(float)leaves.SpeedScale);
+				leaves.SpeedScale=0;
+			}
+			else if (_leafSpeeds.TryGetValue(leaves.GetInstanceId(),out float speed)) leaves.SpeedScale=speed;
+		}
+		if (!_props.Still) _leafSpeeds.Clear();
+	}
+
+	private void Motion()
+	{
+		_props.Still=!_props.Still;
+		var mode=_props.Still?ProcessModeEnum.Disabled:ProcessModeEnum.Inherit;
+		if (_mill!=null) _mill.ProcessMode=mode;
+		foreach (string name in new[]{"FloatingWaterLeaves","Fireflies"})
+			if (_board.GetParent()?.GetNodeOrNull(name) is { } effect) effect.ProcessMode=mode;
+		StillLeaves();
+		Style(_motionButton,18,_props.Still);
+		_motionButton.Text=_props.Still?"Weiter  ·  V":"Ruhe  ·  V";
+		if (_walk==null) Hint(_props.Still?"Garten und Fluss ruhen. Mit V bewegst du sie wieder.":"Der Garten ist wieder in Bewegung.");
+	}
+
+	private void SwitchTab(int delta) =>
+		Choose(_lastTool[Mathf.PosMod(_tab+delta,GardenPiece.Pages.Length)]);
+
+	private void NextPattern()
+	{
+		CancelMove();
+		_pattern=(GardenPattern)(((int)_pattern+1)%4);
+		string label=_pattern switch
+		{
+			GardenPattern.Mirror=>"Spiegel", GardenPattern.Triple=>"Dreifach", GardenPattern.Wreath=>"Kranz", _=>"Einzeln"
+		};
+		_patternButton.Text=label+"  ·  X";
+		Style(_patternButton,19,_pattern!=GardenPattern.Single);
+		Hint(_pattern switch
+		{
+			GardenPattern.Mirror => "Der Pinsel spiegelt jedes Feld an der Mittelachse der Insel.",
+			GardenPattern.Triple => "Der Pinsel setzt drei Kopien rund um die Eiche.",
+			GardenPattern.Wreath => "Sechs Felder um die Eiche. Strg+Z nimmt den ganzen Kranz zurück.",
+			_ => "Der Pinsel setzt wieder ein Feld auf einmal."
+		});
+		UpdatePreview();
+	}
+
+	private void ShowTab()
+	{
+		if (_shownTab==_tab) return;
+		for (int i=0;i<_tabs.Length;i++)
+			Style(_tabs[i],19,_tab==i,i!=_tab);
+		_shownTab=_tab;
+		for (int i=0;i<10;i++)
+		{
+			var tool=GardenPiece.Slot(_tab,i);
+			_tools[i].Name="Tool"+tool;
+			var label=GardenPiece.Name(tool);
+			_names[i].Text=label;
+			int size=19;
+			while (size>14 && Bold.GetStringSize(label,fontSize:size).X>106) size--;
+			_names[i].AddThemeFontSizeOverride("font_size",size);
+			_pictures[i].Texture=Art(tool);
+			_tools[i].TooltipText=$"{label}   ·   {i}\n{Advice(new(tool,0))}";
+		}
+	}
+
+	private void Highlight()
+	{
+		int current=_tool==GardenTool.Erase ? 0 : (int)_tool-_tab*GardenPiece.PerPage;
+		for (int i=0;i<_tools.Length;i++)
+		{
+			bool active=i==current;
+			if (active || i==_highlighted) Style(_tools[i],20,active);
+			_names[i].AddThemeColorOverride("font_color",active ? Ink : Paper);
+			_numbers[i].AddThemeColorOverride("font_color",active ? Spruce : Gold);
+		}
+		_lift?.Kill();
+		if (_highlighted>=0) _pictures[_highlighted].Scale=Vector2.One;
+		_highlighted=current;
+		if (_props.Still) return;
+		var icon=_pictures[current];
+		icon.PivotOffset=icon.Size*.5f;
+		icon.Scale=Vector2.One*.772f;
+		_lift=CreateTween();
+		_lift.TweenProperty(icon,"scale",Vector2.One,.247).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+	}
+
+	private static string WeatherName(GardenPlan plan) => plan.Weather switch
+	{
+		GardenWeather.Mist=>"Nebel",
+		GardenWeather.Shower => plan.Season==Season.Winter?"Schnee":"Regen",
+		_=>"Klar"
+	};
+
+	private static string Advice(GardenPiece p) => p.Tool switch
+	{
+		GardenTool.Erase => "Feld wählen zum Entfernen   ·   Strg+Z holt es zurück",
+		GardenTool.Stones or GardenTool.Boardwalk => "Umschalt + Ziehen legt einen Weg an   ·   Esc bricht den Pinselzug ab",
+		GardenTool.Spring or GardenTool.Well => "Speist benachbarte Wasserfelder. K zeigt die Verbindungen im Plan.",
+		GardenTool.Garland => "Verbinde weitere Pfosten oder Laternen für eine Lichterkette. F bringt den Abend.",
+		GardenTool.Pavilion or GardenTool.Arbor => "Durchgang für Wege. Mit R ausrichten und mit Tab hindurchgehen.",
+		GardenTool.Footbridge => "Führt den Weg über Wasser. R richtet die Geländer aus.",
+		GardenTool.Channel => "Ziehe mit Umschalt einen Bach von der Quelle bis zum Rad oder Brunnen.",
+		GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => "Hält stilles Wasser und leitet einen angeschlossenen Bach weiter.",
+		GardenTool.Firepit or GardenTool.Greenhouse => "Mit F zum Abend wechseln und den warmen Lichtschein ansehen.",
+		GardenTool.Windmill => "R richtet das Windrad aus. Es dreht sich auch ohne Wasser.",
+		_ when p.Border => "Gleiche Nachbarfelder verbinden sich. Lass eine Lücke zum Durchgehen.",
+		_ when p.Powered => "Braucht Wasser. Verbinde die Anlage mit einer Quelle oder einem Brunnen.",
+		_ when p.Seat => "R richtet den Sitz aus. Mit Tab hingehen und mit E hinsetzen.",
+		_ when p.Rotates => "R dreht das Werkzeug   ·   Klick oder Enter setzt es auf die Insel",
+		_ when p.Botanical => "In der Nähe von fließendem Wasser gedeihen die Pflanzen besonders gut.",
+		_ => "Klick oder Enter pflanzt   ·   Ziehen bewegt die Kamera   ·   H für Tipps"
+	};
+}

@@ -51,8 +51,9 @@ internal static class MeadowMesh
 		// remaining blades so the meadow still covers the painted ground.
 		using var lods = new Godot.Collections.Dictionary();
 		lods[outerBank ? .005f : .0125f] = Cluster(simple ? .041f : .034f, 0, 3, 1, 2);
+		lods[outerBank ? .011f : .0185f] = Cluster(simple ? .045f : .041f, 0, 1, 2);
 		if (outerBank)
-			lods[.011f] = Cluster(simple ? .043f : .037f, 0, 1, 2);
+			lods[.023f] = Cluster(simple ? .06f : .055f, 0, 1);
 
 		Vector3[] normals = new Vector3[points.Count];
 		System.Array.Fill(normals, Vector3.Up);
@@ -78,12 +79,15 @@ internal static class MeadowMesh
 		{
 			int first = points.Count;
 			int count = blades.Length;
-			BaseRing(count, radius, -.5f);
+			// Two opposite edges of a line would collapse the last two blades
+			// into a single plane. Use two sides of a triangle on the horizon.
+			int sides = System.Math.Max(3, count);
+			BaseRing(sides, radius, -.5f);
 			int[] indices = new int[count * 3];
 			for (int i = 0; i < count; i++)
 			{
 				indices[i * 3] = first + i;
-				indices[i * 3 + 1] = first + (i + 1) % count;
+				indices[i * 3 + 1] = first + (i + 1) % sides;
 				indices[i * 3 + 2] = tips[blades[i]];
 			}
 			return indices;

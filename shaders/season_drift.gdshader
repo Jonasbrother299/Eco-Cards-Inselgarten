@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 global uniform vec4 mill_season;
+global uniform float garden_clock;
+uniform bool garden=false;
 
 varying vec3 pigment;
 varying float strength;
@@ -8,7 +10,7 @@ varying float strength;
 void vertex() {
 	// Stable start positions and independent phases; no per-frame CPU uploads.
 	vec4 seed = INSTANCE_CUSTOM;
-	float t = TIME * (.62 + .61*seed.w);
+	float t = (garden?garden_clock:TIME) * (.62 + .61*seed.w);
 	float spin = seed.x*6.283 + sin(t*.987 + seed.y*6.283)*1.44;
 	float fall = fract(seed.y + t * dot(mill_season,vec4(.051,-.03,.099,.111)));
 	float y = 9.*(1.-fall);

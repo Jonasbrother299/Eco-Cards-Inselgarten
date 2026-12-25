@@ -27,12 +27,15 @@ public partial class DroughtWorldEffect
 
 		public void Frame(float radius) => _world._nightFireflies?.FrameSubject(radius);
 
-		public void Apply(float t)
+		public void Apply(float t) => Weather(t,0,0);
+
+		internal void Weather(float t,float shower,float mist)
 		{
-			_world.Environment.AmbientLightColor = _ambient.Lerp(new("7799dc"),t);
-			_world.Environment.AmbientLightEnergy = Mathf.Lerp(_energy,.64f,t);
-			_world._directionalLight.LightColor = _sun.Lerp(new("879ede"),t);
-			_world._directionalLight.LightEnergy = Mathf.Lerp(_sunEnergy,.92f,t);
+			_world.Environment.AmbientLightColor = _ambient.Lerp(new("7799dc"),t)
+				.Lerp(new Color("91b5cf").Lerp(new("698cc1"),t),shower*.47f+mist*.229f);
+			_world.Environment.AmbientLightEnergy = Mathf.Lerp(_energy,.64f,t)*(1+mist*.09f);
+			_world._directionalLight.LightColor = _sun.Lerp(new("879ede"),t).Lerp(new Color("d4edff").Lerp(new("6f95bf"),t),shower*.65f);
+			_world._directionalLight.LightEnergy = Mathf.Lerp(_sunEnergy,.92f,t)*(1-.421f*shower-.217f*mist);
 			if (_world._nightFireflies != null)
 				_world._nightFireflies.ProcessMode = t>0 ? ProcessModeEnum.Always : _swarmMode;
 			_world.SetSkyNightAmount(Mathf.Lerp(_sky,.987f,t));

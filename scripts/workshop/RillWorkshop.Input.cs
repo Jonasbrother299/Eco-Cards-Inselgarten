@@ -6,6 +6,19 @@ internal partial class RillWorkshop
 	private int _cursor, _advice;
 	private float _radius;
 
+	private void SelectPage(int page)
+	{
+		if (page==Game.Prize.Page) return;
+		int start = page*RillPuzzle.PerPage;
+		for (int n=start;n<start+RillPuzzle.PerPage;n++)
+		{
+			if (_book.Complete(n)) continue;
+			Level(n);
+			return;
+		}
+		Level(start);
+	}
+
 	private void Level(int number)
 	{
 		if (_book.Index!=number) _book.Select(number);
@@ -44,7 +57,8 @@ internal partial class RillWorkshop
 		{
 			bool selected = n==i && !Game.Solved;
 			float amount = selected ? 1f : (n==Game.Mate[i] && !Game.Solved ? .65f : 0f);
-			_tiles[n].Mark(amount, selected ? _advice : 0);
+			int hint = selected ? _advice : n==Game.Mate[i] ? Game.PartnerStep(i,_advice) : 0;
+			_tiles[n].Mark(amount,hint);
 		}
 	}
 
@@ -86,7 +100,7 @@ internal partial class RillWorkshop
 			source = Min(source,Game.Depth[Game.Mate[_cursor]]);
 		for (int n=0;n<_tiles.Length;n++)
 		{
-			int turn = n==_cursor ? step : n==Game.Mate[_cursor] ? -step : 0;
+			int turn = n==_cursor ? step : n==Game.Mate[_cursor] ? Game.PartnerStep(_cursor,step) : 0;
 			_tiles[n].Refresh(Game,turn,Max(source,0));
 		}
 		Feedback(Game.Solved);
@@ -157,12 +171,14 @@ internal partial class RillWorkshop
 		if (key.Echo) return;
 		if (key.Keycode is >=Key.Key1 and <=Key.Key8)
 		{
-			Level((int)key.Keycode-(int)Key.Key1);
+			Level(Game.Prize.Page*RillPuzzle.PerPage+(int)key.Keycode-(int)Key.Key1);
 			return;
 		}
 		switch (key.Keycode)
 		{
 			case Key.Escape: Leave(null); break;
+			case Key.Pageup: SelectPage(0); break;
+			case Key.Pagedown: SelectPage(1); break;
 			case Key.Q: Turn(-1); break;
 			case Key.E: Turn(1); break;
 			case Key.Enter or Key.KpEnter or Key.Space:

@@ -479,7 +479,9 @@ public partial class BoardManager : Node3D, ISerializationListener
 	private bool _showEditorPreview;
 	private GraphicsDetail _graphicsDetail = GraphicsDetail.Full;
 	internal GraphicsDetail Detail => _graphicsDetail;
-	private MultiMesh _outerCanopy;
+	private GroundPalette _groundColours=new();
+	private ArrayMesh _outerCanopy;
+	private ShaderMaterial _outerCanopyInk;
 	private int GrassCount => _graphicsDetail switch
 	{
 		GraphicsDetail.Economy => GrassInstancesPerTile / 3,
@@ -1385,6 +1387,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			PartialShadeTileTint,
 			ShadeTileTint);
 		tileView.GraphicsDetailLevel = _graphicsDetail;
+		tileView.GroundColours = _groundColours;
 		tileView.ConfigureGrassVisual(
 			GrassBaseDensity,
 			GrassCount,
@@ -1958,7 +1961,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		{
 			batch = new DecorativeGroundBatch
 			{
-				Mesh = CreateBatchMesh(groundMesh),
+				Mesh = BankGround.Build(CreateBatchMesh(groundMesh),_graphicsDetail),
 				CastShadow = groundMesh.CastShadow,
 				Layers = groundMesh.Layers,
 				MaterialOverride = groundMesh.MaterialOverride,
@@ -2277,15 +2280,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			multiMesh.InstanceCount = batch.Instances.Count;
 			multiMesh.VisibleInstanceCount = -1;
 
-			for (int instanceIndex = 0;
-				instanceIndex < batch.Instances.Count;
-				instanceIndex++)
-			{
-				multiMesh.SetInstanceTransform(
-					instanceIndex,
-					batch.Instances[instanceIndex]);
-				multiMesh.SetInstanceCustomData(instanceIndex, Colors.White);
-			}
+			MeadowBuffer.Upload(multiMesh, batch.Instances);
 
 			MultiMeshInstance3D multiMeshInstance = new()
 			{
@@ -2335,11 +2330,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 			Mesh = MeadowMesh.Get(_graphicsDetail == GraphicsDetail.Economy),
 			InstanceCount = tufts.Length
 		};
-		for (int i = 0; i < tufts.Length; i++)
-		{
-			cover.SetInstanceTransform(i,tufts[i]);
-			cover.SetInstanceCustomData(i,Colors.White);
-		}
+		MeadowBuffer.Upload(cover, tufts);
 		var grass = new MultiMeshInstance3D
 		{
 			Name = "Wiesengras", Multimesh = cover,
@@ -2396,6 +2387,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 		}
 		_outerVegetationNodes.Clear();
 		_outerVegetationBatches.Clear();
+		_outerCanopy=null;
+		_outerCanopyInk=null;
 		_outerVegetationPositions.Clear();
 		_outerTreeInstanceCount = 0;
 		_outerDetailInstanceCount = 0;
@@ -2576,6 +2569,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 	private void ThinCanopy(Node3D tree)
 	{
+		float lod=VisibilityRangeUtility.ImportedLod(_graphicsDetail,.295f);
+		if (tree.GetNodeOrNull<MeshInstance3D>("tree") is { } trunk) trunk.LodBias=lod;
 		// The distant broadleaf trees share an 80-instance leaf cloud. Sample
 		// the entire crown, and never modify the source or the playable oak.
 		var leaves = tree.GetNodeOrNull<MultiMeshInstance3D>("Leaves_001/MultiMeshInstance3D");
@@ -2586,59 +2581,25 @@ public partial class BoardManager : Node3D, ISerializationListener
 		if (leaves.GetParent() is MeshInstance3D hull && hull.Transparency >= .99f)
 		{
 			hull.Transparency = 0;
+			hull.LodBias=lod;
 			hull.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
 			leaves.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
 		}
-		if (_graphicsDetail == GraphicsDetail.Full) return;
-		if (_outerCanopy == null)
+		if (leaves.MaterialOverride is not ShaderMaterial sourceInk) return;
+		_outerCanopy ??= BankCanopy.Build(source,_graphicsDetail);
+		if (_outerCanopy==null) return;
+		if (_outerCanopyInk==null)
 		{
-			int count = _graphicsDetail == GraphicsDetail.Economy ? 16 : 29;
-			_outerCanopy = new MultiMesh
-			{
-				TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-				Mesh = CanopyAtDistance(source.Mesh), InstanceCount = count
-			};
-			for (int i = 0; i < count; i++)
-				_outerCanopy.SetInstanceTransform(i,
-					source.GetInstanceTransform(i * source.InstanceCount / count));
+			_outerCanopyInk=(ShaderMaterial)sourceInk.Duplicate();
+			_outerCanopyInk.SetShaderParameter("joined_canopy",true);
 		}
-		leaves.Multimesh = _outerCanopy;
-	}
-
-	// The outer tree prefab has 16 small sprays of three crossed leaf cards.
-	// Far away the cards overlap. Keep every spray, dropping one orientation
-	// at a time through the engine's projection-based index LODs. This also
-	// responds to zoom, viewport size and FOV without any CPU per-frame work.
-	private static Mesh CanopyAtDistance(Mesh mesh)
-	{
-		if (mesh is not ArrayMesh source || source.GetSurfaceCount() != 1
-			|| source.SurfaceGetArrayIndexLen(0) != 16 * 3 * 6)
-			return mesh;
-
-		using var arrays = source.SurfaceGetArrays(0);
-		int[] all = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
-		int[] middle = new int[16 * 2 * 6];
-		int[] far = new int[16 * 6];
-		for (int spray = 0; spray < 16; ++spray)
+		var crown=new MeshInstance3D
 		{
-			for (int card = 0; card < 2; ++card)
-			{
-				int start = spray * 18 + (spray + card) % 3 * 6;
-				System.Array.Copy(all, start, middle, spray * 12 + card * 6, 6);
-				if (card == 0)
-					System.Array.Copy(all, start, far, spray * 6, 6);
-			}
-		}
-
-		using var levels = new Godot.Collections.Dictionary
-		{
-			[.085f] = middle,
-			[.145f] = far
+			Name="Blattkrone", Mesh=_outerCanopy, MaterialOverride=_outerCanopyInk,
+			Transform=leaves.Transform, Layers=leaves.Layers, CastShadow=leaves.CastShadow
 		};
-		var crown = new ArrayMesh();
-		crown.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, lods: levels);
-		crown.SurfaceSetMaterial(0, source.SurfaceGetMaterial(0));
-		return crown;
+		leaves.GetParent().AddChild(crown);
+		leaves.Free();
 	}
 
 	private bool IsOuterVegetationPositionAllowed(
@@ -2951,6 +2912,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 				{
 					Name =
 						$"DecorativeTile_OuterVegetationMultiMesh_{sceneBatchIndex}_{meshIndex}",
+					LodBias = VisibilityRangeUtility.ImportedLod(_graphicsDetail,.315f),
 					Multimesh = multiMesh,
 					CastShadow = meshTemplate.CastShadow,
 					Layers = meshTemplate.Layers,
@@ -3418,6 +3380,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 				MultiMeshInstance3D multiMeshInstance = new()
 				{
 					Name = $"{namePrefix}_MultiMesh_{sceneBatchIndex}_{meshIndex}",
+					LodBias = VisibilityRangeUtility.ImportedLod(_graphicsDetail,.412f),
 					Multimesh = multiMesh,
 					CastShadow = meshTemplate.CastShadow,
 					Layers = meshTemplate.Layers,
@@ -3531,6 +3494,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 	private void ClearBoard()
 	{
+		_groundColours=new();
 		while (GetChildCount() > 0)
 		{
 			Node child = GetChild(0);
@@ -3550,6 +3514,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 		_generatedStonePositions.Clear();
 		_outerRingVisualNodes.Clear();
 		_outerVegetationBatches.Clear();
+		_outerCanopy=null;
+		_outerCanopyInk=null;
 		_stoneSceneBatches.Clear();
 		_outerTreeInstanceCount = 0;
 		_outerDetailInstanceCount = 0;

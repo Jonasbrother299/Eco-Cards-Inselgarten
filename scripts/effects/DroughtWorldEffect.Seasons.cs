@@ -16,15 +16,19 @@ public partial class DroughtWorldEffect
 	{
 		EnterChapter(Chapter.Mill);
 		PreviewSeason(season);
+		(_drift.MaterialOverride as ShaderMaterial)?.SetShaderParameter("garden",true);
 	}
 
-	internal void PreviewSeason(Season season)
+	internal void GardenWaterLook(float rain,float mist,Color haze) =>
+		_stylizedWater?.GardenWeather(rain,mist,haze);
+
+	internal void PreviewSeason(Season season,bool smooth=false)
 	{
-		if (SetSeason(season))
+		if (SetSeason(season,smooth))
 			ApplyLook(WorldLook.Normal, immediate: true);
 	}
 
-	private bool SetSeason(Season season)
+	private bool SetSeason(Season season,bool smooth=false)
 	{
 		if (_season == season) return false;
 		if (_drift == null) PrepareDrift();
@@ -51,12 +55,12 @@ public partial class DroughtWorldEffect
 		_changeSeason?.Kill();
 		Vector4 target = new();
 		target[(int)season] = 1;
-		if (first || !_isDayNightCycleActive) BlendSeason(target);
+		if (first || (!_isDayNightCycleActive && !smooth)) BlendSeason(target);
 		else
 		{
 			Vector4 old = _blend;
 			_changeSeason = CreateTween().SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-			_changeSeason.TweenMethod(Callable.From<float>(t => BlendSeason(old.Lerp(target,t))),0f,1f,1.58);
+			_changeSeason.TweenMethod(Callable.From<float>(t => BlendSeason(old.Lerp(target,t))),0f,1f,smooth?.946:1.58);
 		}
 		if (_stylizedWater != null) SetSkyNightAmount(_skyNightAmount);
 		return true;

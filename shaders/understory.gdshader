@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
+#include "res://shaders/island_time.gdshaderinc"
 
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform vec4 foliage_colour1 : source_color = vec4(1.0);
@@ -25,7 +26,7 @@ void vertex() {
 		VERTEX.xz *= mix(0.53, 1.0, raise);
 		VERTEX.y -= (1.0 - spread) * tip * 0.19;
 		VERTEX.y = (VERTEX.y + 0.10) * mix(0.05, 1.0, raise) - 0.10;
-		float sway = sin(TIME * 2.45 + UV2.x * 0.37 + phase * 6.28);
+		float sway = sin(ISLAND_TIME * 2.45 + UV2.x * 0.37 + phase * 6.28);
 		VERTEX.xz += vec2(0.026,0.011) * tip * sway;
 		ink.g *= 0.92 + 0.17 * phase;
 	} else {

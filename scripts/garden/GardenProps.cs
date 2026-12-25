@@ -6,23 +6,35 @@ internal partial class GardenProps : Node3D
 {
 	internal const string Link = "Link";
 	private const float Surface = .103f;
-	private readonly Dictionary<(string Kind,bool Far),MultiMeshInstance3D> _meshes = new();
-	private readonly List<Item> _items = new();
+	private readonly List<Item> _items = new(96);
 	private readonly List<Vector3> _lanterns = new();
-	private readonly Dictionary<(string Kind,bool Far),List<Transform3D>> _groups = new();
-	private readonly ShaderMaterial[] _paint = new ShaderMaterial[2];
+	private readonly List<Vector3> _halos = new();
+	private readonly Dictionary<(string Kind,bool Far),GardenBatch> _groups = new();
+	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[5,2];
+	private readonly MeshInstance3D[] _preview = new MeshInstance3D[6];
+	private readonly Dictionary<HexCoord,Animation> _motion = new();
 	private BoardManager _board;
 	private Camera3D _camera;
 	private Vector3 _eye;
-	private MeshInstance3D _preview;
 	private float _threshold;
-	private bool _evening;
-	private sealed class Item(string kind,Transform3D pose)
+	internal float Clock { get; private set; } = 1;
+	private static readonly StringName TimeKey="garden_clock";
+	internal bool Still { get; set; }
+	public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(TimeKey,-1f);
+
+	internal GardenWater Water { get; private set; }
+	private enum Coat { Old, Leaf, Wood, Water, Crown }
+	private sealed class Item(string kind,Transform3D pose,Coat paint,Color data)
 	{
 		public readonly string Kind = kind;
 		public readonly Transform3D Pose = pose;
+		public readonly Vector3 Centre = kind.EndsWith("Link") ? pose.Origin+pose.Basis.Z*(kind=="WaterLink"?.5f:1.08253f) : pose.Origin;
+		public readonly Color Data = data;
+		public readonly Coat Paint = paint;
 		public bool Far = true;
 	}
+
+	private readonly record struct Animation(GardenTool Tool,float Born,GardenDrive Drive);
 
 	internal static string Asset(string kind,bool distant=false) =>
 		$"res://assets/garden/{kind}{(distant ? "-Insel" : "")}.res";
@@ -33,69 +45,138 @@ internal partial class GardenProps : Node3D
 		_camera = camera;
 		var detail = _board.GetTileView(default).GraphicsDetailLevel;
 		_threshold = detail == GraphicsDetail.Full ? 17f : detail == GraphicsDetail.Balanced ? 14f : 11f;
-		for (int i=0;i<2;i++)
+		string[] shaders = { "garden","botany","joinery","waterworks","canopy" };
+		var brush = GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres");
+		for (int group=0;group<shaders.Length;group++)
 		{
-			var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/garden.gdshader") };
-			material.SetShaderParameter("brush",GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres"));
-			material.SetShaderParameter("distant",i==1);
-			_paint[i] = material;
+			var shader = GD.Load<Shader>("res://shaders/"+shaders[group]+".gdshader");
+			for (int lod=0;lod<2;lod++)
+			{
+				var material = new ShaderMaterial { Shader = shader };
+				material.SetShaderParameter("brush",brush);
+				material.SetShaderParameter("distant",lod==1);
+				if (group==(int)Coat.Crown)
+					material.SetShaderParameter("sprays",GD.Load<Texture2D>("res://assets/models/plants/birch/textures/leaves.png"));
+				_paint[group,lod] = material;
+			}
 		}
-		_preview = new MeshInstance3D
-		{
-			Name = "Vorschau", Visible = false, MaterialOverride = _paint[0], Transparency = .44f,
-			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-		};
-		AddChild(_preview);
+		RenderingServer.GlobalShaderParameterSet(TimeKey,Clock);
 		BuildLights(detail);
 	}
 
-	private static Transform3D Pose(HexTile tile,GardenPiece piece) =>
-		new(new Basis(Vector3.Up,piece.Turn*Pi/3),tile.Position+Vector3.Up*Surface);
-
-	internal void Preview(HexTile tile,GardenPiece piece)
+	private static Transform3D Pose(HexTile tile,GardenPiece piece,int exits=0)
 	{
-		if (tile == null || tile.Coord.Equals(default) || piece.Tool<GardenTool.Stones)
+		int turn=piece.Turn;
+		if (piece.Tool==GardenTool.Boardwalk && exits!=0)
 		{
-			_preview.Hide();
-			return;
+			// The planks run across the path. At a junction prefer the two
+			// opposite branches so an added side path never breaks a long deck.
+			int through=exits & (exits>>3);
+			turn=1+System.Numerics.BitOperations.TrailingZeroCount((uint)(through!=0?through:exits));
 		}
-		_preview.Mesh = GD.Load<Mesh>(Asset(piece.Tool.ToString()));
-		_preview.Transform = Pose(tile,piece);
-		_preview.Show();
+		return new(new Basis(Vector3.Up,turn*Pi/3),tile.Position+Vector3.Up*Surface);
 	}
 
-	internal void Display(GardenPlan before,GardenPlan plan)
-	{
-		if (before?.Evening != plan.Evening)
-		{
-			_evening = plan.Evening;
-			foreach (var material in _paint) material.SetShaderParameter("dusk",_evening?1f:0f);
-		}
+	private static Coat Family(GardenPiece piece) => piece.Tool<=GardenTool.Well ? Coat.Old :
+		piece.Tool is GardenTool.Cherry or GardenTool.Apple or GardenTool.Willow or GardenTool.Maple
+			? Coat.Crown : piece.Botanical ? Coat.Leaf : piece.Water ? Coat.Water : Coat.Wood;
 
+	internal void Preview(HexTile tile,GardenPiece piece,GardenPattern pattern=GardenPattern.Single,
+		GardenPlan plan=null)
+	{
+		int used=0;
+		if (tile!=null && !tile.Coord.Equals(default) && piece.Tool>=GardenTool.Stones)
+		{
+			System.Span<(HexCoord At,GardenPiece Brush)> points = stackalloc (HexCoord,GardenPiece)[6];
+			int n=GardenPlan.Copies(tile.Coord,piece,pattern,points);
+			for (int i=0;i<n;i++)
+			{
+				var (at,look)=points[i];
+				if (plan?.At(at)==look) continue;
+				if (_preview[used]==null)
+				{
+					_preview[used] = new MeshInstance3D
+					{
+						Name = "Vorschau"+used, Transparency = .461f,
+						CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+					};
+					AddChild(_preview[used]);
+				}
+				var ghost=_preview[used++];
+				ghost.Mesh=GD.Load<Mesh>(Asset(piece.Tool.ToString(),n>2));
+				ghost.MaterialOverride=_paint[(int)Family(piece),n>2?1:0];
+				int exits=0;
+				if (look.Tool==GardenTool.Boardwalk && plan!=null)
+					for (int edge=0;edge<6;edge++)
+						if (look.Road(plan.At(HexDirections.GetNeighbor(at,edge)),edge)) exits |= 1<<edge;
+				ghost.Transform=Pose(_board.GetTileView(at),look,exits);
+				ghost.Show();
+			}
+		}
+		for (int i=used;i<_preview.Length && _preview[i]!=null;i++) _preview[i].Hide();
+	}
+
+	internal void Sky(float night,float shower)
+	{
+		LanternLight(night);
+		foreach (var material in _paint)
+		{
+			material.SetShaderParameter("dusk",night);
+			material.SetShaderParameter("shower",shower);
+		}
+	}
+
+	internal void Display(GardenPlan before,GardenPlan plan,bool animate=true)
+	{
+		if (plan.SameBeds(before))
+		{
+			PlaceGlows();
+			LightNearest(_eye);
+			return;
+		}
+		Water = new GardenWater(plan);
 		_items.Clear();
 		_lanterns.Clear();
+		_halos.Clear();
 		foreach (var field in GardenPlan.Fields)
 		{
-			var piece = plan.At(field);
-			var old = before?.At(field) ?? default;
+			var piece=plan.At(field);
+			var old=before?.At(field) ?? default;
 			if (old.Tool<GardenTool.Stones && piece.Tool<GardenTool.Stones) continue;
-			var tile = _board.GetTileView(field);
-			int exits = plan.Exits(field);
-			if (old!=piece || (before?.Exits(field)??0)!=exits)
-				Meadow(tile,piece,exits);
-			if (piece.Tool < GardenTool.Stones) continue;
-			var pose = Pose(tile,piece);
-			_items.Add(new(piece.Tool.ToString(),pose));
-			if (piece.Tool==GardenTool.Lantern) _lanterns.Add(pose*new Vector3(.23f,1.22f,0));
-			// Opposite directions share a link. Emit exactly one strip for each pair.
-			for (int edge=0;edge<3;edge++)
+			var tile=_board.GetTileView(field);
+			int path=plan.Exits(field), water=GardenWater.Outlets(plan,field), banks=GardenWater.Banks(plan,field);
+			if (old!=piece || (before?.Exits(field)??0)!=path ||
+				(old.Water && before!=null && (GardenWater.Outlets(before,field)!=water ||
+					GardenWater.Banks(before,field)!=banks)))
+				Meadow(tile,piece,path,water,banks);
+			if (piece.Tool<GardenTool.Stones)
 			{
-				if ((exits & (1<<edge))==0) continue;
-				var coord = HexDirections.GetNeighbor(field,edge);
-				var direction = _board.GetTileView(coord).Position-tile.Position;
-				var basis = new Basis(Vector3.Up,Atan2(direction.X,direction.Z));
-				_items.Add(new(Link,new(basis.Scaled(new(1,1,direction.Length()/2.165f)),pose.Origin)));
+				_motion.Remove(field);
+				continue;
 			}
+			var pose=Pose(tile,piece,path);
+			bool live=piece.Water ? Water.Flows(field) : Water.Irrigates(field);
+			if (!_motion.TryGetValue(field,out var state) || state.Tool!=piece.Tool)
+			{
+				float born=before!=null && animate && !Still ? Clock : 0;
+				state = new(piece.Tool,born,default);
+			}
+			if (piece.Water) state=state with
+			{
+				Drive=state.Drive.Supply(live,Clock,Water.Depth(field),animate && before!=null && !Still)
+			};
+			_motion[field]=state;
+			Color data=piece.Water ? state.Drive.Pack(state.Born,LocalMask(piece,water) | (LocalMask(piece,banks)<<6)) :
+				new(live?1f:0f,state.Born,0,0);
+			_items.Add(new(piece.Tool.ToString(),pose,Family(piece),data));
+			if (piece.Lights) AddLamp(pose,piece);
+		}
+		// Resolve both ends before scheduling the crest on a stretch of water.
+		foreach (var field in GardenPlan.Fields)
+		{
+			var piece=plan.At(field);
+			if (!piece.Water && !piece.Path && !piece.Border && !piece.Lamp) continue;
+			Connect(field,Pose(_board.GetTileView(field),piece),piece,plan,plan.Exits(field),GardenWater.Outlets(plan,field));
 		}
 		PlaceGlows();
 		Refresh(ToLocal(_camera.GlobalPosition),true);
@@ -109,7 +190,13 @@ internal partial class GardenProps : Node3D
 
 	public override void _Process(double delta)
 	{
-		if (_items.Count==0 || !IsInstanceValid(_camera)) return;
+		if (GetViewport().Disable3D || !IsInstanceValid(_camera)) return;
+		if (!Still)
+		{
+			Clock+=(float)delta;
+			RenderingServer.GlobalShaderParameterSet(TimeKey,Clock);
+		}
+		if (_items.Count==0) return;
 		var eye = ToLocal(_camera.GlobalPosition);
 		if (_eye.DistanceSquaredTo(eye)>.09f) Refresh(eye,false);
 	}
@@ -123,44 +210,33 @@ internal partial class GardenProps : Node3D
 		foreach (var model in _items)
 		{
 			float radius = _threshold+(model.Far ? -.48f : .48f);
-			bool far = eye.DistanceSquaredTo(model.Pose.Origin)>radius*radius;
+			bool far = eye.DistanceSquaredTo(model.Centre)>radius*radius;
 			if (model.Far==far) continue;
 			model.Far = far;
 			changed = true;
 		}
 		if (!changed) return;
-		foreach (var group in _groups.Values) group.Clear();
-		foreach (var model in _items)
+		foreach (var group in _groups.Values) group.Begin();
+		foreach (var item in _items)
 		{
-			var key = (model.Kind,model.Far);
-			if (!_groups.TryGetValue(key,out var group)) _groups[key] = group = new();
-			group.Add(model.Pose);
-		}
-		foreach (var (key,group) in _groups)
-		{
-			if (!_meshes.TryGetValue(key,out var model))
+			var key = (item.Kind,item.Far);
+			if (!_groups.TryGetValue(key,out var group))
 			{
-				var batch = new MultiMesh
+				var model = new MultiMeshInstance3D
 				{
-					TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-					Mesh = GD.Load<Mesh>(Asset(key.Kind,key.Far))
-				};
-				_meshes[key] = model = new MultiMeshInstance3D
-				{
-					Name = key.Kind+(key.Far?"Insel":""), MaterialOverride = _paint[key.Far?1:0],
-					Multimesh = batch, ExtraCullMargin = .148f
+					Name = key.Kind+(key.Far?"Insel":""), MaterialOverride = _paint[(int)item.Paint,key.Far?1:0],
+					ExtraCullMargin = .52f,
+					Multimesh = new MultiMesh
+					{
+						TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData=true,
+						Mesh = GD.Load<Mesh>(Asset(key.Kind,key.Far))
+					}
 				};
 				AddChild(model);
+				_groups[key]=group=new GardenBatch(model);
 			}
-			var mesh = model.Multimesh;
-			model.Visible = group.Count>0;
-			if (mesh.InstanceCount < group.Count)
-			{
-				mesh.VisibleInstanceCount = -1;
-				mesh.InstanceCount = Max(8,group.Count*2);
-			}
-			for (int i=0;i<group.Count;i++) mesh.SetInstanceTransform(i,group[i]);
-			mesh.VisibleInstanceCount = group.Count;
+			group.Include(item.Pose,item.Data);
 		}
+		foreach (var group in _groups.Values) group.Submit();
 	}
 }

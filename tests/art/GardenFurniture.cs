@@ -17,7 +17,10 @@ internal sealed partial class MillJoinery
 			case "Bench": Seat(); break;
 			case "Arbor": Arbor(); break;
 			case "Well": WishingWell(); break;
-			default: throw new System.ArgumentException(name);
+			default:
+				_atelier = true;
+				Atelier(name);
+				break;
 		}
 		_surface.Index();
 		return _surface.Commit();

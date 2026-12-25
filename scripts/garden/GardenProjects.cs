@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static GardenTool;
+
+internal readonly record struct GardenStep(string Label, int Value, int Goal)
+{
+	internal bool Done => Value>=Goal;
+	internal string Number => $"{Math.Min(Value,Goal)} / {Goal}";
+}
+
+internal sealed record GardenProject(string Title, GardenTool Icon, string Hint, params GardenStep[] Steps)
+{
+	internal int Progress => Steps.Count(s=>s.Done);
+	internal bool Finished => Steps.All(s=>s.Done);
+}
+
+// Evaluate the visible design itself. No counters for clicks, no changes
+// to matches, no daily clock. An undo, a moved hedge or an imported garden
+// gives the same answer as placing the pieces in a different order.
+internal static class GardenProjects
+{
+	internal const int Count=9;
+	private static readonly HexCoord Landing=new(4,-3);
+
+	internal static GardenProject[] Survey(GardenPlan plan)
+	{
+		var paths=plan.PathsFrom(Landing);
+		var water=new GardenWater(plan);
+		var counts=new int[GardenPiece.Count];
+		var kinds=new HashSet<GardenTool>();
+		var crops=new HashSet<GardenTool>();
+		var powered=new HashSet<GardenTool>();
+		int crown=0, arbors=0, pavilions=0, crossings=0, seats=0, fireside=0;
+		int watered=0, wheels=0, longest=0;
+		foreach (var p in GardenPlan.Fields)
+		{
+			var piece=plan.At(p);
+			if (piece.Tool==Erase) continue;
+			counts[(int)piece.Tool]++;
+			if (piece.Tool is Flower or >=Lavender and <=Lupin)
+			{
+				kinds.Add(piece.Tool);
+				if (Distance(default,p)==1) crown++;
+			}
+			if (piece.Tool is Apple or >=Currant and <=Tomato)
+			{
+				crops.Add(piece.Tool);
+				if (water.Irrigates(p)) watered++;
+			}
+			if (water.Flows(p))
+			{
+				longest=Math.Max(longest,water.Depth(p));
+				if (piece.Powered) powered.Add(piece.Tool);
+				if (piece.Tool==Waterwheel) wheels++;
+			}
+			if (paths.Contains(p))
+			{
+				if (piece.Tool==Pavilion) pavilions++;
+				if (piece.Tool==Arbor) arbors++;
+				if (piece.Tool==Footbridge && water.Flows(p) &&
+					System.Numerics.BitOperations.PopCount((uint)plan.Exits(p))==2) crossings++;
+			}
+			if (piece.Seat && paths.Any(q=>Distance(p,q)==1)) seats++;
+			if (piece.Tool==Firepit)
+				fireside=Math.Max(fireside,GardenPlan.Fields.Count(q=>Distance(p,q)<=2 && plan.At(q).Seat));
+		}
+		int lights=Chain(plan,true);
+		int hedges=Chain(plan,false);
+		int Of(GardenTool type) => counts[(int)type];
+		return new GardenProject[]
+		{
+			new("Blütenkranz",Daisy,"Wähle eine Blüte und stelle X auf Kranz. Setze sie direkt neben die alte Eiche.",
+				new("Blüten rund um die Eiche",crown,6),
+				new("Verschiedene Blumensorten",kinds.Count,5),
+				new("Windräder",Of(Windmill),3)),
+			new("Kirschweg",Cherry,"Beginne am Steg. Der Wegeplan mit B und L zeigt, ob die Planken bis zum Pavillon reichen.",
+				new("Wegfelder ab dem Steg",paths.Count,7),
+				new("Pavillon am selben Weg",pavilions,1),
+				new("Kirschbäume",Of(Cherry),3)),
+			new("Wasserwerk",Waterwheel,"Leite Wasser aus einer Quelle zu Fontäne, Rad und Kippbrunnen. K zeigt alle Zuläufe.",
+				new("Felder mit Strömung",water.Wet,7),
+				new("Schritte bis zum fernsten Zulauf",longest,4),
+				new("Verschiedene Anlagen in Betrieb",powered.Count,3)),
+			new("Erntezeit",Pumpkin,"Pflanze Apfel, Johannisbeere, Kürbis, Erdbeere und Tomate. Die Felder direkt am Bach trinken mit.",
+				new("Sorten Obst und Gemüse",crops.Count,5),
+				new("Bewässerte Nutzpflanzen",watered,4),
+				new("Glashaus",Of(Greenhouse),1)),
+			new("Lichterfest",Garland,"Setze Lichtpfosten nebeneinander. Laternen verbinden sich mit den Pfosten der Lichterkette.",
+				new("Leuchten in einer Kette",lights,6),
+				new("Bänke oder Schaukeln",Of(Bench)+Of(Swing),2),
+				new("Abendlicht mit F",plan.Evening?1:0,1)),
+			new("Winterfeuer",Firepit,"Mit J kommt der Winter und mit T der Schnee. Stelle Sitzplätze bis zu zwei Felder um eine Feuerschale.",
+				new("Tannen",Of(Fir),4),
+				new("Sitze am selben Feuer",fireside,2),
+				new("Schneefall",plan.Season==Season.Winter && plan.Weather==GardenWeather.Shower?1:0,1)),
+			new("Nebelsteg",Lily,"Führe den Weg vom Steg über zwei Bäche. An beiden Enden einer Brücke muss der Weg weitergehen.",
+				new("Brücken über fließendes Wasser",crossings,2),
+				new("Schilf oder Seerosen",Of(Reeds)+Of(Lily),4),
+				new("Nebel mit T",plan.Weather==GardenWeather.Mist?1:0,1)),
+			new("Laubengang",Arbor,"Ziehe mit Umschalt eine Hecke. Dein Weg vom Steg soll durch Rosenbögen und an Sitzplätzen vorbeiführen.",
+				new("Hecken am Stück",hedges,6),
+				new("Rosenbögen am Weg",arbors,2),
+				new("Sitze direkt neben dem Weg",seats,2)),
+			new("Mühlendorf",Windmill,"Lass eine Quelle mehrere Räder antreiben und markiere den Dorfplatz mit einer Lichterkette.",
+				new("Laufende Wasserräder",wheels,2),
+				new("Windräder",Of(Windmill),3),
+				new("Leuchten in einer Kette",lights,4))
+		};
+	}
+
+	private static int Distance(HexCoord a,HexCoord b)
+	{
+		int q=a.Q-b.Q,r=a.R-b.R;
+		return Math.Max(Math.Max(Math.Abs(q),Math.Abs(r)),Math.Abs(q+r));
+	}
+
+	private static int Chain(GardenPlan plan,bool lamps)
+	{
+		int longest=0;
+		var seen=new HashSet<HexCoord>();
+		var queue=new Queue<HexCoord>();
+		foreach (var start in GardenPlan.Fields)
+		{
+			var first=plan.At(start);
+			if ((lamps?!first.Lamp:first.Tool!=Hedge) || !seen.Add(start)) continue;
+			int n=0;
+			queue.Enqueue(start);
+			while (queue.TryDequeue(out var here))
+			{
+				n++;
+				var piece=plan.At(here);
+				for (int edge=0;edge<6;edge++)
+				{
+					var next=HexDirections.GetNeighbor(here,edge);
+					var other=plan.At(next);
+					if ((lamps?piece.Cord(other):piece.Railing(other)) && seen.Add(next))
+						queue.Enqueue(next);
+				}
+			}
+			longest=Math.Max(longest,n);
+		}
+		return longest;
+	}
+}

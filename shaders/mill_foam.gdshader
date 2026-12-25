@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+#include "res://shaders/island_time.gdshaderinc"
 
 uniform float flow = 0.0;
 varying vec2 p;
@@ -12,7 +13,7 @@ float line(float d, float width) {
 }
 
 void fragment() {
-	float t = TIME;
+	float t = ISLAND_TIME;
 	float drift = sin(21.3*p.x - t*3.1) * sin(18.*p.y - t*2.7 + 4.*p.x);
 	float bubbles = .5+.5*sin(p.x*42.-t*8.+p.y*31.) * sin(54.*p.y + p.x*7.+t*7.);
 	vec2 uv = vec2(p.x-.11*flow,p.y);

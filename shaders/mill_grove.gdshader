@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+#include "res://shaders/island_time.gdshaderinc"
 global uniform vec4 mill_season;
 uniform sampler2D leaf : source_color, filter_linear_mipmap;
 uniform bool evergreen = false;
@@ -12,8 +13,8 @@ void vertex() {
 	// A slight follow-through at the tips. Trunks stay still.
 	canopy = sin(dot(pos,vec3(1.47,.72,.74))) * .5 + .5;
 	float tip = smoothstep(1.65,7.35,pos.y);
-	VERTEX.x += .048*tip*sin(TIME*1.72+pos.y*.85+.38*pos.x);
-	VERTEX.z += .021*tip*sin(TIME*2.35+pos.z*.86);
+	VERTEX.x += .048*tip*sin(ISLAND_TIME*1.72+pos.y*.85+.38*pos.x);
+	VERTEX.z += .021*tip*sin(ISLAND_TIME*2.35+pos.z*.86);
 }
 
 void fragment() {

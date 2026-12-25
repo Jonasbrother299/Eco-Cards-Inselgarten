@@ -4,6 +4,41 @@ internal partial class GardenProps
 {
 	private OmniLight3D[] _lights;
 	private MultiMeshInstance3D _glows;
+	private float _night;
+	private bool Lit => _night>.001f;
+
+	// Use the very same twilight factor for the glass, pools of light and
+	// additive haloes. Sorting and uploads are only needed at dusk or when
+	// the active camera or the set of lanterns actually changes.
+	private void LanternLight(float t)
+	{
+		float amount=Mathf.SmoothStep(0f,1f,t);
+		if (Mathf.IsEqualApprox(_night,amount)) return;
+		bool wasLit=Lit;
+		_night=amount;
+		if (wasLit!=Lit)
+		{
+			PlaceGlows();
+			LightNearest(_eye);
+		}
+		if (!Lit) return;
+		((ShaderMaterial)_glows.MaterialOverride).SetShaderParameter("brightness",amount);
+		foreach (var lamp in _lights) lamp.LightEnergy=2.73f*amount;
+	}
+
+	private void AddLamp(Transform3D at,GardenPiece piece)
+	{
+		Vector3 p=piece.Tool switch
+		{
+			GardenTool.Lantern => new(.23f,1.22f,0),
+			GardenTool.Garland => new(0,2.214f,0),
+			GardenTool.Greenhouse => new(0,1.076f,.928f),
+			GardenTool.Pavilion => new(0,1.791f,0),
+			_ => new(0,.691f,0)
+		};
+		_lanterns.Add(at*p);
+		if (piece.Glows) _halos.Add(at*p);
+	}
 
 	private void BuildLights(GraphicsDetail detail)
 	{
@@ -36,22 +71,22 @@ internal partial class GardenProps
 
 	private void PlaceGlows()
 	{
-		_glows.Visible = _evening && _lanterns.Count>0;
+		_glows.Visible = Lit && _halos.Count>0;
 		if (!_glows.Visible) return;
 		var mesh = _glows.Multimesh;
-		for (int i=0;i<_lanterns.Count;i++)
-			mesh.SetInstanceTransform(i,new(Basis.Identity,_lanterns[i]));
-		mesh.VisibleInstanceCount = _lanterns.Count;
+		for (int i=0;i<_halos.Count;i++)
+			mesh.SetInstanceTransform(i,new(Basis.Identity,_halos[i]));
+		mesh.VisibleInstanceCount = _halos.Count;
 	}
 
 	private void LightNearest(Vector3 eye)
 	{
-		if (_evening && _lanterns.Count>_lights.Length)
+		if (Lit && _lanterns.Count>_lights.Length)
 			_lanterns.Sort((a,b) => eye.DistanceSquaredTo(a).CompareTo(eye.DistanceSquaredTo(b)));
 		for (int i=0;i<_lights.Length;i++)
 		{
 			var lamp = _lights[i];
-			lamp.Visible = _evening && i<_lanterns.Count;
+			lamp.Visible = Lit && i<_lanterns.Count;
 			if (lamp.Visible) lamp.Position = _lanterns[i];
 		}
 	}

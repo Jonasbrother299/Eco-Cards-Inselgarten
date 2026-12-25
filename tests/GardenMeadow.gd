@@ -1,0 +1,173 @@
+extends "res://tests/GardenPlaythrough.gd"
+
+func test_bank(board):
+	var crowns=board.find_children("Blattkrone","MeshInstance3D",true,false)
+	check(crowns.size()>=24,"Laubbäume am anderen Ufer behalten ihre Kronen")
+	if crowns.is_empty():return
+	var shared=crowns[0].mesh
+	var art=crowns[0].material_override
+	for x in crowns:
+		check(x.mesh==shared and x.material_override==art and x.mesh.get_surface_count()==1,
+			"Das Laub auf der anderen Seite hat eine gemeinsame Zeichenfläche")
+	var arrays=shared.surface_get_arrays(0)
+	var centres=arrays[Mesh.ARRAY_CUSTOM0]
+	check(centres!=null and centres.size()==arrays[Mesh.ARRAY_VERTEX].size()*3,"Farbe und Wind folgen den ursprünglichen Zweigen")
+	check(shared.surface_get_array_index_len(0)==29*16*3*6,"Alle 29 Blattgruppen der mittleren Grafikstufe")
+	check(shared.get_aabb().size.y>7. and shared.get_aabb().size.x>7.,"Das Laub sitzt auf dem ganzen Baum")
+	var oak=board.get_node("HexTile_0_0").find_children("*","MultiMeshInstance3D",true,false)
+	check(oak.size()>1,"Die bespielbare Eiche behält ihre eigene Darstellung")
+
+func test_projection(board):
+	# Affects the imported automatically generated levels only. Keep the
+	# custom blade and leaf transitions independent of the distant rocks.
+	var coast=board.find_children("StoneBorder_MultiMesh_*","MultiMeshInstance3D",true,false)
+	var trunks=board.find_children("tree","MeshInstance3D",true,false)
+	var ground=board.find_children("TileNew*","MeshInstance3D",true,false)
+	check(coast.size()>=4 and coast.all(func(x):return x.lod_bias>=.34 and x.lod_bias<=.5),
+		"Die kleinen Ufersteine wechseln früher zum groben Modell")
+	check(trunks.size()>=24 and trunks.all(func(x):return x.lod_bias>=.256 and x.lod_bias<=.35),
+		"Angepasste Stammauflösung am gegenüberliegenden Ufer")
+	check(ground.size()>=60 and ground.all(func(x):return x.lod_bias>=.4 and x.lod_bias<=.57),
+		"Der eigene Inselboden verwendet eine feinere Abstufung als das Ufer")
+	check(board.find_children("Blattkrone","MeshInstance3D",true,false).all(func(x):return x.lod_bias==1),
+		"Der eigene Maßstab der Laubwolken bleibt erhalten")
+
+func test_distant_shores(board):
+	var shapes=board.find_children("DecorativeTile_GroundMultiMesh_*","MultiMeshInstance3D",true,false)
+	var islands=0
+	var budget=0
+	var high=-1.
+	for node in shapes:
+		var group=node.multimesh
+		var m=group.mesh
+		var arr=m.surface_get_arrays(0)
+		var count=arr[Mesh.ARRAY_VERTEX].size()
+		check(m.get_surface_count()==1 and arr[Mesh.ARRAY_TEX_UV].size()==count and arr[Mesh.ARRAY_TANGENT].size()==4*count,
+			"Textur und Normalen bleiben an der Außenböschung")
+		check(m.get_aabb().size.x>1.72 and m.get_aabb().size.z>1.97 and m.get_aabb().size.y>.22,
+			"Voller Umriss und gewelltes Gelände am Ufer")
+		high=maxf(high,m.get_aabb().end.y)
+		islands+=group.instance_count
+		budget+=group.instance_count*m.surface_get_array_index_len(0)/3
+	print("TEST Ufer ",islands," Stücke mit ",budget," Dreiecken")
+	check(islands==489 and shapes.size()==3 and high>.179,"Uferform und Erhebungen der drei Landschaftsvarianten")
+	check(budget<49000,"Weniger als hundert Dreiecke pro Uferstück im Mittel")
+
+func test_grass(board):
+	var outside=board.find_children("DecorativeTile_GrassMultiMesh_*","MultiMeshInstance3D",true,false)
+	var inside=board.get_node("HexTile_0_0").find_children("MultiMeshInstance3D","MultiMeshInstance3D",true,false)
+	var tested=[false,false]
+	for field in inside+outside:
+		var outer=field in outside
+		if not outer and "PlantAnchor" in str(field.get_path()):continue
+		if tested[int(outer)]:continue
+		tested[int(outer)]=true
+		var m=field.multimesh.mesh
+		var arrays=m.surface_get_arrays(0)
+		var points=arrays[Mesh.ARRAY_VERTEX]
+		var count=2 if outer else 3
+		# Godot 4.6 serialises each LOD as screen error and packed u16 indices.
+		var lods=m.get("_surfaces")[0]["lods"]
+		var far:PackedByteArray=lods[-1]
+		check(far.size()==count*6 and m.surface_get_array_index_len(0)==(18 if outer else 36),
+			"Wiese behält ihre Nahaufnahme und dünnt in der Ferne aus")
+		var tips={}
+		var area=0.
+		for i in range(0,far.size(),6):
+			var a=points[far.decode_u16(i)]
+			var b=points[far.decode_u16(i+2)]
+			var c=points[far.decode_u16(i+4)]
+			tips[c]=true
+			area+=(b-a).cross(c-a).length()*.5
+			check(a.y<=0 and b.y<=0 and c.y>=.1 and a.distance_to(b)>.067,
+				"Breite Grashalme wachsen vom Boden zu den ursprünglichen Spitzen")
+		check(tips.size()==count and area>.014,"Die Wiese deckt den Boden aus der Ferne")
+	check(tested.all(func(x):return x),"Nahes und entferntes Gras geprüft")
+
+func test_materials(board):
+	# A stable shadow should not give every tile a different material.
+	# During a light transition, changing one tile must never tint another.
+	var same={}
+	var total=0
+	var colour_set={}
+	for field in board.get_children():
+		if not field.name.begins_with("HexTile_"):continue
+		for model in field.find_children("TileNew*","MeshInstance3D",true,false):
+			if not model.is_visible_in_tree() or not model.mesh:continue
+			var mat=model.get_active_material(0)
+			if not mat is BaseMaterial3D:continue
+			total+=1
+			var tag=str(model.mesh.get_rid())+str(mat.albedo_color.to_html())
+			if not same.has(tag):same[tag]=mat
+			if not colour_set.has(tag):colour_set[tag]={}
+			colour_set[tag][mat.get_rid()]=1
+	var distinct=0
+	for tag in colour_set:distinct+=colour_set[tag].size()
+	print("TEST Boden ",total," Flächen, ",distinct," Materialien, ",same.size()," Kombinationen")
+	check(total>=60 and distinct<=same.size()+2,"Gleiche Bodenfarben werden nach dem Schattenwechsel wieder zusammengefasst")
+
+func ground(board):
+	var result={}
+	for field in board.get_children():
+		if not field.name.begins_with("HexTile_") or field.name=="HexTile_0_0":continue
+		for model in field.find_children("*","MeshInstance3D",true,false):
+			if not model.is_visible_in_tree() or not model.mesh or not model.layers & (1<<17):continue
+			if model.name.begins_with("Rock_"):continue
+			result[model]=model.mesh
+	return result
+
+func lake_floor(board):
+	var before=ground(board)
+	await key(KEY_ESCAPE)
+	control("Code").text="Garten2-8"+"d.".repeat(60)
+	control("Code").text_changed.emit(control("Code").text)
+	press("Apply")
+	await process_frame
+	var high=0.
+	var seams=0
+	var meshes={}
+	for model in ground(board):
+		meshes[model.mesh]=true
+		var field=model
+		while field.get_parent()!=board:field=field.get_parent()
+		var transform=field.global_transform.affine_inverse()*model.global_transform
+		var points=model.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var old=before[model].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for i in points.size():
+			high=maxf(high,(transform*points[i]).y)
+			if old[i].y<.1 and points[i]!=old[i]:seams+=1
+	print("TEST Höchster Punkt unter Wasser ",high," mit ",meshes.size()," Flächen")
+	check(high<.161 and high>.127 and seams==0 and meshes.size()<=6,
+		"Kein Erdhügel ragt aus dem See. Die Ränder und Böschungen bleiben an ihrem Platz")
+	await key(KEY_Z,true)
+	var after=ground(board)
+	check(after.size()==before.size() and before.keys().all(func(m):return after[m]==before[m]),
+		"Originaler Boden nach dem Entfernen eines Sees")
+
+func run():
+	var temp := OS.get_environment("ECO_TEST_HOME")
+	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp+"/") or \
+			not DirAccess.get_files_at("user://").is_empty():
+		push_error("Nur in leerem Testprofil starten")
+		quit(2)
+		return
+	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn")==OK,"Menü laden")
+	await scene_ready("MainMenu")
+	await load_garden(1)
+	await key(KEY_ESCAPE)
+	press("Idea2")
+	press("Apply")
+	await create_timer(2.3).timeout
+	var board=current_scene.get_node("BoardManager")
+	test_bank(board)
+	test_projection(board)
+	test_distant_shores(board)
+	test_grass(board)
+	test_materials(board)
+	await key(KEY_Z,true)
+	await create_timer(2.3).timeout
+	test_materials(board)
+	await lake_floor(board)
+	await home()
+	print("PASS ",checks," Prüfungen zu Wiese und Außenring")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

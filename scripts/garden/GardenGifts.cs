@@ -1,10 +1,28 @@
 using static GardenTool;
 
+internal readonly record struct GardenGift(int Index)
+{
+	internal int First => Index*2;
+	internal int Page => First/RillPuzzle.PerPage;
+	internal Season Season => (Season)(Index%4);
+}
+
 // Two mill puzzles earn one seasonal plan. Copies use the regular editable
 // garden format; neither progress nor medals are transferred with a plan.
-internal static class GardenGifts
+internal static partial class GardenGifts
 {
-	internal static string Title(Season season) => season switch
+	internal static int Count => RillPuzzle.Count/2;
+
+	internal static string Title(GardenGift prize) => prize.Index switch
+	{
+		4 => "Tulpenkai",
+		5 => "Seerosensee",
+		6 => "Mostgarten",
+		7 => "Sternenmühle",
+		_ => Title(prize.Season)
+	};
+
+	private static string Title(Season season) => season switch
 	{
 		Season.Spring => "Rosenlaube",
 		Season.Summer => "Quellterrasse",
@@ -12,8 +30,11 @@ internal static class GardenGifts
 		_ => "Schneestern"
 	};
 
-	internal static GardenPlan Make(Season season)
+	internal static GardenPlan Make(GardenGift prize)
 	{
+		var season = prize.Season;
+		if (prize.Page>0) return Master(season);
+
 		var plan = new GardenPlan { Season=season, Evening=season is Season.Autumn or Season.Winter };
 		void Row(GardenTool what, params (int Q,int R)[] places)
 		{

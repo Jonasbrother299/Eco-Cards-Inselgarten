@@ -21,6 +21,7 @@ internal readonly record struct GardenView(Vector2 Ground, float Yaw, float Pitc
 internal partial class GardenWalk : Camera3D
 {
 	private GardenFootpath _space;
+	private GardenProps _props;
 	private WildlifeTrail _trail;
 	private GardenSound _sounds;
 	private Vector2 _here;
@@ -36,11 +37,12 @@ internal partial class GardenWalk : Camera3D
 	internal bool CanSit => Seated || _space.Bench(_here).HasValue;
 	internal float River => _river;
 
-	internal void Start(GardenFootpath space, WildlifeTrail trail,GardenSound sounds,Vector2? chosen)
+	internal void Start(GardenFootpath space, WildlifeTrail trail,GardenSound sounds,Vector2? chosen,GardenProps props)
 	{
 		_space = space;
 		_trail = trail;
 		_sounds = sounds;
+		_props = props;
 		Fov = 63f;
 		Near = .049f;
 		Far = 142f;
@@ -110,7 +112,7 @@ internal partial class GardenWalk : Camera3D
 			float y = _trail.Frame.Position.Y + _trail.Floor(z);
 			return Lerp(y,.103f,SmoothStep(_trail.Span,_trail.Span+.48f,z));
 		}
-		return _space.Ground(_here)==Footing.Rock ? .172f : .103f;
+		return _space.Ground(_here) switch { Footing.Rock=>.172f, Footing.Deck=>.253f, _=>.103f };
 	}
 
 	internal void Sit()
@@ -196,7 +198,7 @@ internal partial class GardenWalk : Camera3D
 		float pitch = Axis(Key.Up,Key.Down);
 		if (turn!=0 || pitch!=0) Aim(turn*1.944f*dt,pitch*1.329f*dt);
 		float amount = MoveToward(_sit,Seated ? 1f : 0f,dt*1.89f);
-		bool animate = _sit!=amount || _blend<1;
+		bool animate = _sit!=amount || _blend<1 || (_seat?.Tool==GardenTool.Swing && !_props.Still);
 		_blend = MoveToward(_blend,1f,dt*1.89f);
 		_sit = amount;
 		Vector2 input = _sit>0 ? Vector2.Zero : new(Axis(Key.D,Key.A),Axis(Key.W,Key.S));
@@ -222,10 +224,22 @@ internal partial class GardenWalk : Camera3D
 		Vector2 position = _here;
 		// Blend the eye down and towards the seat. The reverse transition
 		// ends at the original, safe standing position.
-		if (_seat is { } seat) _benchPoint = seat.Center+seat.Forward*.061f;
+		float rise=0;
+		if (_seat is { } seat)
+		{
+			float offset=.061f;
+			if (seat.Tool==GardenTool.Swing)
+			{
+				// Upright gaze, with the same pivot as the suspended seat.
+				float swing=.113f*Sin(_props.Clock*2.53f);
+				offset-=1.525f*Sin(swing);
+				rise=.013f+1.525f*(1-Cos(swing));
+			}
+			_benchPoint = seat.Center+seat.Forward*offset;
+		}
 		float sitting = SmoothStep(0,1,_sit);
 		position = position.Lerp(_benchPoint,sitting);
-		float height = Lerp(_elevation+1.452f,1.294f,sitting);
+		float height = Lerp(_elevation+1.452f,1.294f+rise,sitting);
 		height += (_tilt*_tilt-.5f)*.037f*_pace;
 		Position = new(position.X,height,position.Y);
 		float u = SmoothStep(0,1,_blend);

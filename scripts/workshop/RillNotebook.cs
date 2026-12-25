@@ -21,7 +21,8 @@ internal sealed class RillNotebook
 	internal RillPuzzle Now => _games[Index];
 	internal int Best => _best[Index];
 	internal bool Complete(int number) => _best[number]>0;
-	internal bool Gift(Season season) => Complete(2*(int)season) && Complete(2*(int)season+1);
+	internal string Title(int number) => _games[number].Title;
+	internal bool Gift(GardenGift prize) => Complete(prize.First) && Complete(prize.First+1);
 	internal bool Saved { get; private set; } = true;
 
 	internal RillNotebook(string fileName = null)
@@ -37,9 +38,12 @@ internal sealed class RillNotebook
 		{
 			if (!File.Exists(file) || new FileInfo(file).Length>8192) return false;
 			var page = JsonSerializer.Deserialize<Page>(File.ReadAllText(file));
-			if (page==null || page.Version!=1 || page.Puzzles?.Length!=_games.Length ||
-				(uint)page.Last>=_games.Length) return false;
-			var restored = new RillPuzzle[_games.Length];
+			// A 1.2 save contains exactly the original eight puzzles. Leave
+			// the second sheet untouched and migrate only on the next edit.
+			if (page==null || page.Version is not (1 or 2)) return false;
+			int count = page.Version==1 ? RillPuzzle.PerPage : _games.Length;
+			if (page.Puzzles?.Length!=count || (uint)page.Last>=count) return false;
+			var restored = new RillPuzzle[count];
 			for (int i=0;i<restored.Length;i++)
 			{
 				var game = restored[i] = new RillPuzzle(i);
@@ -50,7 +54,7 @@ internal sealed class RillNotebook
 					(game.Solved && (p.Best==0 || p.Best>p.Turns))) return false;
 			}
 			Index = page.Last;
-			for (int i=0;i<_games.Length;i++)
+			for (int i=0;i<count;i++)
 			{
 				_games[i] = restored[i];
 				_best[i] = page.Puzzles[i].Best;
@@ -73,7 +77,7 @@ internal sealed class RillNotebook
 	internal void Save()
 	{
 		if (Now.Solved && (Best==0 || Best>Now.Moves)) _best[Index] = Now.Moves;
-		var page = new Page(1,Index,_games.Select((game,i) =>
+		var page = new Page(2,Index,_games.Select((game,i) =>
 			new Position(game.State,game.Moves,_best[i])).ToArray());
 		try
 		{

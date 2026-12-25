@@ -56,7 +56,7 @@ internal partial class GardenStudio
 	{
 		if (_lastCell?.Equals(tile.Coord) == true) return;
 		var before = Plan;
-		_stroke = Plan.Stroke(_lastCell ?? tile.Coord,tile.Coord,Brush);
+		_stroke = Plan.Stroke(_lastCell ?? tile.Coord,tile.Coord,Brush,_pattern);
 		_lastCell = tile.Coord;
 		if (Plan==before) return;
 		_sounds.Place(_tool);
@@ -82,6 +82,7 @@ internal partial class GardenStudio
 		if (what == NotificationApplicationFocusOut)
 		{
 			_pressing = false;
+			CancelMove();
 			_walk?.Release();
 			EndStroke(true);
 		}

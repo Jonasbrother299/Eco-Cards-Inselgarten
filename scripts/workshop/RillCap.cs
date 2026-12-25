@@ -8,7 +8,7 @@ internal partial class RillCap : Node2D
 	internal bool Spring, Flower;
 	internal Season Season;
 	internal float Bloom, Spark;
-	internal int Hint;
+	internal int Hint, Relative;
 	internal float Cursor;
 	private static readonly Color Line = new("362318"), Dark = new("103633"), Brass = new("df9d41");
 
@@ -27,9 +27,9 @@ internal partial class RillCap : Node2D
 				DrawLine(at-v.Orthogonal()*4,at+v.Orthogonal()*4,ink,2,true);
 			}
 		}
-		if (Hint!=0) Arrow(Hint,ForestUI.Water);
+		if (Hint!=0) Arrow(Hint,Cursor>.9f ? ForestUI.Water : ForestUI.Mint);
 		else if (Cursor>.9f) Arrow(1,ForestUI.Gold);
-		else if (Cursor>.1f) Arrow(-1,ForestUI.Mint);
+		else if (Cursor>.1f) Arrow(Relative,ForestUI.Mint);
 	}
 
 	private void Disk(Vector2 point,float size,Color tone) => DrawCircle(point,size,tone,true,-1,true);

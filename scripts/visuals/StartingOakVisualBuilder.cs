@@ -31,6 +31,7 @@ public static class StartingOakVisualBuilder
 		model.Position = Vector3.Zero;
 		model.Rotation = Vector3.Zero;
 		model.Scale = Vector3.One * modelScale;
+		CanopyCards.Configure(model, oak: true);
 		AddCanopyClickBody(model);
 
 		return model;

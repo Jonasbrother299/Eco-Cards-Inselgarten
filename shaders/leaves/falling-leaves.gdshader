@@ -3,6 +3,7 @@
 // Use "local coords [x] On" (GPUParticles3D > Drawing)
 
 shader_type particles;
+#include "res://shaders/island_time.gdshaderinc"
 
 // Vortex will move all particles around/to the center (Y Axis)
 #define USE_VORTEX 1
@@ -249,11 +250,11 @@ void process() {
 	} else {
 
 		// compute current wind speed
-		float current_wind_speed_var = ((sin(TIME * wind_change.x) * sin(TIME * wind_change.y)) + 1.0) * 0.5; // 0 to 1 value (0 = min speed, 1 = max speed)
+		float current_wind_speed_var = ((sin(ISLAND_TIME * wind_change.x) * sin(ISLAND_TIME * wind_change.y)) + 1.0) * 0.5; // 0 to 1 value (0 = min speed, 1 = max speed)
 		float current_wind_speed = mix(wind_speed_min, wind_speed_max, current_wind_speed_var);
 
 		// compute current forward speed
-		float current_forward_speed_var = (sin(TIME + (USERDATA1.y * 10.0)) + 1.0) * 0.5;
+		float current_forward_speed_var = (sin(ISLAND_TIME + (USERDATA1.y * 10.0)) + 1.0) * 0.5;
 		float current_forward_speed = mix(forward_speed_min, forward_speed_max, current_forward_speed_var);
 
 		// compute vortex speed for this particle

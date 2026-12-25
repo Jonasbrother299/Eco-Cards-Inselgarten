@@ -10,12 +10,14 @@ internal partial class GardenStudio : CanvasLayer
 	private BoardManager _board;
 	private CameraRigController _rig;
 	private DroughtWorldEffect _world;
-	private DroughtWorldEffect.TwilightView _evening;
+	private GardenClimate _climate;
 	private WaterMill _mill;
 	private WildlifeTrail _trail;
 	private GardenProps _props;
 	private GardenTool _tool = GardenTool.Flower;
 	private int _rotation;
+	private int _tab;
+	private GardenPattern _pattern;
 	private bool _saveFailed;
 	// The preview is never written to the slot or the editor's undo stack.
 	private GardenPlan _tour, _rendered;
@@ -38,6 +40,7 @@ internal partial class GardenStudio : CanvasLayer
 		_sounds = new GardenSound(this);
 		_trail.Light(true);
 		_world.BeginGarden(Plan.Season);
+		_climate=new GardenClimate(board,world,_sounds,_props,trail,mill);
 		BuildPalette();
 		Arrange();
 		GetViewport().SizeChanged += Arrange;
@@ -50,12 +53,18 @@ internal partial class GardenStudio : CanvasLayer
 		if (_slot.Plan != Plan || _slot.Recovered)
 			_saveFailed = !_slot.Save(Plan);
 		else _saveFailed = false;
+		ShowStatus();
+	}
+
+	private void ShowStatus()
+	{
 		_saved.Text = _saveFailed ? "Speichern fehlgeschlagen" : $"{Plan.Count}/60   ·   Gespeichert";
 		_saved.AddThemeColorOverride("font_color",_saveFailed ? Danger : Mint);
 	}
 
 	private void Commit(GardenPlan plan)
 	{
+		CancelMove();
 		if (_tour != null)
 		{
 			_tour = plan;
@@ -69,6 +78,7 @@ internal partial class GardenStudio : CanvasLayer
 
 	private void StepHistory(bool redo)
 	{
+		CancelMove();
 		var before = Plan;
 		if (redo) _history.Redo();
 		else _history.Undo();
@@ -90,21 +100,8 @@ internal partial class GardenStudio : CanvasLayer
 		var before = _rendered;
 		if (before==Plan) return;
 		_rendered = Plan;
-		if (before?.Season != Plan.Season)
-		{
-			_evening?.Apply(0);
-			_world.PreviewSeason(Plan.Season);
-			_mill?.ShowSeason(Plan.Season);
-			_evening = _world.PreviewTwilight();
-		}
-		if (before?.Evening != Plan.Evening || before?.Season != Plan.Season)
-		{
-			float dusk = Plan.Evening ? 1f : 0f;
-			_evening?.Apply(dusk);
-			_mill?.Evening(dusk);
-			_trail.Twilight(dusk);
-			_sounds.Ambience(Plan.Evening,Plan.Season,_walk?.River??0);
-		}
+		_climate.Set(before,Plan,before==null || _props.Still || OnMap || _tour!=null);
+		_sounds.Ambience(Plan.Evening,Plan.Season,_walk?.River??0);
 		if (before?.Wheel != Plan.Wheel) _mill?.GardenWheel(Plan.Wheel);
 
 		bool plants = false;
@@ -124,24 +121,35 @@ internal partial class GardenStudio : CanvasLayer
 			_board.GetTileView(cell).UpdateVisualState();
 			plants = true;
 		}
-		if (plants) _board.RecalculateLightLevels();
-		_props.Display(before,Plan);
+		if (plants)
+		{
+			_board.RecalculateLightLevels();
+			if (_props.Still) StillLeaves();
+		}
+		_props.Display(before,Plan,!OnMap && _tour==null);
 	}
 
 	private void Choose(GardenTool tool)
 	{
-		_tool = tool;
+		CancelMove();
+		_tool=tool;
+		if (tool!=GardenTool.Erase)
+		{
+			_tab=GardenPiece.Page(tool);
+			_lastTool[_tab]=tool;
+		}
 		UpdatePalette();
 	}
 
 	private void Put(HexCoord coord)
 	{
+		if (_origin!=null) { DropAt(coord); return; }
 		if (coord.Equals(default))
 		{
 			Hint("Die alte Eiche bleibt stehen. Wähle eine andere Stelle.");
 			return;
 		}
-		var plan = Plan.Place(coord,Brush);
+		var plan = Plan.Stamp(coord,Brush,_pattern);
 		if (plan != Plan) _sounds.Place(_tool);
 		Commit(plan);
 	}
@@ -152,18 +160,20 @@ internal partial class GardenStudio : CanvasLayer
 		if (_field?.Data.Coord is { } coord && Plan.At(coord).Tool == _tool)
 		{
 			_rotation = (Plan.At(coord).Turn+1)%6;
-			Commit(Plan.Place(coord,Brush));
+			Commit(Plan.Stamp(coord,Brush,_pattern));
 		}
 		else _rotation = (_rotation+1)%6;
 		UpdatePalette();
 	}
 
 	private void NextSeason() => Commit(Plan with { Season = (Season)(((int)Plan.Season+1)%4) });
+	private void NextWeather() => Commit(Plan with { Weather=(GardenWeather)(((int)Plan.Weather+1)%3) });
 	private void Light() => Commit(Plan with { Evening = !Plan.Evening });
 	private void Wheel() => Commit(Plan with { Wheel = !Plan.Wheel });
 
 	private void Photograph()
 	{
+		CancelMove();
 		Select(null);
 		if (_walk==null && OnMap) ToggleMap();
 		_walk?.Release();

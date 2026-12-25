@@ -47,28 +47,29 @@ internal partial class GardenStudio
 		walk.TooltipText = "Spaziergang vom Steg aus. Tab über einem Feld startet direkt dort.";
 		Tool(_top,"Photo","Foto  ·  P",1165,5,118,72,Photograph);
 		_menuButton = Tool(_top,"Menu","Menü  ·  Esc",1294,5,146,72,Menu);
-		_shelf = Panel(_palette,0,0,1440,145,new("0b2928ef"),19,2);
+		_shelf = Panel(_palette,0,0,1440,196,new("0b2928f4"),19,2);
+		Tabs();
 		for (int n=0;n<10;n++)
 		{
 			int id = (n+1)%10;
 			var tool = (GardenTool)id;
-			var button = _tools[id] = Tool(_shelf,"Tool"+tool,"",13+n*121,12,113,121,() => Choose(tool));
+			var button = _tools[id] = Tool(_shelf,"Tool"+tool,"",13+n*121,63,113,121,() => Choose(GardenPiece.Slot(_tab,id)));
 			button.TooltipText = GardenPiece.Name(tool)+"   ·   "+id;
 			_numbers[id] = Text(button,id.ToString(),6,3,24,32,19,Gold,true,center:true);
 			_names[id] = Text(button,GardenPiece.Name(tool),1,86,111,30,id==8?16:18,Paper,true,center:true);
 			var picture = Art(tool);
-			Add(button,new TextureRect
+			_pictures[id] = Add(button,new TextureRect
 			{
 				Texture = picture, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
 				StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
 				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore
 			},21,6,81,81);
 		}
-		_undo = Tool(_shelf,"Undo","Zurück",1227,13,95,55,() => StepHistory(false),19);
-		_redo = Tool(_shelf,"Redo","Vor",1331,13,95,55,() => StepHistory(true),19);
+		_undo = Tool(_shelf,"Undo","Zurück",1227,64,95,55,() => StepHistory(false),19);
+		_redo = Tool(_shelf,"Redo","Vor",1331,64,95,55,() => StepHistory(true),19);
 		_undo.TooltipText = "Rückgängig   ·   Strg+Z";
 		_redo.TooltipText = "Wiederholen   ·   Strg+Y";
-		_rotate = Tool(_shelf,"Rotate","Drehen  ·  R",1227,76,199,56,Turn,19);
+		_rotate = Tool(_shelf,"Rotate","Drehen  ·  R",1227,127,199,56,Turn,19);
 		_tip = Panel(_palette,0,0,847,48,new("102d2bf5"),13,1);
 		_hint = Text(_tip,"",7,1,833,46,20,Paper,true,center:true);
 		BuildMenu();
@@ -90,8 +91,9 @@ internal partial class GardenStudio
 		_palette.Size = size / scale;
 		Vector2 page = _palette.Size;
 		_top.Position = new((page.X-1440)/2,19);
-		_shelf.Position = new((page.X-1440)/2,page.Y-165);
-		_tip.Position = new((page.X-_tip.Size.X)/2,page.Y-224);
+		_badge.Position=new(_top.Position.X,120);
+		_shelf.Position = new((page.X-1440)/2,page.Y-209);
+		_tip.Position = new((page.X-_tip.Size.X)/2,page.Y-268);
 		ArrangeWalk();
 	}
 
@@ -100,6 +102,8 @@ internal partial class GardenStudio
 		if (OnMap)
 		{
 			_paths = !_paths;
+			_water=false;
+			Style(_waterButton,19);
 			Style(_grid,21,_paths);
 			UpdatePreview();
 			return;
@@ -130,18 +134,14 @@ internal partial class GardenStudio
 
 	private void UpdatePalette()
 	{
-		bool toolChanged = _highlighted!=(int)_tool;
+		int slot=_tool==GardenTool.Erase ? 0 : (int)_tool-_tab*GardenPiece.PerPage;
+		bool toolChanged = _shownTab!=_tab || _highlighted!=slot;
 		if (toolChanged)
 		{
-			for (int i=0;i<10;i++)
-			{
-				bool active = i == (int)_tool;
-				if (active || i==_highlighted) Style(_tools[i],20,active);
-				_names[i].AddThemeColorOverride("font_color",active ? Ink : Paper);
-				_numbers[i].AddThemeColorOverride("font_color",active ? Spruce : Gold);
-			}
-			_highlighted=(int)_tool;
+			ShowTab();
+			Highlight();
 		}
+		_weatherButton.Text=WeatherName(Plan)+"  ·  T";
 		for (int i=0;i<4;i++) _marks[i].Visible = i==(int)Plan.Season;
 		_season.Text = $"       {MillYear.Name(Plan.Season)}  ·  J";
 		_sky.Text = MillYear.Name(Plan.Season)+"   ·   J";
@@ -153,13 +153,7 @@ internal partial class GardenStudio
 		_redo.Disabled = !_history.CanRedo;
 		_rotate.Disabled = !Brush.Rotates;
 		_rotate.Text = Brush.Rotates ? $"Drehen {_rotation*60}°  ·  R" : "Drehen  ·  R";
-		if (toolChanged) Hint(_tool switch
-		{
-			GardenTool.Erase => "Feld wählen zum Entfernen   ·   Strg+Z holt es zurück",
-			GardenTool.Stones => "Umschalt + Ziehen legt einen Weg an   ·   Esc bricht den Pinselzug ab",
-			_ when Brush.Rotates => "R dreht das Möbelstück   ·   Klick oder Enter setzt es auf die Insel",
-			_ => "Klick oder Enter pflanzt   ·   Ziehen bewegt die Kamera   ·   H für Tipps"
-		});
+		if (toolChanged) Hint(Advice(Brush));
 		UpdatePreview();
 	}
 }

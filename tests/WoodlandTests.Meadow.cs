@@ -1,0 +1,95 @@
+using Godot;
+using System;
+
+public partial class WoodlandTests
+{
+	private void CheckInstances()
+	{
+		using var box=new BoxMesh();
+		using var mesh=new MultiMesh
+		{
+			TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseCustomData=true,Mesh=box
+		};
+		var node=new MultiMeshInstance3D { Multimesh=mesh };
+		try
+		{
+			var group=new GardenBatch(node);
+			int Fill(int count,int shifted=-1,int supplied=-1)
+			{
+				group.Begin();
+				for (int i=0;i<count;i++)
+				{
+					var transform=new Transform3D(Basis.Identity,new Vector3(i,.103f,i==shifted ? 2 : 0));
+					var data=new Color(i==supplied?1:-1,.078f,1.1f,63*64+62.087f);
+					group.Include(transform,data);
+				}
+				int written=group.Submit();
+				Check(mesh.VisibleInstanceCount==count && node.Visible==(count>0),"Nur aktive Gartenstücke anzeigen");
+				return written;
+			}
+
+			Check(Fill(7)==7 && Fill(7)==0,"Bei gleicher Gruppe keine zweite Übertragung");
+			Check(Fill(7,4)==1 && Fill(7,4,6)==1,"Nur eine versetzte Pflanze oder ein neues Wasserrad schreiben");
+			Check(Fill(7)==2 && Fill(3)==0,"Unveränderte Einträge bleiben bei kleinerer Gruppe bestehen");
+			Check(Fill(45)==45 && Fill(45)==0,"Pufferwachstum schickt alle Instanzen genau einmal");
+			Check(Fill(0)==0 && Fill(0)==0 && Fill(1)==1,"Leere Gruppe verschwindet und kehrt zurück");
+		}
+		finally { node.Free(); }
+	}
+
+	private void CheckMeadow()
+	{
+		CheckInstances();
+		// 16 sprays, each made of three crossed quads. Never lose a whole
+		// leaf cluster when switching distance, even at the farthest level.
+		var source=new int[16*18];
+		for (int i=0;i<source.Length;i++) source[i]=i;
+		foreach (int planes in new[] {1,2})
+		{
+			var level=CanopyCards.Select(source,planes);
+			Check(level.Length==16*6*planes,"Blattzahl pro Zweig in der Ferne");
+			for (int i=0;i<level.Length;i++)
+				Check(level[i]/18==i/(6*planes) && level[i]%6==i%6,
+					"Blattpaar aus derselben Gruppe, alle Dreiecke ganz");
+		}
+		foreach (var point in new[]{new Vector2(-1,0),new Vector2(17,31),new Vector2(-54,-47)})
+		{
+			var phase=RiverPhases.Motion(point);
+			var angles=RiverPhases.Random(point)*Mathf.Tau;
+			foreach (float time in new[]{0f,1.37f,15.77f})
+			{
+				Vector2 actual=new(phase.X*Mathf.Cos(time)+phase.Z*Mathf.Sin(time),
+					phase.Y*Mathf.Cos(time)+phase.W*Mathf.Sin(time));
+				Check(actual.DistanceTo(new Vector2(Mathf.Sin(angles.X+time),Mathf.Sin(angles.Y+time)))<.001f,
+					"Bewegte Wasserlinie auch bei negativen Weltkoordinaten");
+			}
+		}
+		var plot=new Vector4(.89f,.78f,.42f,2);
+		var dry=new Vector4(.42f,1,0,0);
+		var size=new Vector4(.89f,.78f,0,0);
+		var coast=new Vector2(0,1);
+		var neighbours=new MeadowNeighbours();
+		neighbours.AddPair(dry,size);
+		Check(neighbours.Mask(plot,coast)==new Vector4(0,1,1,1),
+			"Gleiches Gras überspringt beide Mischungen, Wasser zählt nicht als Nachbar");
+		Check(neighbours.Mask(plot with { Z=.37f },coast)==new Vector4(0,1,0,1),
+			"Beim Trocknen des eigenen Feldes nur die Farbgrenze mischen");
+		neighbours.AddPair(dry with { W=1 },size with { Z=.89f, W=.78f });
+		Check(neighbours.Mask(plot,coast)==new Vector4(0,1,0,1),"Grüne Nachbarkante behalten");
+		neighbours.AddPair(dry,size with { Y=.64f });
+		Check(neighbours.Mask(plot,Vector2.Zero)==Vector4.Zero,"Gemischte Beete behalten beide Verläufe");
+		var t=new Transform3D(new Basis(Vector3.Up,.825f).Scaled(new(1.46f,1.119f,1.46f)),new(-4,.112f,3.2f));
+		var bend=MeadowBuffer.Curve(t.Origin);
+		Check(bend.Length()>=.00399f && bend.Length()<=.01401f && bend==MeadowBuffer.Curve(t.Origin),
+			"Natürliche, beim Aus- und Einblenden stabile Krümmung");
+		float[] data=new float[32];
+		MeadowBuffer.Write(data,1,t,bend,.26f);
+		Vector3 Read(int k) => new(data[16+k],data[20+k],data[24+k]);
+		Check(new Transform3D(new Basis(Read(0),Read(1),Read(2)),Read(3))==t && data[15]==0f,
+			"Position und Orientierung im gepackten Instanzpuffer");
+		var color=MeadowBuffer.Ink(bend,.26f);
+		Check(data[28]==.26f && color==new Color(data[28],data[29],data[30],data[31]) &&
+			new Vector2(data[29],data[30]).IsEqualApprox(bend),
+			"Die Windform übersteht Freischneiden und Wiederaufwachsen");
+	}
+}

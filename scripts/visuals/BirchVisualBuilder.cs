@@ -41,6 +41,7 @@ public static class BirchVisualBuilder
 		birchModel.Rotation = Vector3.Zero;
 		birchModel.Scale *= Mathf.Max(0.01f, modelScale) * growthScale;
 
+		CanopyCards.Configure(birchModel, oak: false);
 		root.AddChild(birchModel);
 		return true;
 	}

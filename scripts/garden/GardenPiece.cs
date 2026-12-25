@@ -1,0 +1,84 @@
+using Godot;
+
+// Numbers are stable across save files, keyboard pages and postcards.
+// The original nine slots are also the compact 1.2 interchange alphabet.
+internal enum GardenTool
+{
+	Erase, Moss, Flower, Mushroom, Birch, Stones, Lantern, Bench, Arbor, Well,
+	Lavender, Sunflower, Poppy, Bellflower, Tulip, Daisy, Hydrangea, Lupin, Fern,
+	Cherry, Apple, Maple, Fir, Willow, Currant, Pumpkin, Strawberry, Tomato,
+	Boardwalk, Fence, Hedge, Pavilion, Swing, Greenhouse, Firepit, Windmill, Garland,
+	Spring, Channel, Pond, Lily, Reeds, Footbridge, Jet, Waterwheel, Spout
+}
+
+internal enum GardenPattern { Single, Mirror, Triple, Wreath }
+internal enum GardenWeather { Clear, Shower, Mist }
+
+internal readonly record struct GardenPiece(GardenTool Tool, int Turn)
+{
+	internal const int PerPage = 9;
+	internal const int Count = (int)GardenTool.Spout+1;
+	internal static readonly string[] Pages = { "Grundset","Blüten","Baum & Beet","Bauten","Wasser" };
+	internal static int Page(GardenTool tool) => ((int)tool-1)/PerPage;
+	internal static GardenTool Slot(int page,int number) =>
+		number==0 ? GardenTool.Erase : (GardenTool)(page*PerPage+number);
+
+	public PlantType Plant => Tool switch
+	{
+		GardenTool.Moss => PlantType.Moss,
+		GardenTool.Flower => PlantType.Flower,
+		GardenTool.Mushroom => PlantType.Mushroom,
+		GardenTool.Birch => PlantType.Birch,
+		_ => PlantType.None
+	};
+
+	private static readonly string[] Names =
+	{
+		"Entfernen", "Moos", "Blume", "Pilz", "Birke", "Steinweg", "Laterne", "Bank", "Rosenbogen", "Brunnen",
+		"Lavendel", "Sonnenblume", "Mohn", "Glockenblume", "Tulpe", "Margerite", "Hortensie", "Lupine", "Farn",
+		"Kirsche", "Apfelbaum", "Ahorn", "Tanne", "Weide", "Johannisbeere", "Kürbis", "Erdbeere", "Tomate",
+		"Holzweg", "Zaun", "Hecke", "Pavillon", "Schaukel", "Glashaus", "Feuerschale", "Windrad", "Lichterkette",
+		"Quelle", "Bachlauf", "Teich", "Seerose", "Schilf", "Bachbrücke", "Fontäne", "Wasserrad", "Kippbrunnen"
+	};
+
+	public static string Name(GardenTool tool) => Names[(int)tool];
+
+	public bool Path => Tool is GardenTool.Stones or GardenTool.Arbor or GardenTool.Boardwalk
+		or GardenTool.Pavilion or GardenTool.Footbridge;
+	// Edge 5 faces +Z. Walkers can only leave a bridge along its deck.
+	private bool Open(int edge) => Path && (Tool!=GardenTool.Footbridge || (Turn+2)%3==edge%3);
+	internal bool Road(GardenPiece other,int edge) => Open(edge) && other.Open((edge+3)%6);
+	public bool Timber => Tool is GardenTool.Boardwalk or GardenTool.Pavilion or GardenTool.Footbridge;
+	public bool Seat => Tool is GardenTool.Bench or GardenTool.Swing;
+	public bool Rotates => Tool is GardenTool.Bench or GardenTool.Lantern or GardenTool.Arbor or GardenTool.Well
+		or GardenTool.Sunflower or GardenTool.Willow or GardenTool.Pavilion or GardenTool.Swing
+		or GardenTool.Greenhouse or GardenTool.Windmill or GardenTool.Spring or GardenTool.Reeds
+		or GardenTool.Footbridge or GardenTool.Waterwheel or GardenTool.Spout;
+	public bool Botanical => Tool is >=GardenTool.Lavender and <=GardenTool.Tomato;
+	public bool Water => Tool is GardenTool.Well or >=GardenTool.Spring;
+	internal bool Pool => Tool is GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds;
+	public bool Source => Tool is GardenTool.Well or GardenTool.Spring;
+	public bool Border => Tool is GardenTool.Hedge or GardenTool.Fence;
+	public bool Lamp => Tool is GardenTool.Lantern or GardenTool.Garland;
+	public bool Lights => Lamp || Tool is GardenTool.Firepit or GardenTool.Greenhouse or GardenTool.Pavilion;
+	public bool Glows => Lamp || Tool is GardenTool.Firepit;
+	public bool Powered => Tool is GardenTool.Jet or GardenTool.Waterwheel or GardenTool.Spout;
+
+	public bool Railing(GardenPiece other) => Border && other.Tool==Tool;
+	public bool Cord(GardenPiece other) => Lamp && other.Lamp &&
+		(Tool==GardenTool.Garland || other.Tool==GardenTool.Garland);
+
+	// Radii match the stone rings of the baked basins. Keep a little
+	// overlap at the mouths so joins survive the two levels of detail.
+	public float Mouth => Tool switch
+	{
+		GardenTool.Well => .646f,
+		GardenTool.Channel => .247f,
+		GardenTool.Footbridge => .385f,
+		GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => .68f,
+		GardenTool.Jet => .611f,
+		_ => .542f
+	};
+
+	public GardenPiece Normalized() => new(Tool,Rotates ? Mathf.PosMod(Turn,6) : 0);
+}

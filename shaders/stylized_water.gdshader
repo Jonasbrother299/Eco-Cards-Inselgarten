@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, fog_disabled;
+#include "res://shaders/island_time.gdshaderinc"
 
 global uniform vec4 mill_season;
 
@@ -36,6 +37,7 @@ uniform float shore_ripple_strength : hint_range(0.0, 0.6, 0.01) = 0.46;
 uniform float shore_ripple_reach : hint_range(4.0, 96.0, 1.0) = 36.0;
 uniform float shore_ripple_speed : hint_range(0.0, 1.0, 0.01) = 0.18;
 uniform float surface_alpha : hint_range(0.1, 1.0, 0.01) = 0.76;
+uniform vec4 mist_tint=vec4(0.);
 uniform float rain_intensity : hint_range(0.0, 2.0, 0.01) = 0.0;
 uniform float rain_ripple_density : hint_range(0.1, 6.0, 0.01) = 1.35;
 uniform float rain_ripple_size : hint_range(0.04, 1.6, 0.01) = 0.19;
@@ -209,11 +211,11 @@ void vertex()
 	vec3 base_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float wave = sin(
 		(base_world_position.x + base_world_position.z) * 0.62 +
-		TIME * animation_speed * 5.0);
+		ISLAND_TIME * animation_speed * 5.0);
 	wave += sin(
 		base_world_position.x * 0.37 -
 		base_world_position.z * 0.51 -
-		TIME * animation_speed * 3.4) * 0.55;
+		ISLAND_TIME * animation_speed * 3.4) * 0.55;
 	VERTEX.y += wave * wave_height;
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	water_view_depth = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
@@ -231,7 +233,7 @@ void fragment()
 	if (outer_alpha <= 0.01)
 		discard;
 
-	float time_value = TIME * animation_speed;
+	float time_value = ISLAND_TIME * animation_speed;
 	vec2 cell_position = relative_position * cell_scale;
 	cell_position += vec2(
 		sin(relative_position.y * 0.16 + time_value),
@@ -285,7 +287,7 @@ void fragment()
 		1.0,
 		refraction_edge);
 	vec2 refraction_position = relative_position * refraction_scale;
-	float refraction_time = TIME * refraction_speed;
+	float refraction_time = ISLAND_TIME * refraction_speed;
 	float refraction_seed = cell_data.z * 6.283185;
 	vec2 refraction_wave = vec2(
 		sin(
@@ -368,7 +370,7 @@ void fragment()
 		max(contact_gap, 0.0));
 	foam_edge *= contact_geometry;
 
-	float ripple_time = TIME * shore_ripple_speed;
+	float ripple_time = ISLAND_TIME * shore_ripple_speed;
 	float ripple_phase_a = fract(ripple_time);
 	float ripple_phase_b = fract(ripple_time + 0.333333);
 	float ripple_phase_c = fract(ripple_time + 0.666667);
@@ -435,7 +437,7 @@ void fragment()
 		float rain_density = max(
 			rain_ripple_density,
 			0.1);
-		float rain_time = TIME * rain_ripple_speed;
+		float rain_time = ISLAND_TIME * rain_ripple_speed;
 		float rain_layer_a = rain_ripple_layer(
 			relative_position,
 			rain_time,
@@ -483,5 +485,11 @@ void fragment()
 		foam_edge * 0.055 +
 		ripple_foam * 0.025);
 	EMISSION += rain_ripple_color.rgb * rain_highlight * 0.08;
-	ALPHA = outer_alpha * surface_alpha;
+	float mist=0.;
+	if (mist_tint.a>0.) {
+		mist=1.-exp(-length(VERTEX)*mist_tint.a);
+		ALBEDO=mix(water_color,mist_tint.rgb,mist);
+		EMISSION*=1.-mist;
+	}
+	ALPHA = outer_alpha * mix(surface_alpha,1.,mist);
 }

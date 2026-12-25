@@ -6,31 +6,35 @@ using static Godot.Mathf;
 internal partial class GardenMap
 {
 	private Panel _stock, _detail;
+	private int _tab=-1, _roads;
+	private Label _heading;
+	private readonly Label[] _titles = new Label[10];
+	private readonly TextureRect[] _thumbs = new TextureRect[10];
 	private Label _free, _existing, _placing, _pathCount, _pathTip;
 	private TextureRect _currentIcon, _brushIcon;
 	private Texture2D _spade;
-	private Button _set, _focus;
-	private readonly int[] _numbers = new int[10];
+	private Button _set, _focus, _move;
+	private HexCoord? _origin;
+	private readonly int[] _numbers = new int[GardenPiece.Count];
 	private readonly Label[] _counts = new Label[10];
 
-	internal void Build(HexCoord landing, Func<GardenTool,Texture2D> art, Action place, Action focus)
+	internal void Build(HexCoord landing, Func<GardenTool,Texture2D> art, Action place, Action focus, Action move)
 	{
 		_landing = landing;
 		MouseFilter = MouseFilterEnum.Ignore;
 		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		_stock = Panel(this,0,0,324,547,Ink,22,2);
-		Text(_stock,"Im Garten",25,12,269,51,32,Paper,true);
+		_heading=Text(_stock,"",25,12,279,51,30,Paper,true);
 		_free = Text(_stock,"",26,60,270,35,21,Mint);
 		_art[0] = Icon(PlantType.Oak);
 		_spade = art(GardenTool.Erase);
-		for (int i=1;i<10;i++)
+		for (int i=1;i<_art.Length;i++) _art[i]=art((GardenTool)i);
+		for (int i=1;i<=GardenPiece.PerPage;i++)
 		{
-			GardenTool tool = (GardenTool)i;
-			_art[i] = art(tool);
 			int y=106+(i-1)*47;
-			Mini(_stock,22,y,43).Texture = _art[i];
-			Text(_stock,GardenPiece.Name(tool),79,y,178,42,21,Paper);
+			_thumbs[i]=Mini(_stock,22,y,43);
+			_titles[i]=Text(_stock,"",79,y,178,42,20,Paper);
 			_counts[i] = Text(_stock,"",256,y,43,42,23,Gold,true);
 			_counts[i].HorizontalAlignment = HorizontalAlignment.Right;
 		}
@@ -43,8 +47,10 @@ internal partial class GardenMap
 		_brushIcon = Mini(_detail,25,186,61);
 		_placing = Text(_detail,"",101,175,208,86,21,Paper,true,wrap:true);
 		_set = Action(_detail,"UseTool","",24,267,276,59,21,place,true);
-		_focus = Action(_detail,"FocusBed","Ansehen   ·   Leertaste",24,340,276,57,20,focus);
-		_set.FocusMode = _focus.FocusMode = FocusModeEnum.None;
+		_move = Action(_detail,"MoveBed","Versetzen · M",24,340,164,57,18,move);
+		_move.TooltipText="Objekt versetzen oder zwei Felder tauschen. Alt + Ziehen funktioniert auch in 3D.";
+		_focus = Action(_detail,"FocusBed","Nah",198,340,102,57,19,focus);
+		_set.FocusMode = _move.FocusMode = _focus.FocusMode = FocusModeEnum.None;
 		_focus.TooltipText = "In die 3D-Ansicht wechseln und dieses Feld heranholen.";
 		_pathCount = Text(_detail,"",24,416,282,41,23,Gold,true);
 		_pathTip = Text(_detail,"",24,461,282,62,19,Paper,wrap:true);
@@ -70,35 +76,98 @@ internal partial class GardenMap
 		QueueRedraw();
 	}
 
-	internal void Present(GardenPlan plan,HexCoord active,GardenPiece brush,bool paths)
+	internal void Present(GardenPlan plan,HexCoord active,GardenPiece brush,int tab,GardenPattern pattern,
+		bool paths,bool water,HexCoord? origin,GardenProject project)
 	{
-		if (_plan!=plan)
+		bool changed=!plan.SameBeds(_plan);
+		_plan=plan;
+		if (changed)
 		{
-			_plan = plan;
-			System.Array.Clear(_numbers);
-			foreach (var cell in GardenPlan.Fields) _numbers[(int)plan.At(cell).Tool]++;
-			for (int i=1;i<_numbers.Length;i++) _counts[i].Text = _numbers[i].ToString();
-			_free.Text = _numbers[0] switch { 0=>"Alle Felder belegt", 1=>"Noch ein freies Feld", _=>$"{_numbers[0]} freie Felder" };
-			_linked = plan.PathsFrom(_landing);
-			int roads = _numbers[(int)GardenTool.Stones]+_numbers[(int)GardenTool.Arbor];
-			_pathCount.Text = $"Vom Steg aus   ·   {_linked.Count}/{roads}";
+			Array.Clear(_numbers);
+			foreach (var group in _byTool) group?.Clear();
+			_roads=0;
+			foreach (var cell in GardenPlan.Fields)
+			{
+				var content=plan.At(cell);
+				int type=(int)content.Tool;
+				_numbers[type]++;
+				if (content.Path) _roads++;
+				if (type>0) (_byTool[type]??=new()).Add(cell);
+			}
+			_free.Text=_numbers[0] switch { 0=>"Alle Felder belegt", 1=>"Noch ein freies Feld", _=>$"{_numbers[0]} freie Felder" };
+			_linked=plan.PathsFrom(_landing);
+			_flow=new GardenWater(plan);
 		}
-		_active = active;
-		_brush = brush;
-		_paths = paths;
-		var piece = plan.At(active);
-		bool oak = active.Equals(default);
-		bool empty = !oak && piece.Tool==GardenTool.Erase;
-		_currentIcon.Texture = empty ? null : _art[(int)piece.Tool];
-		_existing.Text = oak ? "Alte Eiche" : empty ? "Freie Wiese" : Describe(piece);
-		_placing.Text = Describe(brush);
-		_brushIcon.Texture = brush.Tool==GardenTool.Erase ? _spade : _art[(int)brush.Tool];
-		_set.Disabled = oak || piece==brush;
-		_set.Text = oak ? "Die Eiche bleibt" : brush.Tool==GardenTool.Erase ? "Entfernen   ·   Enter" :
-			empty ? "Setzen   ·   Enter" : piece.Tool==brush.Tool && piece!=brush ? "Ausrichten  ·  Enter" : piece==brush ? "Schon gesetzt" : "Ersetzen   ·   Enter";
-		_pathTip.Text = !_paths ? "Rechtsklick wählt ein Feld. L zeigt die Wege zum Steg." :
-			_linked.Count==0 ? "Setze einen Wegstein direkt an die Brücke." :
-			"Goldene Wege führen bis zur Brücke. L zeigt alle Felder.";
+		if (_tab!=tab || changed)
+		{
+			_heading.Text=GardenPiece.Pages[tab];
+			for (int i=1;i<=GardenPiece.PerPage;i++)
+			{
+				var tool=GardenPiece.Slot(tab,i);
+				_counts[i].Text=_numbers[(int)tool].ToString();
+				if (_tab==tab) continue;
+				_titles[i].Text=GardenPiece.Name(tool);
+				_thumbs[i].Texture=_art[(int)tool];
+			}
+			_tab=tab;
+		}
+		_active=active;
+		_brush=brush.Normalized();
+		_pattern=pattern;
+		_paths=paths;
+		_water=water;
+		_origin=origin;
+		var piece=plan.At(active);
+		bool oak=active.Equals(default);
+		bool empty=!oak && piece.Tool==GardenTool.Erase;
+		_currentIcon.Texture=empty ? null : _art[(int)piece.Tool];
+		_existing.Text=oak ? "Alte Eiche" : empty ? "Freie Wiese" : Describe(piece);
+		_placing.Text=Describe(_brush);
+		_brushIcon.Texture=brush.Tool==GardenTool.Erase ? _spade : _art[(int)brush.Tool];
+		bool same=piece==_brush;
+		int count=1;
+		if (!oak && pattern!=GardenPattern.Single)
+		{
+			Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
+			count=GardenPlan.Copies(active,brush,pattern,points);
+			for (int n=1;n<count;n++)
+				if (plan.At(points[n].At)!=points[n].Brush) same=false;
+		}
+		_set.Disabled=oak || same;
+		_set.Text=oak ? "Die Eiche bleibt" : same ? "Schon gesetzt" :
+			brush.Tool==GardenTool.Erase ? "Entfernen   ·   Enter" :
+			count>1 ? $"{count} Felder   ·   Enter" : empty ? "Setzen   ·   Enter" :
+			piece.Tool==brush.Tool ? "Ausrichten  ·  Enter" : "Ersetzen   ·   Enter";
+		_move.Disabled=origin==null && (oak || empty);
+		_move.Text=origin!=null?"Abbruch · Esc":"Versetzen · M";
+		if (origin!=null)
+		{
+			if (!oak && !same) _set.Text=empty?"Versetzen   ·   Enter":"Tauschen   ·   Enter";
+			if (active.Equals(origin.Value)) _set.Text="Ziel wählen";
+			_pathCount.Text="Versetzen";
+			_pathTip.Text="Freies Feld anklicken oder zwei Plätze tauschen.";
+		}
+		else if (_water)
+		{
+			_pathCount.Text=$"Wasser   ·   {_flow.Wet}/{_flow.Total}";
+			_pathTip.Text=_flow.Wet==0 ? "Setze eine Quelle oder einen Brunnen an den Bach." :
+				_flow.Wet<_flow.Total ? "Blau fließt. Den braunen Feldern fehlt der Zulauf." :
+				$"{_flow.Running} in Betrieb\n{_flow.Watered} Beete bewässert";
+		}
+		else if (!_paths && project!=null)
+		{
+			_pathCount.Text=project.Title+"   ·   N";
+			int todo=Array.FindIndex(project.Steps,s=>!s.Done);
+			_pathTip.Text=todo<0?"Alle drei Ziele sind erreicht. N öffnet das Album.":
+				project.Steps[todo].Label+"   ·   "+project.Steps[todo].Number;
+		}
+		else
+		{
+			_pathCount.Text=$"Vom Steg aus   ·   {_linked.Count}/{_roads}";
+			_pathTip.Text=!_paths ? "Rechtsklick wählt ein Feld. L zeigt die Wege zum Steg." :
+				_linked.Count==0 ? "Setze einen Weg direkt an die Brücke." :
+				"Goldene Wege führen bis zur Brücke. L zeigt alle Felder.";
+		}
 		QueueRedraw();
 	}
 

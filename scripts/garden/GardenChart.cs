@@ -6,7 +6,15 @@ internal partial class GardenChart : Control
 	internal GardenPlan Plan;
 	private static readonly Color[] Colours = {
 		new("597d59"), new("a2ce6b"), new("f2859c"), new("b35539"), new("26564c"),
-		new("d2c49b"),new("ffbc50"),new("c6874d"),new("b34462"),new("48acb9")
+		new("d2c49b"),new("ffbc50"),new("c6874d"),new("b34462"),new("48acb9"),
+		new("ad8dd7"),new("ffc242"),new("ef4426"),new("7672df"),new("e57881"),
+		new("fff7d5"),new("c788d8"),new("ff9faf"),new("639639"),
+		new("f585a7"),new("6f902f"),new("d24e23"),new("21543b"),new("609849"),
+		new("a5314d"),new("f48323"),new("d44544"),new("ca4426"),
+		new("c99d5c"),new("9d5a31"),new("306032"),new("257c76"),new("d2a952"),
+		new("8fc6ad"),new("cf4f28"),new("d08346"),new("f9ba47"),
+		new("53cae5"),new("1a98ae"),new("208792"),new("96d8ac"),new("567f70"),
+		new("956441"),new("9ed5eb"),new("3b7273"),new("92a847")
 	};
 
 	public override void _Ready() => MouseFilter = MouseFilterEnum.Ignore;
@@ -21,7 +29,7 @@ internal partial class GardenChart : Control
 			var piece = Plan.At(cell);
 			Vector2 pos = center + new Vector2(1.5f*cell.Q,Sqrt(3)*(cell.R+.5f*cell.Q))*radius;
 			shapes.Hex(pos,radius*.92f,Colours[(int)piece.Tool]);
-			if (piece.Tool == GardenTool.Lantern) shapes.Dot(pos,radius*.58f,new("fff7a4"));
+			if (piece.Glows) shapes.Dot(pos,radius*.58f,new("fff7a4"));
 		}
 		shapes.Dot(center,1.63f*radius,new("244332"));
 		shapes.Dot(center,1.22f*radius,new("93b250"));

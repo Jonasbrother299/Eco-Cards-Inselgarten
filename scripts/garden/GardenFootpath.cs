@@ -6,17 +6,36 @@ using static Godot.Mathf;
 // The bridge uses its real transform, not a second, guessed grid tile.
 internal sealed class GardenFootpath
 {
-	internal readonly record struct Fixture(Vector2 Center,GardenTool Tool,Vector2 Forward)
+	internal readonly record struct Fixture(Vector2 Center,GardenTool Tool,Vector2 Forward,bool Link=false)
 	{
 		public bool Blocks(Vector2 here)
 		{
 			Vector2 d = here-Center;
-			if (d.LengthSquared()>1.42f) return false;
+			if (d.LengthSquared()>1.88f) return false;
 			float side = -d.Cross(Forward);
 			float depth = d.Dot(Forward);
+			if (Link)
+			{
+				float width=Tool switch { GardenTool.Fence=>.222f,GardenTool.Hedge=>.45f,_=>.671f };
+				return Abs(side)<width && Abs(depth)<1.092f;
+			}
 			return Tool switch
 			{
-				GardenTool.Birch => d.LengthSquared()<.46f*.46f,
+				GardenTool.Birch or GardenTool.Apple or GardenTool.Cherry or GardenTool.Maple or
+					GardenTool.Willow => d.LengthSquared()<.46f*.46f,
+				GardenTool.Fir => d.LengthSquared()<.65f*.65f,
+				GardenTool.Currant or GardenTool.Hydrangea or GardenTool.Tomato => d.LengthSquared()<.57f*.57f,
+				GardenTool.Hedge => d.LengthSquared()<.52f*.52f,
+				GardenTool.Garland or GardenTool.Fence => d.LengthSquared()<.26f*.26f,
+				GardenTool.Windmill => d.LengthSquared()<.44f*.44f,
+				GardenTool.Firepit => d.LengthSquared()<.66f*.66f,
+				GardenTool.Swing => Abs(side)<1.01f && Abs(depth)<.702f,
+				GardenTool.Pavilion => Abs(Abs(side)-.679f)<.249f && Abs(Abs(depth)-.63f)<.249f,
+				GardenTool.Greenhouse => Abs(side)<.942f && Abs(depth)<.897f,
+				GardenTool.Footbridge => Abs(Abs(side)-.538f)<.196f && Abs(depth)<.87f,
+				GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => d.LengthSquared()<.876f*.876f,
+				GardenTool.Spout or GardenTool.Waterwheel or GardenTool.Jet or GardenTool.Spring =>
+					d.LengthSquared()<.724f*.724f,
 				GardenTool.Bench => Abs(side)<1.02f && depth>-.58f && depth<.53f,
 				GardenTool.Well => d.LengthSquared()<.957f*.957f,
 				GardenTool.Arbor => Abs(Abs(side)-.766f)<.266f && Abs(depth)<.502f,
@@ -48,9 +67,21 @@ internal sealed class GardenFootpath
 		foreach (var cell in GardenPlan.Fields)
 		{
 			var obj = plan.At(cell);
-			if (obj.Tool!=GardenTool.Birch && !obj.Rotates) continue;
+			if (obj.Tool is <=GardenTool.Mushroom or GardenTool.Stones or GardenTool.Boardwalk or
+				GardenTool.Channel or GardenTool.Pumpkin or GardenTool.Strawberry or
+				>=GardenTool.Lavender and <=GardenTool.Daisy or GardenTool.Lupin or GardenTool.Fern) continue;
 			float turn = obj.Turn*Pi/3;
-			_fixtures.Add(new(Point(cell),obj.Tool,new(Sin(turn),Cos(turn))));
+			var o = Point(cell);
+			_fixtures.Add(new(o,obj.Tool,new(Sin(turn),Cos(turn))));
+			// Include the full width of the shared edge of two ponds.
+			if (!obj.Pool && obj.Tool is not (GardenTool.Fence or GardenTool.Hedge)) continue;
+			for (int edge=0;edge<3;edge++)
+			{
+				var other = HexDirections.GetNeighbor(cell,edge);
+				if (obj.Pool ? !plan.At(other).Pool : plan.At(other).Tool!=obj.Tool) continue;
+				var end = Point(other);
+				_fixtures.Add(new(o.Lerp(end,.5f),obj.Tool,(end-o).Normalized(),true));
+			}
 		}
 	}
 
@@ -70,7 +101,7 @@ internal sealed class GardenFootpath
 	{
 		var piece = _plan.At(Nearest(target));
 		Vector2 front = Vector2.Down.Rotated(-piece.Turn*Pi/3);
-		bool bench = piece.Tool==GardenTool.Bench;
+		bool bench = piece.Seat;
 		float distance = bench ? 1.777f : 2.519f;
 		for (int ring=0;ring<2;ring++)
 		{
@@ -154,7 +185,7 @@ internal sealed class GardenFootpath
 		Fixture? seat = null;
 		foreach (var item in _fixtures)
 		{
-			if (item.Tool!=GardenTool.Bench) continue;
+			if (item.Tool is not (GardenTool.Bench or GardenTool.Swing)) continue;
 			float d = item.Center.DistanceSquaredTo(here);
 			if (d>=best) continue;
 			seat = item;
@@ -167,15 +198,25 @@ internal sealed class GardenFootpath
 	{
 		if (OnDeck(here,out var z) && z<=_span) return Footing.Deck;
 		var cell = Nearest(here);
-		if (!_plan.At(cell).Path) return Footing.Grass;
+		var piece = _plan.At(cell);
+		if (!piece.Path) return Footing.Grass;
+		var surface = piece.Timber ? Footing.Deck : Footing.Rock;
 		var offset = here-Point(cell);
-		if (offset.LengthSquared()<.196f) return Footing.Rock;
+		if (offset.LengthSquared()<(piece.Timber ? .381f : .196f)) return surface;
+		if (piece.Tool==GardenTool.Footbridge)
+		{
+			var v = offset.Rotated(piece.Turn*Pi/3);
+			if (Abs(v.X)<.531f && Abs(v.Y)<.973f) return Footing.Deck;
+		}
 		int exits = _plan.Exits(cell);
 		for (int i=0;i<6;i++)
 		{
 			if ((exits&(1<<i))==0) continue;
 			var direction = (Point(HexDirections.GetNeighbor(cell,i))-Point(cell)).Normalized();
-			if (offset.Dot(direction)>0 && Abs(offset.Cross(direction))<.364f) return Footing.Rock;
+			if (offset.Dot(direction)<=0) continue;
+			bool boards = piece.Timber || _plan.At(HexDirections.GetNeighbor(cell,i)).Timber;
+			if (Abs(offset.Cross(direction))<(boards?.419f:.364f))
+				return boards ? Footing.Deck : Footing.Rock;
 		}
 		return Footing.Grass;
 	}

@@ -2,13 +2,13 @@ using Godot;
 
 public partial class GameManager
 {
-	private sealed record GardenRequest(GardenSlot Slot, Season? Gift);
+	private sealed record GardenRequest(GardenSlot Slot, GardenGift? Gift);
 	private static GardenRequest _gardenRequest;
-	private Season? _gardenGift;
+	private GardenGift? _gardenGift;
 	private GardenSlot _gardenSlot;
 	internal static bool GardenRequested => _gardenRequest != null;
 
-	internal static void PrepareGarden(GardenSlot slot, Season? gift)
+	internal static void PrepareGarden(GardenSlot slot, GardenGift? gift)
 	{
 		ClearTutorialSkipRequest();
 		_gardenRequest = new(slot,gift);

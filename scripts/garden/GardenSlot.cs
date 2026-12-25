@@ -15,11 +15,16 @@ internal sealed class GardenSlot
 	public bool Recovered { get; private set; }
 	public bool Damaged { get; private set; }
 
-	public GardenSlot(int number)
+	public GardenSlot(int number) : this(number is >=1 and <=Count ?
+		ProjectSettings.GlobalizePath($"user://inselgarten-{number}.txt") :
+		throw new ArgumentOutOfRangeException(nameof(number)))
 	{
-		if (number<1 || number>Count) throw new ArgumentOutOfRangeException(nameof(number));
 		Number = number;
-		_path = ProjectSettings.GlobalizePath($"user://inselgarten-{number}.txt");
+	}
+
+	internal GardenSlot(string path)
+	{
+		_path=path;
 		Plan = Read(_path);
 		_rotate = Plan != null;
 		if (Plan == null)
@@ -34,7 +39,7 @@ internal sealed class GardenSlot
 	{
 		try
 		{
-			if (!File.Exists(path) || new FileInfo(path).Length>128) return null;
+			if (!File.Exists(path) || new FileInfo(path).Length>GardenPlan.MaxInput+3) return null;
 			return GardenPlan.Parse(File.ReadAllText(path));
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)

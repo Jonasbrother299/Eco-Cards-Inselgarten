@@ -5,6 +5,7 @@ render_mode unshaded;
 // inlaid disk and its channels travel together through a sixth of a turn.
 uniform sampler2D patina : repeat_enable, filter_linear_mipmap;
 instance uniform int joined = 0;
+instance uniform vec2 partner = vec2(0.);
 instance uniform float bearing = 0.;
 instance uniform vec4 channels = vec4(9., 3., 0., 0.); // open ports, inlet, kind, grain
 instance uniform vec4 motion = vec4(0., 0., 0., 0.);   // twist, flood, cursor, hint
@@ -46,7 +47,9 @@ void fragment() {
 		float sun = clamp(.15+shade*.67+.22*grain,0.,1.);
 		vec3 gold = mix(brass*.79,glint,sun);
 		bool fixed_tile = channels.z==1. || channels.z==2.;
-		bool gear = channels.z>=3.;
+		bool belt = channels.z==5.;
+		bool gear = channels.z>=3. && !belt;
+		vec3 jade = mix(vec3(.156,.424,.19),vec3(.633,.959,.407),sun);
 		vec3 wood = mix(vec3(.58,.278,.112), vec3(.995,.728,.399),.29+.44*worn+.24*shade);
 		vec3 rim = mix(enamel*.73,enamel*1.68,grain*.63+shade*.37);
 		vec3 paint = mix(bark,gold,clamp(sun+.09,0.,1.));
@@ -65,6 +68,14 @@ void fragment() {
 		if (gear) {
 			float groove = 1.-smoothstep(.012,.012+aa, abs(r-.665));
 			paint = mix(paint,glint,groove);
+		}
+		if (belt) {
+			// A smooth green wheel with a travelling stitched rim. The two
+			// straps below always point at the coupled neighbour.
+			float ring = 1.-smoothstep(.059-aa,.059+aa,abs(r-.714));
+			float stitch = smoothstep(.16,.71,cos(18.*atan(board.y,board.x+.0001)));
+			paint = mix(paint,jade*(.6+.5*stitch),ring);
+			paint = mix(paint,glint,1.-smoothstep(.012,.012+aa,abs(r-.656)));
 		}
 		vec2 a = abs(p);
 		float bolt = min(length(a-vec2(0.,.827)),length(a-vec2(.7162,.4135)));
@@ -111,6 +122,13 @@ void fragment() {
 		float cursor = max(motion.z, motion.w*(.68+.32*flash));
 		float edge = smoothstep(.769-aa,.769+aa,h)*(1.-smoothstep(.828-aa,.828+aa,h));
 		paint = mix(paint,motion.w>0. || motion.z<.9 ? bright : vec3(1.,.952,.674),cursor*edge);
+		if (belt || gear) {
+			vec2 joint = vec2(dot(p,partner),abs(dot(p,vec2(partner.y,-partner.x))));
+			float tongue = max(.59-joint.x,abs(joint.y-.307)-.064);
+			paint = mix(paint,espresso,1.-smoothstep(.028-aa,.028+aa,tongue));
+			paint = mix(paint,belt ? jade : gold,1.-smoothstep(.0,aa,tongue));
+			paint = mix(paint,glint,1.-smoothstep(.019,.019+aa,length(joint-vec2(.65,.307))));
+		}
 		// Hide the thickness of the raised plate where two grooves meet.
 		if (seam && abs(motion.x)<.015) {
 			float bridge = (1.-smoothstep(.187-aa,.187+aa,groove))*(1.-smoothstep(.919,.951,h));

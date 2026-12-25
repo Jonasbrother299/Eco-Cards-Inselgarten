@@ -279,12 +279,12 @@ public partial class CameraRigController : Node3D
 		UpdateTransitionTargets();
 	}
 
-	internal void FrameMill()
+	internal void FrameMill(bool garden=false)
 	{
-		// Move towards the landing just enough to include the wheel while
-		// keeping the near shore above the hand. Regular games stay centred.
+		// Leave space for the hand in a match and both rows of the tool
+		// shelf in the garden. Keep the same pitch and landing to the right.
 		var right = new Vector3(Mathf.Cos(_targetYaw),0,-Mathf.Sin(_targetYaw));
-		FocusOffset = 2.72f * right + Vector3.Down * 1.03f;
+		FocusOffset = 2.72f * right + Vector3.Down * (garden?3.194f:1.03f);
 		_currentPivot = _targetPivot = GetDefaultPivotPosition();
 		_currentPitch = _targetPitch = Mathf.DegToRad(36f);
 		_resolvedCollisionDistance = _currentDistance = _targetDistance =

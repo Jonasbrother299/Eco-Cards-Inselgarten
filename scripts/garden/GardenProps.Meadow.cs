@@ -3,41 +3,66 @@ using static Godot.Mathf;
 
 internal partial class GardenProps
 {
+	private readonly GardenGround _ground=new();
+
 	// Tile variants can be rotated independently of the furniture. Express
 	// the six possible outgoing paths in board space, then test in metres.
-	private void Meadow(HexTile tile,GardenPiece prop,int exits)
+	private void Meadow(HexTile tile,GardenPiece prop,int exits,int water,int banks)
 	{
 		if (prop.Tool<GardenTool.Stones)
 		{
-			tile.SetGroundClearance(null);
+			tile.SetGroundClearance(null,_ground,false);
 			return;
 		}
 		Basis board = tile.Basis;
 		Basis turn = new(Vector3.Up,-prop.Turn*Pi/3);
-		var paths = new Vector2[System.Numerics.BitOperations.PopCount((uint)exits)];
-		int n = 0;
+		var paths = new (Vector2 Ray,float Width)[System.Numerics.BitOperations.PopCount((uint)(exits|water))];
+		int n=0;
 		for (int edge=0;edge<6;edge++)
 		{
-			if ((exits & (1<<edge))==0) continue;
-			var next = _board.GetTileView(HexDirections.GetNeighbor(tile.Coord,edge));
-			var ray = next.Position-tile.Position;
-			paths[n++] = new Vector2(ray.X,ray.Z).Normalized();
+			if (((exits|water)&(1<<edge))==0) continue;
+			var next=_board.GetTileView(HexDirections.GetNeighbor(tile.Coord,edge));
+			var ray=next.Position-tile.Position;
+			float width=(banks&(1<<edge))!=0 ? .706f : (exits&(1<<edge))==0 ? .27f : prop.Timber ? .48f : .396f;
+			paths[n++]=(new Vector2(ray.X,ray.Z).Normalized(),width);
 		}
 		bool Clear(Vector2 point)
 		{
 			var v = board*new Vector3(point.X,0,point.Y);
 			var local = turn*v;
 			float x = Abs(local.X), z = Abs(local.Z);
-			if (prop.Tool == GardenTool.Well) return v.LengthSquared() < .67f;
-			if (prop.Tool == GardenTool.Bench) return x < .812f && z < .413f;
-			if (prop.Tool == GardenTool.Lantern) return Abs(local.X+.38f)<.24f && z < .258f;
-			if (prop.Tool == GardenTool.Arbor && Abs(x-.766f)<.14f && z<.322f) return true;
-			if (v.LengthSquared() < .22f) return true;
+			float rr=v.LengthSquared();
+			if (prop.Botanical) return prop.Tool switch
+			{
+				GardenTool.Pumpkin => rr<.588f,
+				GardenTool.Strawberry => rr<.412f,
+				>=GardenTool.Cherry and <=GardenTool.Willow => rr<.074f,
+				_ => false
+			};
+			bool footprint=prop.Tool switch
+			{
+				GardenTool.Well => rr<.695f,
+				GardenTool.Bench => x<.812f && z<.413f,
+				GardenTool.Lantern => Abs(local.X+.38f)<.24f && z<.258f,
+				GardenTool.Arbor => Abs(x-.766f)<.14f && z<.322f || rr<.22f,
+				GardenTool.Hedge => rr<.211f,
+				GardenTool.Garland or GardenTool.Fence or GardenTool.Windmill => rr<.055f,
+				GardenTool.Pavilion or GardenTool.Greenhouse => x<.914f && z<.883f,
+				GardenTool.Swing => Abs(x-.797f)<.173f && z<.606f,
+				GardenTool.Firepit => rr<.462f,
+				GardenTool.Boardwalk => rr<.484f,
+				GardenTool.Footbridge => x<.631f && z<.89f,
+				GardenTool.Channel => rr<.171f,
+				GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => rr<.874f,
+				_ when prop.Water => rr<.594f,
+				_ => rr<.22f
+			};
+			if (footprint) return true;
 			var p = new Vector2(v.X,v.Z);
-			foreach (var ray in paths)
-				if (ray.Dot(p)>=0 && Abs(ray.Cross(p)) < .374f) return true;
+			foreach (var (ray,width) in paths)
+				if (ray.Dot(p)>=0 && Abs(ray.Cross(p)) < width) return true;
 			return false;
 		}
-		tile.SetGroundClearance(Clear);
+		tile.SetGroundClearance(Clear,_ground,prop.Water || prop.Path);
 	}
 }

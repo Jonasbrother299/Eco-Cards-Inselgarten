@@ -2,6 +2,16 @@ using Godot;
 
 public static class VisibilityRangeUtility
 {
+	// The importer keeps the high-detail stone bevels until they are well
+	// below one pixel. Let them simplify earlier on the smaller profiles.
+	// Never apply this to hand-authored transitions on leaf cards or grass.
+	internal static float ImportedLod(GraphicsDetail detail,float balanced) => detail switch
+	{
+		GraphicsDetail.Economy => balanced*.7f,
+		GraphicsDetail.Balanced => balanced,
+		_ => 1f
+	};
+
 	public static void Configure(
 		Node root,
 		bool enabled,

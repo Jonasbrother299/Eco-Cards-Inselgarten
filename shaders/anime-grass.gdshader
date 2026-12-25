@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
+#include "res://shaders/island_time.gdshaderinc"
 
 global uniform vec4 mill_season;
 
@@ -40,7 +41,8 @@ instance uniform vec4 grass_border_directions_01 = vec4(0.0);
 instance uniform vec4 grass_border_directions_23 = vec4(0.0);
 instance uniform vec4 grass_border_directions_45 = vec4(0.0);
 instance uniform vec4 grass_outer_edges_0123 = vec4(0.0);
-instance uniform vec2 grass_outer_edges_45 = vec2(0.0);
+// xy: last two bank edges, zw: uniform dryness and size across all neighbours.
+instance uniform vec4 grass_outer_edges_45 = vec4(0.0);
 instance uniform vec4 grass_neighbor_dry_01 = vec4(0.0);
 instance uniform vec4 grass_neighbor_dry_23 = vec4(0.0);
 instance uniform vec4 grass_neighbor_dry_45 = vec4(0.0);
@@ -66,183 +68,48 @@ float hash_position(vec2 position) {
 	return fract(sin(dot(position, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-float crosses_border(
-	vec2 position,
-	vec2 direction,
-	float edge_distance,
-	float active
-) {
-	return active * step(edge_distance, dot(position, direction));
+vec4 projections(vec2 p) {
+	return vec4(dot(p,grass_border_directions_01.xy), dot(p,grass_border_directions_01.zw),
+	            dot(p,grass_border_directions_23.xy), dot(p,grass_border_directions_23.zw));
 }
 
-float neighbor_blend_weight(
-	vec2 position,
-	vec2 direction,
-	float edge_distance,
-	float active
-) {
-	return active * smoothstep(
-		edge_distance - tile_color_blend_width,
-		edge_distance,
-		dot(position, direction)
-	);
+vec2 last_edges(vec2 p) {
+	return vec2(dot(p,grass_border_directions_45.xy), dot(p,grass_border_directions_45.zw));
 }
 
-vec2 dry_neighbor_contribution(float neighbor_dry, float edge_weight) {
-	return vec2(neighbor_dry * edge_weight, edge_weight);
-}
-
-vec3 state_neighbor_contribution(vec2 neighbor_state, float edge_weight) {
-	return vec3(neighbor_state * edge_weight, edge_weight);
-}
-
-// Only playable plots need to blend their neighbours and clip the island edge.
-// Distant batches never sample the six surrounding plots.
-vec2 plot_state(vec3 instance_world_position, vec3 undeformed_world_position,
-		out float outside_border, out float dryness) {
-	if (grass_border.z <= 0.0) {
-		outside_border = 0.0;
-		dryness = grass_state.z;
-		return grass_state.xy;
-	}
-
-	vec2 border_position = instance_world_position.xz - grass_border.xy;
-	float border_edge = max(grass_border.z - grass_border.w, 0.0);
+// Only plots next to a different neighbour need to blend. The boundary
+// still clips the bank, even when the meadow itself has a uniform colour.
+vec2 plot_state(vec3 root, vec3 point, out float outside_border, out float dryness) {
 	outside_border = 0.0;
-	outside_border = max(outside_border, crosses_border(
-		border_position,
-		grass_border_directions_01.xy,
-		border_edge,
-		grass_outer_edges_0123.x));
-	outside_border = max(outside_border, crosses_border(
-		border_position,
-		grass_border_directions_01.zw,
-		border_edge,
-		grass_outer_edges_0123.y));
-	outside_border = max(outside_border, crosses_border(
-		border_position,
-		grass_border_directions_23.xy,
-		border_edge,
-		grass_outer_edges_0123.z));
-	outside_border = max(outside_border, crosses_border(
-		border_position,
-		grass_border_directions_23.zw,
-		border_edge,
-		grass_outer_edges_0123.w));
-	outside_border = max(outside_border, crosses_border(
-		border_position,
-		grass_border_directions_45.xy,
-		border_edge,
-		grass_outer_edges_45.x));
-	outside_border = max(outside_border, crosses_border(
-		border_position,
-		grass_border_directions_45.zw,
-		border_edge,
-		grass_outer_edges_45.y));
+	dryness = grass_state.z;
+	if (grass_border.z <= 0.) return grass_state.xy;
+	vec2 p = root.xz - grass_border.xy;
+	vec4 proj = projections(p);
+	vec2 last = last_edges(p);
+	float edge = max(grass_border.z - grass_border.w, 0.);
+	outside_border = min(1., dot(grass_outer_edges_0123, step(vec4(edge), proj)) +
+		dot(grass_outer_edges_45.xy, step(vec2(edge), last)));
+	if (grass_outer_edges_45.zw == vec2(1.)) return grass_state.xy;
 
-	float neighbor_weight_0 = neighbor_blend_weight(
-		border_position,
-		grass_border_directions_01.xy,
-		grass_border.z,
-		grass_neighbor_dry_01.y);
-	float neighbor_weight_1 = neighbor_blend_weight(
-		border_position,
-		grass_border_directions_01.zw,
-		grass_border.z,
-		grass_neighbor_dry_01.w);
-	float neighbor_weight_2 = neighbor_blend_weight(
-		border_position,
-		grass_border_directions_23.xy,
-		grass_border.z,
-		grass_neighbor_dry_23.y);
-	float neighbor_weight_3 = neighbor_blend_weight(
-		border_position,
-		grass_border_directions_23.zw,
-		grass_border.z,
-		grass_neighbor_dry_23.w);
-	float neighbor_weight_4 = neighbor_blend_weight(
-		border_position,
-		grass_border_directions_45.xy,
-		grass_border.z,
-		grass_neighbor_dry_45.y);
-	float neighbor_weight_5 = neighbor_blend_weight(
-		border_position,
-		grass_border_directions_45.zw,
-		grass_border.z,
-		grass_neighbor_dry_45.w);
-	vec2 dry_border_position = undeformed_world_position.xz - grass_border.xy;
-	float dry_neighbor_weight_0 = neighbor_blend_weight(
-		dry_border_position,
-		grass_border_directions_01.xy,
-		grass_border.z,
-		grass_neighbor_dry_01.y);
-	float dry_neighbor_weight_1 = neighbor_blend_weight(
-		dry_border_position,
-		grass_border_directions_01.zw,
-		grass_border.z,
-		grass_neighbor_dry_01.w);
-	float dry_neighbor_weight_2 = neighbor_blend_weight(
-		dry_border_position,
-		grass_border_directions_23.xy,
-		grass_border.z,
-		grass_neighbor_dry_23.y);
-	float dry_neighbor_weight_3 = neighbor_blend_weight(
-		dry_border_position,
-		grass_border_directions_23.zw,
-		grass_border.z,
-		grass_neighbor_dry_23.w);
-	float dry_neighbor_weight_4 = neighbor_blend_weight(
-		dry_border_position,
-		grass_border_directions_45.xy,
-		grass_border.z,
-		grass_neighbor_dry_45.y);
-	float dry_neighbor_weight_5 = neighbor_blend_weight(
-		dry_border_position,
-		grass_border_directions_45.zw,
-		grass_border.z,
-		grass_neighbor_dry_45.w);
-
-	vec2 dry_blend = vec2(grass_state.z, 1.0);
-	dry_blend += dry_neighbor_contribution(
-		grass_neighbor_dry_01.x,
-		dry_neighbor_weight_0);
-	dry_blend += dry_neighbor_contribution(
-		grass_neighbor_dry_01.z,
-		dry_neighbor_weight_1);
-	dry_blend += dry_neighbor_contribution(
-		grass_neighbor_dry_23.x,
-		dry_neighbor_weight_2);
-	dry_blend += dry_neighbor_contribution(
-		grass_neighbor_dry_23.z,
-		dry_neighbor_weight_3);
-	dry_blend += dry_neighbor_contribution(
-		grass_neighbor_dry_45.x,
-		dry_neighbor_weight_4);
-	dry_blend += dry_neighbor_contribution(
-		grass_neighbor_dry_45.z,
-		dry_neighbor_weight_5);
-	dryness = clamp(dry_blend.x / dry_blend.y, 0.0, 1.0);
-
-	vec3 state_blend = vec3(grass_state.xy, 1.0);
-	state_blend += state_neighbor_contribution(
-		grass_neighbor_state_01.xy,
-		neighbor_weight_0);
-	state_blend += state_neighbor_contribution(
-		grass_neighbor_state_01.zw,
-		neighbor_weight_1);
-	state_blend += state_neighbor_contribution(
-		grass_neighbor_state_23.xy,
-		neighbor_weight_2);
-	state_blend += state_neighbor_contribution(
-		grass_neighbor_state_23.zw,
-		neighbor_weight_3);
-	state_blend += state_neighbor_contribution(
-		grass_neighbor_state_45.xy,
-		neighbor_weight_4);
-	state_blend += state_neighbor_contribution(
-		grass_neighbor_state_45.zw,
-		neighbor_weight_5);
-	return state_blend.xy / max(state_blend.z, 0.0001);
+	float inner = grass_border.z - tile_color_blend_width;
+	vec4 mask = vec4(grass_neighbor_dry_01.yw, grass_neighbor_dry_23.yw);
+	vec2 end = grass_neighbor_dry_45.yw;
+	if (grass_outer_edges_45.z == 0.) {
+		vec2 q = point.xz - grass_border.xy;
+		vec4 w = mask * smoothstep(inner, grass_border.z, projections(q));
+		vec2 tail = end * smoothstep(inner, grass_border.z, last_edges(q));
+		float dry = grass_state.z + dot(w, vec4(grass_neighbor_dry_01.xz, grass_neighbor_dry_23.xz))
+			+ dot(tail, grass_neighbor_dry_45.xz);
+		dryness = clamp(dry / (1. + dot(w, vec4(1.)) + tail.x + tail.y), 0., 1.);
+	}
+	if (grass_outer_edges_45.w > 0.) return grass_state.xy;
+	vec4 weights = mask * smoothstep(inner, grass_border.z, proj);
+	vec2 rest = end * smoothstep(inner, grass_border.z, last);
+	vec2 size = grass_state.xy + grass_neighbor_state_01.xy * weights.x +
+		grass_neighbor_state_01.zw * weights.y + grass_neighbor_state_23.xy * weights.z +
+		grass_neighbor_state_23.zw * weights.w + grass_neighbor_state_45.xy * rest.x +
+		grass_neighbor_state_45.zw * rest.y;
+	return size / (1. + dot(weights,vec4(1.)) + rest.x + rest.y);
 }
 
 void vertex() {
@@ -250,9 +117,6 @@ void vertex() {
 	vec3 undeformed_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float instance_random = hash_position(
 		instance_world_position.xz + vec2(grass_state.w * 7.31, grass_state.w * 3.17)
-	);
-	float shape_random = hash_position(
-		instance_world_position.zx + vec2(19.17, 47.73)
 	);
 	float painted_normal_x = texture(
 		wind_noise,
@@ -297,18 +161,17 @@ void vertex() {
 	vec2 cross_direction = vec2(-wind_direction.y, wind_direction.x);
 	float wave_phase = TAU * (
 		dot(instance_world_position.xz, wind_direction) * wind_wave_scale +
-		TIME * grass_wind.x
+		ISLAND_TIME * grass_wind.x
 	);
 	float detail_phase = TAU * (
 		dot(instance_world_position.xz, cross_direction) * wind_detail_scale -
-		TIME * grass_wind.z
+		ISLAND_TIME * grass_wind.z
 	);
 	float wave = sin(wave_phase);
 	float detail = sin(detail_phase + wave * 0.35);
 	float bend =
 		wave * grass_wind.y +
 		detail * grass_wind.w;
-	float shape_curve = mix(0.004, 0.014, shape_random);
 	float curve_profile = blade_tip * blade_tip;
 	// Tufts have equal X and Z scales. Projection onto the two ground
 	// axes gives the same direction as a normalized inverse transform.
@@ -316,11 +179,9 @@ void vertex() {
 		dot(MODEL_MATRIX[0].xz, wind_direction),
 		dot(MODEL_MATRIX[2].xz, wind_direction)
 	), vec2(1.0, 0.0));
-	float curve_angle = shape_random * TAU;
-	vec2 curve_direction = vec2(cos(curve_angle), sin(curve_angle));
 
 	VERTEX.y *= max(blended_grass_state.y * height_patch, 0.0);
-	VERTEX.xz += curve_direction * shape_curve * curve_profile;
+	VERTEX.xz += INSTANCE_CUSTOM.gb * curve_profile;
 	VERTEX.xz += local_wind * bend * blade_tip;
 	VERTEX.y -= abs(bend) * blade_tip * 0.10;
 	VERTEX.xz *= mix(0.18, 1.0, blocker_visibility);
@@ -356,7 +217,7 @@ void fragment() {
 		gust_direction.x
 	);
 	float gust_time =
-		TIME * grass_wind.x * wind_gust_speed_multiplier;
+		ISLAND_TIME * grass_wind.x * wind_gust_speed_multiplier;
 	vec2 gust_primary_space = vec2(
 		dot(grass_root_world_position, gust_direction) * 0.72,
 		dot(grass_root_world_position, gust_cross_direction) * 1.45

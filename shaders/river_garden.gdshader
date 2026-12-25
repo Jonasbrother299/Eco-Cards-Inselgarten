@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
+#include "res://shaders/island_time.gdshaderinc"
 
 global uniform vec4 mill_season;
 
@@ -11,8 +12,8 @@ void vertex() {
 	// A slight heave on the water. Higher up the bend of a reed increases
 	// towards the tip while the root stays under the surface.
 	vec2 p = VERTEX.xz;
-	float wind = sin(dot(p, vec2(0.39, 0.21)) + TIME * 1.64);
-	float swell = sin(dot(p, vec2(1.38, 0.78)) - TIME * 1.21) + 0.4 * wind;
+	float wind = sin(dot(p, vec2(0.39, 0.21)) + ISLAND_TIME * 1.64);
+	float swell = sin(dot(p, vec2(1.38, 0.78)) - ISLAND_TIME * 1.21) + 0.4 * wind;
 	float height = max(0.0, VERTEX.y);
 	float blade = smoothstep(0.08, 0.48, height);
 	VERTEX.y += (1.0 - blade) * 0.012 * swell;

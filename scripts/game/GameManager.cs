@@ -511,7 +511,7 @@ public partial class GameManager : Node
 
 		_mainTreeTile = _boardManager.GetTileView(mainTreeCoord);
 		_cameraRig.ConfigureBoardContext(_boardManager, _mainTreeTile);
-		if (_mill != null) _cameraRig.FrameMill();
+		if (_mill != null) _cameraRig.FrameMill(_gardenSlot!=null);
 	}
 
 	public bool ContinueAfterVictory()

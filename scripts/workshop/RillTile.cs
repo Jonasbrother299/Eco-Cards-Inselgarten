@@ -21,13 +21,19 @@ internal partial class RillTile : ColorRect
 		_cap.Spring = index==0;
 		_cap.Flower = game.Bed(index);
 		_cap.Season = game.Season;
+		_cap.Relative = game.PartnerStep(index,1);
+		if (game.Mate[index]>=0)
+		{
+			Vector2 direction = Point(game.Cells[game.Mate[index]])-Point(game.Cells[index]);
+			SetInstanceShaderParameter("partner",direction.Normalized());
+		}
 		Refresh(game,0,0,true);
 	}
 
 	internal void Refresh(RillPuzzle game, int step, int origin, bool instant=false)
 	{
 		int i = _index;
-		float motif = i==0 ? 1 : game.Bed(i) ? 2 : game.Mate[i]>i ? 3 : game.Mate[i]>=0 ? 4 : 0;
+		float motif = i==0 ? 1 : game.Bed(i) ? 2 : game.BeltAt(i) ? 5 : game.Mate[i]>i ? 3 : game.Mate[i]>=0 ? 4 : 0;
 		SetInstanceShaderParameter("channels",new Vector4(game.Ports(i),game.From[i],motif,i*.3181f));
 		SetInstanceShaderParameter("bearing",game.TurnAt(i)*Pi/3f);
 		int joined = 0;
@@ -59,7 +65,7 @@ internal partial class RillTile : ColorRect
 
 	private void ShowState()
 	{
-		SetInstanceShaderParameter("motion",new Vector4(_twist,_fill,_highlight,_cap.Hint==0 ? 0 : 1));
+		SetInstanceShaderParameter("motion",new Vector4(_twist,_fill,_highlight,_cap.Hint==0 || _highlight<.9f ? 0 : 1));
 		_cap.Bloom = SmoothStep(.41f,1f,_fill);
 		_cap.Spark = _glint;
 		_cap.QueueRedraw();

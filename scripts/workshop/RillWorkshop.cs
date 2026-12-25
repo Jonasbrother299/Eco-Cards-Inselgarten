@@ -8,7 +8,7 @@ internal partial class RillWorkshop : Control
 {
 	private RillNotebook _book;
 	private RillPuzzle Game => _book.Now;
-	private Action<Season?> _leave;
+	private Action<GardenGift?> _leave;
 	private Control _table;
 	private RillTile[] _tiles;
 	private ShaderMaterial _wood;
@@ -17,10 +17,11 @@ internal partial class RillWorkshop : Control
 	private readonly Button[] _level = new Button[RillPuzzle.Count];
 	private readonly MillSymbol[] _star = new MillSymbol[RillPuzzle.Count];
 	private readonly MillSymbol[] _mark = new MillSymbol[4];
+	private Button _intro, _master;
 	private Button _undo, _hint, _next, _gift, _left, _right;
 	private bool _disabled, _open;
 
-	internal static void Enter(Node parent, Action<Season?> leave, int? level = null)
+	internal static void Enter(Node parent, Action<GardenGift?> leave, int? level = null)
 	{
 		var board = new RillWorkshop
 		{
@@ -72,12 +73,17 @@ internal partial class RillWorkshop : Control
 		_right = KeyButton(bar,"Clockwise","Rechts   ·   E",604,8,186,55,() => Turn(1));
 
 		var side = Panel(page,1029,40,421,824,new Color("102d2bf9"),24,2);
-		Text(side,"Mühlenwerkstatt",10,8,401,87,39,Paper,center:true).AddThemeFontOverride("font",Display);
+		Text(side,"Mühlenwerkstatt",10,7,401,60,37,Paper,center:true).AddThemeFontOverride("font",Display);
+		_intro = KeyButton(side,"RillPage1","Grundkurs",27,70,173,47,() => SelectPage(0));
+		_master = KeyButton(side,"RillPage2","Meisterstücke",211,70,183,47,() => SelectPage(1));
+		_intro.TooltipText = "Aufgaben 1 bis 8   ·   Bild auf";
+		_master.TooltipText = "Aufgaben 9 bis 16   ·   Bild ab";
 		for (int i=0;i<_level.Length;i++)
 		{
 			int id = i;
 			var b = _level[i] = KeyButton(side,"Level"+(i+1),(i+1).ToString(),
-				28+(i%4)*94,102+(i/4)*70,82,58,() => Level(id));
+				28+(i%4)*94,129+(i/4%2)*59,82,52,() => Level(id));
+			b.TooltipText = _book.Title(i)+"   ·   "+(i%RillPuzzle.PerPage+1);
 			_star[i] = MillSymbol.Put(b,MillSymbol.Mark.Star,Gold,56,4,21);
 		}
 		_status = Text(side,"",27,248,367,41,23,Gold,true);
@@ -111,9 +117,13 @@ internal partial class RillWorkshop : Control
 		var season = Game.Season;
 		_name.Text = Game.Title;
 		for (int n=0;n<4;n++) _mark[n].Visible = n==(int)season;
+		Style(_intro,21,Game.Prize.Page==0);
+		Style(_master,21,Game.Prize.Page==1);
 		for (int n=0;n<_level.Length;n++)
 		{
-			Style(_level[n],26,n==i);
+			_level[n].Visible = n/RillPuzzle.PerPage==Game.Prize.Page;
+			if (!_level[n].Visible) continue;
+			Style(_level[n],24,n==i);
 			_star[n].Visible = _book.Complete(n);
 			_star[n].SelfModulate = n==i ? Ink : Colors.White;
 		}
@@ -129,6 +139,8 @@ internal partial class RillWorkshop : Control
 				2 => "Versorge beide Beete. Auch alle Arme der Gabel müssen anschließen.",
 				3 => "Hier kann das Wasser im Kreis fließen. Verbinde alle Rinnen ohne offene Enden.",
 				4 => "Zahnräder greifen ineinander. Drehst du eins, läuft sein Partner rückwärts.",
+				8 or 9 => "Der grüne Riemen dreht beide Räder in dieselbe Richtung. Achte auf die zwei grünen Laschen.",
+				>=10 => "Grüne Riemen laufen gleichsinnig, Zahnräder gegeneinander. Wähle ein Rad, um das Paar zu sehen.",
 				_ => "Verbinde alle Rinnen und Beete. Beachte die gekoppelte Drehung der Zahnräder."
 			};
 		_record.Text = !_book.Saved ? "Speichern fehlgeschlagen" :
@@ -138,8 +150,8 @@ internal partial class RillWorkshop : Control
 		_left.Disabled = _right.Disabled = Game.Solved;
 		_next.Visible = Game.Solved;
 		_next.Text = i==RillPuzzle.Count-1 ? "Zur ersten Rinne   ·   Enter" : "Nächste Aufgabe   ·   Enter";
-		_gift.Visible = _book.Gift(season);
-		_gift.Text = GardenGifts.Title(season)+" ansehen   ·   T";
+		_gift.Visible = _book.Gift(Game.Prize);
+		_gift.Text = GardenGifts.Title(Game.Prize)+" ansehen   ·   T";
 		_reward.Visible = !_gift.Visible;
 		int first = i/2*2;
 		_reward.Text = $"Löse {first+1} und {first+2} für eine neue Gartenvorlage.";
@@ -149,10 +161,10 @@ internal partial class RillWorkshop : Control
 
 	private void Gift()
 	{
-		if (_book.Gift(Game.Season)) Leave(Game.Season);
+		if (_book.Gift(Game.Prize)) Leave(Game.Prize);
 	}
 
-	private void Leave(Season? earned)
+	private void Leave(GardenGift? earned)
 	{
 		if (!_open) return;
 		RestoreGarden();

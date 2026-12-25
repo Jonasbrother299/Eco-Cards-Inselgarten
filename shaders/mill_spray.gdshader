@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/island_time.gdshaderinc"
 
 uniform float flow = 0.;
 varying float glint;
@@ -9,7 +10,7 @@ void vertex() {
 	float side = seed.x < .32 ? -1. : 1.;
 	float lift = (1.87 + 2.21*seed.y) * flow;
 	float period = max(.22, 2.*lift/9.81);
-	float t = fract(TIME / period + seed.w) * period;
+	float t = fract(ISLAND_TIME / period + seed.w) * period;
 	vec3 velocity = vec3(side*(.3+seed.z*1.12),lift-9.81*t,(seed.x-.44)*.81);
 	vec3 origin = vec3(side*(.51+.36*seed.w),.018,(seed.z-.5)*.81);
 	vec3 offset = origin + velocity*t + vec3(0.,4.905*t*t,0.);

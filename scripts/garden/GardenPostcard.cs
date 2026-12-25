@@ -14,8 +14,7 @@ internal static class GardenPostcard
 	public const string Suffix = "-Garten.png";
 	private static ReadOnlySpan<byte> Label => "tEXtEcoCards-Garten\0"u8;
 	private const int Header = 33;
-	private const int CodeLength = 69;
-	private static int Block => Label.Length + CodeLength + 8;
+	private static int Block(int length) => Label.Length + length + 8;
 
 	public static GardenPlan FromBoard(BoardData board, Season season, bool evening, bool wheel)
 	{
@@ -50,11 +49,12 @@ internal static class GardenPostcard
 	{
 		if (image == null || image.IsEmpty() || plan == null) return false;
 		byte[] png = image.SavePngToBuffer();
-		if (png.Length < Header || plan.Code.Length != CodeLength) return false;
-		Span<byte> chunk = stackalloc byte[Block];
-		BinaryPrimitives.WriteInt32BigEndian(chunk,Block-12);
+		string code = plan.Code;
+		if (png.Length < Header || code.Length is not (GardenPlan.LegacyLength or GardenPlan.ExtendedLength)) return false;
+		Span<byte> chunk = stackalloc byte[Block(code.Length)];
+		BinaryPrimitives.WriteInt32BigEndian(chunk,chunk.Length-12);
 		Label.CopyTo(chunk[4..]);
-		Encoding.ASCII.GetBytes(plan.Code,chunk[(4+Label.Length)..^4]);
+		Encoding.ASCII.GetBytes(code,chunk[(4+Label.Length)..^4]);
 		BinaryPrimitives.WriteUInt32BigEndian(chunk[^4..],PngCrc(chunk[4..^4]));
 		try
 		{
@@ -117,23 +117,29 @@ internal static class GardenPostcard
 		try
 		{
 			using var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
-			if (!stream.CanSeek || stream.Length<Header+Block+24 || stream.Length>134217728) return null;
-			Span<byte> prefix = stackalloc byte[Header+Block];
+			if (!stream.CanSeek || stream.Length<Header+Block(GardenPlan.LegacyLength)+24 || stream.Length>134217728) return null;
+			Span<byte> prefix = stackalloc byte[Header+4];
 			stream.ReadExactly(prefix);
 			if (BinaryPrimitives.ReadUInt64BigEndian(prefix)!=0x89504E470D0A1A0A ||
 				BinaryPrimitives.ReadUInt32BigEndian(prefix[8..])!=13 ||
 				!prefix[12..16].SequenceEqual("IHDR"u8) ||
 				BinaryPrimitives.ReadUInt32BigEndian(prefix[29..])!=PngCrc(prefix[12..29])) return null;
-			Span<byte> chunk = prefix[Header..];
-			if (BinaryPrimitives.ReadInt32BigEndian(chunk)!=Block-12 || !chunk[4..].StartsWith(Label) ||
-				BinaryPrimitives.ReadUInt32BigEndian(chunk[^4..])!=PngCrc(chunk[4..^4])) return null;
+			// Only the two exact lengths may reach the stack allocation. The
+			// viewpoint begins immediately after the validated tEXt block.
+			int size = BinaryPrimitives.ReadInt32BigEndian(prefix[Header..]);
+			if (size!=Block(GardenPlan.LegacyLength)-12 && size!=Block(GardenPlan.ExtendedLength)-12) return null;
+			if (stream.Length<Header+size+12+24) return null;
+			Span<byte> chunk = stackalloc byte[size+8];
+			stream.ReadExactly(chunk);
+			if (!chunk.StartsWith(Label) ||
+				BinaryPrimitives.ReadUInt32BigEndian(chunk[^4..])!=PngCrc(chunk[..^4])) return null;
 			var spot = ReadView(stream);
 			stream.Seek(-12,SeekOrigin.End);
 			Span<byte> end = stackalloc byte[12];
 			stream.ReadExactly(end);
 			if (BinaryPrimitives.ReadUInt32BigEndian(end)!=0 || !end[4..8].SequenceEqual("IEND"u8) ||
 				BinaryPrimitives.ReadUInt32BigEndian(end[8..])!=0xae426082) return null;
-			var plan = GardenPlan.Parse(Encoding.ASCII.GetString(chunk[(4+Label.Length)..^4]));
+			var plan = GardenPlan.Parse(Encoding.ASCII.GetString(chunk[Label.Length..^4]));
 			if (plan!=null) view = spot;
 			return plan;
 		}

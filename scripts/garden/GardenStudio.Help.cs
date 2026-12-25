@@ -4,55 +4,94 @@ using static ForestUI;
 internal partial class GardenStudio
 {
 	private Panel _help;
-	private Button _closeHelp;
+	private Control _keys, _waterHelp;
+	private Button _closeHelp, _helpNext;
 
 	private void BuildHelp(Control frame)
 	{
 		_help = Panel(frame,40,36,1370,784,Ink,24,2);
 		_help.Name = "GardenHelp";
 		_help.Hide();
-		Text(_help,"Gartenwerkzeuge",51,24,1150,93,55,Paper).AddThemeFontOverride("font",Display);
+		_keys = Add(_help,new Control { Name="Shortcuts", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
+		Text(_keys,"Gartenwerkzeuge",51,24,1110,93,55,Paper).AddThemeFontOverride("font",Display);
 		void Column(int x,string title,(string Keys,string Action)[] items)
 		{
-			Text(_help,title,x,126,595,53,31,Gold,true);
-			int y = 201;
+			Text(_keys,title,x,126,595,53,31,Gold,true);
+			int y = 189;
 			foreach (var (keys,description) in items)
 			{
-				Text(_help,keys,x,y,261,53,22,Mint,true);
-				Text(_help,description,x+269,y,334,53,22,Paper,wrap:true);
-				y+=60;
+				Text(_keys,keys,x,y,244,48,21,Mint,true);
+				Text(_keys,description,x+250,y,364,48,21,Paper,wrap:true);
+				y+=53;
 			}
 		}
 		Column(52,"Bauen",new[]
 		{
-			("1 bis 9", "Werkzeug wählen"),
+			("Q / E   ·   1 bis 9", "Gruppe und Werkzeug wählen"),
 			("Klick oder Enter", "Setzen oder ersetzen"),
-			("Umschalt + Ziehen", "Mehrere Felder bemalen"),
-			("Esc beim Malen","Pinselzug verwerfen"),
+			("Umschalt + Ziehen", "Malen, mit Esc abbrechen"),
 			("Strg + Klick","Objekt und Winkel kopieren"),
+			("M  /  Alt + Ziehen","Versetzen oder tauschen"),
+			("X","Einzeln, Spiegel, Dreier, Kranz"),
 			("R","Um 60° drehen"),
 			("Entf  /  0","Entfernen  /  Spaten wählen"),
 			("Strg + Z  /  Strg + Y","Rückgängig  /  Wiederholen")
 		});
 		Column(710,"Ansicht",new[]
 		{
-			("B  /  L","Gartenplan  /  Raster oder Wege"),
-			("Pfeile oder Rechtsklick","Im Plan ein Feld wählen"),
-			("Ziehen links  /  rechts","Verschieben  /  drehen"),
+			("B  /  L  /  K","Gartenplan, Wege, Wasserplan"),
+			("Pfeile, Rechtsklick","Im Plan ein Feld wählen"),
+			("Ziehen links / rechts","Verschieben / drehen"),
 			("Mausrad","Ein- und auszoomen"),
-			("Leertaste  /  Pos1","Nahansicht  /  Übersicht"),
-			("J  /  F  /  G","Jahreszeit, Licht, Wasserrad"),
-			("P","Postkarte gestalten"),
-			("H  /  F1","Tipps ein oder aus  /  Hilfe")
+			("Leertaste  /  Pos1","Nahansicht / Übersicht"),
+			("J  /  F  /  G","Jahreszeit, Licht, Mühlrad"),
+			("T  /  V","Wetter / Bewegung anhalten"),
+			("P  /  H  /  N","Postkarte, Tipps, Gartenalbum"),
+			("Tab  /  E","Spazieren / sitzen oder bauen")
 		});
-		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,695,267,61,23,ClosePage,true);
-		Text(_help,"Tab startet den Spaziergang. E öffnet die Werkstatt oder setzt dich auf eine Bank.",350,682,968,79,21,Fog,wrap:true);
+		_waterHelp = Add(_help,new Control { Name="WaterHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
+		Text(_waterHelp,"Wasser und Verbindungen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		void Tip(int column,int row,GardenTool tool,string title,string hint)
+		{
+			var panel=Panel(_waterHelp,51+646*column,136+178*row,621,162,Spruce,16);
+			Add(panel,new TextureRect
+			{
+				Texture=Art(tool), TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+				StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,
+				ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter=Control.MouseFilterEnum.Ignore
+			},15,21,117,117);
+			Text(panel,title,150,9,453,43,25,Gold,true);
+			Text(panel,hint,150,53,446,95,21,Paper,wrap:true);
+		}
+		Tip(0,0,GardenTool.Spring,"Starte an der Quelle",
+			"Ziehe einen Bach von der Quelle oder vom Brunnen aus. Die Pfeile im Wasserplan K zeigen die Strömung.");
+		Tip(0,1,GardenTool.Waterwheel,"Bringe das Rad zum Laufen",
+			"Verbinde Wasserrad, Fontäne oder Kippbrunnen mit dem Bach. Teiche und Seerosen leiten das Wasser weiter.");
+		Tip(0,2,GardenTool.Strawberry,"Pflanze am Ufer",
+			"Die sechs Nachbarfelder eines fließenden Gewässers sind bewässert. Auch auf trockener Erde bleibt dein Garten erhalten.");
+		Tip(1,0,GardenTool.Footbridge,"Überquere den Bach",
+			"Drehe die Brücke mit R, bis ihre Enden zum Weg zeigen. L markiert im Gartenplan alle Wege vom Steg aus.");
+		Tip(1,1,GardenTool.Garland,"Spanne eine Lichterkette",
+			"Setze zwei Pfosten oder einen Pfosten und eine Laterne nebeneinander. Mit F schaltest du das Abendlicht ein.");
+		Tip(1,2,GardenTool.Hedge,"Fasse ein Beet ein",
+			"Benachbarte Hecken wachsen zusammen. Das klappt auch mit Zaunpfählen. Lass eine Lücke für deinen Spaziergang.");
+		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(!_waterHelp.Visible));
+		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
+		Text(_help,"Beim Spaziergang setzt du dich mit E auf eine Bank oder Schaukel. Am Steg öffnet E die Werkstatt.",345,678,562,92,19,Fog,wrap:true);
+	}
+
+	private void HelpPage(bool water)
+	{
+		_waterHelp.Visible=water;
+		_keys.Visible=!water;
+		_helpNext.Text=water?"Tasten und Steuerung":"Wasser und Verbindungen";
 	}
 
 	private void Help()
 	{
 		if (!_menu.Visible) Menu();
 		_page.Hide();
+		HelpPage(false);
 		_help.Show();
 		_closeHelp.GrabFocus();
 	}

@@ -3,6 +3,7 @@
 [resource]
 code = "shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, depth_test_default, cull_disabled, diffuse_lambert, specular_disabled;
+#include \"res://shaders/island_time.gdshaderinc\"
 
 global uniform vec4 mill_season;
 
@@ -31,7 +32,7 @@ float screen_dither_threshold(vec2 pixel_position) {
 void vertex() {
 	if (!IN_SHADOW_PASS) {
 		vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		float wind_time = TIME * wind_speed;
+		float wind_time = ISLAND_TIME * wind_speed;
 		float phase = dot(world_position.xz, vec2(0.31, 0.23));
 		vec2 wind_uv = world_position.xz * 0.035 +
 			vec2(wind_time * 0.025, wind_time * 0.018);

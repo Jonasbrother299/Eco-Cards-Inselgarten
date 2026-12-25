@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
+#include "res://shaders/island_time.gdshaderinc"
 
 // Part IDs and length along each petal come from LilySculpt. The root
 // remains planted as the stem lengthens, the bud splits and flowers open.
@@ -45,8 +46,8 @@ void vertex() {
 	}
 	// A coherent breeze across neighbouring plants, with a little delay
 	// between stems. Each head keeps its shape while the stem bends.
-	float phase = dot(MODEL_MATRIX[3].xz, vec2(0.392, 0.196)) + 0.691 * TIME;
-	float sway = sin(phase) * 0.088 + 0.021 * sin(3.8 * TIME + INSTANCE_CUSTOM.y);
+	float phase = dot(MODEL_MATRIX[3].xz, vec2(0.392, 0.196)) + 0.691 * ISLAND_TIME;
+	float sway = sin(phase) * 0.088 + 0.021 * sin(3.8 * ISLAND_TIME + INSTANCE_CUSTOM.y);
 	vec3 breeze = vec3(0.894, 0.0, 0.447);
 	vec2 local = normalize(vec2(dot(MODEL_MATRIX[0].xyz, breeze), dot(MODEL_MATRIX[2].xyz, breeze)));
 	float h = clamp(VERTEX.y / 1.48, 0.0, 1.0);

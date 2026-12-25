@@ -1,11 +1,27 @@
 using Godot;
+using System;
+using System.Collections.Generic;
 
 public partial class BakeGarden : Node
 {
 	public override void _Ready()
 	{
+		var args = OS.GetCmdlineUserArgs();
+		var pieces = new List<string>();
+		if (args.Length==0 || Array.IndexOf(args,"base")>=0)
+			pieces.AddRange(new[] { "Stones",GardenProps.Link,"Lantern","Bench","Arbor","Well" });
+		bool Section(string page) => args.Length==0 || Array.IndexOf(args,page)>=0;
+		foreach (var tool in Enum.GetValues<GardenTool>())
+		{
+			if (tool<GardenTool.Lavender) continue;
+			if (Section(tool<=GardenTool.Tomato ? "flora" : tool<=GardenTool.Garland ? "build" : "water") ||
+				(tool<=GardenTool.Fern && Section("flowers")) || (tool>=GardenTool.Cherry && tool<=GardenTool.Tomato && Section("trees")))
+				pieces.Add(tool.ToString());
+		}
+		if (Section("build")) pieces.AddRange(new[]{"DeckLink","FenceLink","HedgeLink","GarlandLink"});
+		if (Section("water")) pieces.Add("WaterLink");
 		foreach (bool far in new[] { false, true })
-		foreach (string item in new[] { "Stones",GardenProps.Link,"Lantern","Bench","Arbor","Well" })
+		foreach (string item in pieces)
 		{
 			using var joinery = new MillJoinery(far);
 			using var mesh = joinery.Furniture(item);

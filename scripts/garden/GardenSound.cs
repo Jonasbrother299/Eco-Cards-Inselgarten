@@ -8,6 +8,7 @@ internal enum Footing { Grass, Rock, Deck }
 internal sealed class GardenSound
 {
 	private readonly AudioStreamPlayer _forest, _river, _place;
+	private AudioStreamPlayer _rain;
 	private readonly AudioStreamPlayer[] _steps = new AudioStreamPlayer[3];
 	private readonly System.Random _random = new();
 	private float _riverDb, _forestDb = -22f;
@@ -46,13 +47,35 @@ internal sealed class GardenSound
 		if (Abs(_riverDb-level)>.12f) _river.VolumeDb = _riverDb = level;
 	}
 
+	internal void Shower(float amount)
+	{
+		if (_river==null) return;
+		if (amount<.008f)
+		{
+			if (_rain?.Playing==true) _rain.Stop();
+			return;
+		}
+		if (_rain==null)
+		{
+			_rain=new AudioStreamPlayer
+			{
+				Bus="RainAmbience", VolumeDb=-64f,
+				Stream=GD.Load<AudioStream>("res://assets/audio/ambiente/Rain/liecio-calming-rain-257596.mp3")
+			};
+			_river.GetParent().AddChild(_rain);
+			_rain.Finished+=()=>_rain.Play();
+		}
+		_rain.VolumeDb=LinearToDb(amount)-23f;
+		if (!_rain.Playing) _rain.Play();
+	}
+
 	internal void Place(GardenTool what)
 	{
 		if (_place==null || Time.GetTicksMsec()-_lastPlant<127) return;
 		_lastPlant = Time.GetTicksMsec();
-		if (what>=GardenTool.Stones)
+		if (what>=GardenTool.Stones && !new GardenPiece(what,0).Botanical)
 		{
-			Step(what is GardenTool.Stones or GardenTool.Well ? Footing.Rock : Footing.Deck);
+			Step(what is GardenTool.Stones or GardenTool.Well or >=GardenTool.Spring and not GardenTool.Footbridge ? Footing.Rock : Footing.Deck);
 			return;
 		}
 		_place.PitchScale = .9f+_random.NextSingle()*.16f;

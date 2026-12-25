@@ -135,6 +135,7 @@ internal partial class GardenStudio
 			!paths[0].EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return;
 		if (!_menu.Visible) Menu();
 		_help.Hide();
+		_album?.Hide();
 		OfferFile(paths[0]);
 	}
 

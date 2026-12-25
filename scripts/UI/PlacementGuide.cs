@@ -63,6 +63,22 @@ public partial class PlacementGuide : Control
 		QueueRedraw();
 	}
 
+	private readonly HashSet<HexCoord> _mirrors=new();
+
+	internal void Pattern(HexCoord at,GardenPattern mode,HexCoord? origin=null)
+	{
+		if (_mirrors.Count==0 && mode==GardenPattern.Single && origin==null) return;
+		_mirrors.Clear();
+		if (origin is { } first) _mirrors.Add(first);
+		if (mode!=GardenPattern.Single && !at.Equals(default))
+		{
+			Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
+			int n=GardenPlan.Copies(at,default,mode,points);
+			for (int i=1;i<n;i++) _mirrors.Add(points[i].At);
+		}
+		QueueRedraw();
+	}
+
 	public HexTile Navigate(HexTile from, Vector2 direction)
 	{
 		var camera = GetViewport().GetCamera3D();
@@ -101,7 +117,7 @@ public partial class PlacementGuide : Control
 
 	public override void _Process(double delta)
 	{
-		if (!Visible)
+		if (!IsVisibleInTree())
 			return;
 		var camera = GetViewport().GetCamera3D();
 		if (camera == null)
@@ -128,7 +144,7 @@ public partial class PlacementGuide : Control
 			Vector3 position = target.Position;
 			if (camera.IsPositionBehind(position))
 				continue;
-			bool selected = target.Tile == _selected;
+			bool selected = target.Tile == _selected || _mirrors.Contains(target.Tile.Coord);
 			if (OnlySelection && !selected) continue;
 			Color accent = target.Helpful ? ForestUI.Gold : new Color("f6ffb5");
 			Vector2 center = canvas * camera.UnprojectPosition(position);

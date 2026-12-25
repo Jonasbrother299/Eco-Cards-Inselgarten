@@ -21,7 +21,8 @@ internal partial class GardenStudio
 		var frame = Sheet(_menu,new(1450,856));
 		ForestBackdrop.Attach(_menu,image:"res://assets/garden/Inselgarten.png");
 		_page = Panel(frame,40,36,1370,784,Ink,24,2);
-		Text(_page,"Mein Inselgarten",47,21,709,89,55,Paper).AddThemeFontOverride("font",Display);
+		Text(_page,"Mein Inselgarten",47,21,512,89,51,Paper).AddThemeFontOverride("font",Display);
+		ProjectMenu(frame);
 		Action(_page,"Workshop","Mühlenwerkstatt   ·   W",902,36,416,66,23,Workshop);
 		Text(_page,"Gartencode",49,128,349,55,33,Gold,true);
 		Action(_page,"Postcards","Postkarten",434,120,269,64,23,Postcards);
@@ -30,12 +31,14 @@ internal partial class GardenStudio
 			49,192,665,91,23,Paper,wrap:true);
 		_code = Add(_page,new LineEdit
 		{
-			Name = "Code", MaxLength = 120, PlaceholderText = "Gartencode hier einfügen",
+			Name = "Code", MaxLength = GardenPlan.MaxInput, PlaceholderText = "Gartencode hier einfügen",
 			SelectAllOnFocus = true, CaretBlink = true
 		},49,298,654,63);
 		_code.AddThemeFontOverride("font",Bold);
 		_code.AddThemeFontSizeOverride("font_size",20);
-		_code.AddThemeStyleboxOverride("normal",Box(Spruce,Edge,12,2));
+		var paper=Box(Spruce,Edge,12,2);
+		paper.ContentMarginLeft=paper.ContentMarginRight=12;
+		_code.AddThemeStyleboxOverride("normal",paper);
 		_code.TextChanged += Preview;
 		Action(_page,"Copy","Code kopieren",49,379,188,68,21,Copy);
 		_visit = Action(_page,"VisitPlan","Besichtigen",249,379,179,68,21,Visit);
@@ -43,16 +46,7 @@ internal partial class GardenStudio
 		_apply = Action(_page,"Apply","Entwurf übernehmen",440,379,263,68,21,Accept,true);
 		_message = Text(_page,"",218,481,476,124,22,Mint,true,wrap:true);
 		_diagram = Add(_page,new GardenChart { Plan = Plan },40,463,157,150);
-		Text(_page,"Vorlagen",768,128,444,55,33,Gold,true);
-		for (int i=0;i<3;i++)
-		{
-			var idea = GardenIdeas.Make(i);
-			var button = Action(_page,"Idea"+(i+1),"",768,200+135*i,550,121,22,() => Pick(idea));
-			Text(button,GardenIdeas.Titles[i],26,10,360,61,28,Paper,true);
-			Text(button,MillYear.Name(idea.Season)+(idea.Evening?"   ·   Abend":"   ·   Tag"),
-				26,65,363,39,22,Mint);
-			Add(button,new GardenChart { Plan = idea },409,9,119,103);
-		}
+		BuildIdeas();
 		Text(_page,"Besichtigen lässt deinen Garten unverändert.",52,616,649,52,22,Fog);
 		Action(_page,"GardenKeys","Bedienung   ·   F1",768,605,550,60,22,Help);
 		BuildHelp(frame);
@@ -66,20 +60,51 @@ internal partial class GardenStudio
 		Action(_confirm,"Yes","Bestätigen",420,281,306,75,25,Confirm,true);
 	}
 
+	private readonly Button[] _ideas = new Button[GardenIdeas.Titles.Length];
+	private Label _ideaNumber;
+	private int _ideaPage;
+
+	private void BuildIdeas()
+	{
+		Text(_page,"Vorlagen",768,128,240,55,33,Gold,true);
+		Action(_page,"PrevIdeas","Zurück",1000,123,115,58,21,() => TurnIdeas(-1));
+		_ideaNumber=Text(_page,"",1119,124,94,56,22,Mint,true,center:true);
+		Action(_page,"NextIdeas","Weiter",1216,123,102,58,21,() => TurnIdeas(1));
+		for (int i=0;i<_ideas.Length;i++)
+		{
+			var idea = GardenIdeas.Make(i);
+			var button = _ideas[i] = Action(_page,"Idea"+(i+1),"",768,200+135*(i%3),550,121,22,() => Pick(idea));
+			Text(button,GardenIdeas.Titles[i],26,10,360,61,28,Paper,true);
+			string air = idea.Weather==GardenWeather.Clear ? "" : "   ·   "+WeatherName(idea);
+			Text(button,MillYear.Name(idea.Season)+(idea.Evening?"   ·   Abend":"   ·   Tag")+air,
+				26,65,363,39,22,Mint);
+			Add(button,new GardenChart { Plan = idea },409,9,119,103);
+		}
+		TurnIdeas(0);
+	}
+
+	private void TurnIdeas(int step)
+	{
+		int pages = (_ideas.Length+2)/3;
+		_ideaPage = Mathf.PosMod(_ideaPage+step,pages);
+		_ideaNumber.Text = $"{_ideaPage+1} / {pages}";
+		for (int i=0;i<_ideas.Length;i++) _ideas[i].Visible = i/3==_ideaPage;
+	}
+
 	private void Workshop()
 	{
 		_walk?.Release();
 		var behind = _walk==null ? _menu : _stroll;
 		behind.Hide();
-		RillWorkshop.Enter(this,season =>
+		RillWorkshop.Enter(this,gift =>
 		{
 			behind.Show();
-			if (season is { } prize) OfferGift(prize);
+			if (gift is { } prize) OfferGift(prize);
 			else if (_menu.Visible) _resume.GrabFocus();
 		});
 	}
 
-	internal void OfferGift(Season prize)
+	internal void OfferGift(GardenGift prize)
 	{
 		if (_walk!=null) FinishWalk();
 		if (!_menu.Visible) Menu();
@@ -89,6 +114,7 @@ internal partial class GardenStudio
 
 	private void Menu()
 	{
+		CancelMove();
 		_pressing = false;
 		if (!OnMap) Select(null);
 		_rig.SetInteractionEnabled(false);
@@ -103,8 +129,9 @@ internal partial class GardenStudio
 
 	private void ClosePage()
 	{
-		if (_confirm.Visible || _help.Visible || _postcards.Visible)
+		if (_confirm.Visible || _help.Visible || _postcards.Visible || _album?.Visible==true)
 		{
+			_album?.Hide();
 			_confirm.Hide();
 			_help.Hide();
 			_postcards.Hide();
@@ -176,7 +203,7 @@ internal partial class GardenStudio
 	private void Confirm()
 	{
 		if (_leaving) { LeaveGarden(); return; }
-		Commit(new GardenPlan { Season = Plan.Season, Evening = Plan.Evening, Wheel = Plan.Wheel });
+		Commit(new GardenPlan { Season = Plan.Season, Evening = Plan.Evening, Wheel = Plan.Wheel, Weather = Plan.Weather });
 		_confirm.Hide();
 		ClosePage();
 	}

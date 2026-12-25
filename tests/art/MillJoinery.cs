@@ -7,7 +7,18 @@ using static Godot.Mathf;
 // Colour alpha is a small material ID decoded by mill.gdshader.
 internal sealed partial class MillJoinery(bool far) : IDisposable
 {
-	private enum Finish { Oak, Stone, Plaster, Tile, Iron, Glass, Leaf, Bloom, Brass, Dark, Cloth, Basin, Twine, Lamp, Flame, Petal }
+	private enum Finish
+	{
+		Oak, Stone, Plaster, Tile, Iron, Glass, Leaf, Bloom, Brass, Dark, Cloth, Basin, Twine, Lamp, Flame, Petal,
+		// 17–26 · wind, crown type and seasonal pigments
+		Blade, Flower, Trunk, Leaves, Cherry, Fruit, Maple, Fir, Frond, Crop,
+		// 27–33 · garden furniture
+		Cable, Bulb, Sail, Rotor, Swing, Fire, Spark,
+		// 34–44 · pools, droplets, rills, tipping tube and panes
+		Pool, Drop, Current, Froth, Bamboo, Pour, Splash, Pane, SpringWater, Spill, Float
+	}
+	private bool _atelier;
+	private float _part;
 	private readonly SurfaceTool _surface = new();
 	private readonly System.Random _random = new(14405);
 	private static readonly Vector3 X = Vector3.Right, Y = Vector3.Up, Z = Vector3.Back;
@@ -46,7 +57,14 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 			_surface.SetUV(new(v[n].Dot(right),v[n].Dot(side)));
 			_surface.AddVertex(v[n]);
 		}
-		_surface.SetColor(new Color(color, ((int)kind+1)/16f));
+		if (_atelier)
+		{
+			// Second UV stores an exact material index. Older models still
+			// use their compact 16-entry palette in the alpha channel.
+			_surface.SetUV2(new((int)kind+1,_part));
+			_surface.SetColor(color);
+		}
+		else _surface.SetColor(new Color(color, ((int)kind+1)/16f));
 		_surface.SetNormal(normal);
 		for (int k=2;k<v.Length;k++)
 		{
