@@ -41,7 +41,7 @@ public partial class WaterHistory : Control
 		MouseDefaultCursorShape = CursorShape.PointingHand;
 
 		Text(chart, "Vorrat am Tagesende", 32, 14, 555, 49, 29, Paper, true);
-		Text(chart, $"Ziel   {_capacity}", 501, 15, 151, 48, 23, Gold, true).HorizontalAlignment = HorizontalAlignment.Right;
+		Text(chart, turn.Plan.IsMill ? $"Max.   {_capacity}" : $"Ziel   {_capacity}", 501, 15, 151, 48, 23, Gold, true).HorizontalAlignment = HorizontalAlignment.Right;
 		_summary = Text(chart, "", 28, 437, 640, 61, 20, Fog, wrap: true, center: true);
 
 		_dayLabel = Text(info, "", 15, 21, 429, 56, 30, Gold, true, center: true);
@@ -107,7 +107,15 @@ public partial class WaterHistory : Control
 		}
 		int immediate = b.Supply - WaterAt(day - 1);
 		string weather = EventDatabase.Get(b.Weather)?.DisplayName ?? "Wetter";
-		_details.Text = $"Am Morgen\nTau und Tausch\nErtrag\nVerbrauch\n{weather}";
+		if (entry.Mill is { } mill)
+		{
+			int gate = MillYear.Water(mill.Sluice);
+			weather = $"Bach {b.Modifier-gate:+0;−0;±0}  ·  {MillYear.Action(mill.Sluice)} {gate:+0;−0}";
+			_counts.Text = $"{MillYear.Name(MillYear.SeasonAt(day))}   ·   {cards} Karten\n" +
+				(mill.Seal ? "Siegel +1   ·   " : "") + (mill.Sluice == Sluice.Mill ? "Mahlen +1 Kraft" : MillYear.Action(mill.Sluice));
+		}
+		string spent = entry.Mill == null ? "Tau und Tausch" : "Saatguttausch";
+		_details.Text = $"Am Morgen\n{spent}\nErtrag\nVerbrauch\n{weather}";
 		_figures.Text = $"{WaterAt(day - 1)}\n{immediate:+0;−0;±0}\n+{b.Production}\n−{b.Consumption}\n{b.Modifier:+0;−0;±0}";
 		_figures.Show();
 		int overflow = b.Supply + b.Production - b.Consumption + b.Modifier - _capacity;

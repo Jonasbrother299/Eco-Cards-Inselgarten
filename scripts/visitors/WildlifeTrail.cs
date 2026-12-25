@@ -57,6 +57,8 @@ internal sealed class WildlifeTrail
 		}
 		var water = board.GetNodeOrNull<Node3D>("../StylizedWater");
 		Waterline = water == null ? -.048f : Frame.ToLocal(water.GlobalPosition).Y;
+		if (chapter == Chapter.Mill)
+			return;
 		Dress(board,chapter);
 		TrailProps.Build(this,chapter);
 	}
@@ -150,7 +152,7 @@ internal sealed class WildlifeTrail
 		board.AddMeadowCover(bank,tufts);
 	}
 
-	private static void Cluster(Node3D parent, string path,
+	internal static void Cluster(Node3D parent, string path,
 		params (float X, float Y, float Z, float Radius, float Height)[] placements)
 	{
 		var scene = GD.Load<PackedScene>("res://" + path).Instantiate<Node3D>();

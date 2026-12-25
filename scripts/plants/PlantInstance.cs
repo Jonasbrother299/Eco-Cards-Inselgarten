@@ -48,6 +48,8 @@ public class PlantInstance
 		RemainingGrowthRounds = definition.GrowthRounds;
 	}
 
+	internal PlantInstance Copy() => (PlantInstance)MemberwiseClone();
+
 	public void GrowOneRound()
 	{
 		if (RemainingGrowthRounds > 0)

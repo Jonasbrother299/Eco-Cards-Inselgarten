@@ -306,6 +306,7 @@ public partial class GameHub : Control
 	{
 		ScheduleRoundStartFeedback(round);
 		UpdateWaterPreview();
+		NewSeason(round);
 	}
 
 	private void OnEndTurnRequested(int _)
@@ -428,6 +429,11 @@ public partial class GameHub : Control
 	private void SetEndTurnLocked(bool isLocked)
 	{
 		_presenting = isLocked && _turnManager.State?.IsGameOver == false;
+		if (_millButton != null)
+		{
+			_millButton.Disabled = isLocked;
+			foreach (var gate in _gates) gate.Disabled = isLocked;
+		}
 		if (_skip != null)
 			_skip.Visible = _presenting;
 		if (_visit != null)

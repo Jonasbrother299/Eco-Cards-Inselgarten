@@ -88,6 +88,21 @@ public class BoardData
 		return result;
 	}
 
+	// A forecast needs the exact layout, even on a customised board. Growth
+	// and hypothetical placements only change this private copy.
+	internal BoardData Projection()
+	{
+		var board = new BoardData();
+		foreach (var (coord,tile) in _tiles)
+		{
+			var cell = new HexTileData(coord) { LightLevel = tile.LightLevel };
+			if (tile.Plant != null) cell.PlacePlant(tile.Plant.Copy());
+			board._tiles.Add(coord,cell);
+			if (tile == Landing) board.Landing = cell;
+		}
+		return board;
+	}
+
 	public void RecalculateLightLevels()
 	{
 		foreach (HexTileData tile in _tiles.Values)

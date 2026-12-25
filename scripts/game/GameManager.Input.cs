@@ -3,6 +3,35 @@ using Godot;
 public partial class GameManager
 {
 	private ForestVisitor _visitor;
+	private WaterMill _mill;
+	private MillView _millView;
+
+	public void OpenMill() => ShowMill(null);
+
+	internal bool ShowMill(System.Action closed)
+	{
+		if (_mill == null || _gameHub.IsPresenting || _millView?.Visible == true ||
+			(closed == null && (IsGameplayInputLocked || GetTree().Paused || _turnManager.State.IsGameOver)))
+			return false;
+		CancelTools();
+		if (_millView == null)
+		{
+			_millView = new MillView();
+			_millView.Build(this,_turnManager,_mill,_trail);
+		}
+		_millView.Open(closed);
+		return true;
+	}
+
+	internal void ChangeGate(Sluice gate)
+	{
+		if ((GetTree().Paused && _millView?.Visible != true) || IsGameplayInputLocked ||
+			_gameHub.IsPresenting || !_turnManager.SetGate(gate)) return;
+		CancelTools();
+		_gameHub.RefreshSluice();
+		SaveRun();
+	}
+
 	private WildlifeTrail _trail;
 	private bool? _archivedLight;
 	internal LightPath LanternPath { get; private set; }
@@ -10,6 +39,7 @@ public partial class GameManager
 	internal void RefreshLightPath()
 	{
 		if (_trail?.LandingTile == null) return;
+		_mill?.SetYear(_turnManager.State.Mill);
 		var previous = LanternPath;
 		LanternPath = LightPath.ToBridge(_boardManager.BoardData);
 		bool lit = LanternPath?.Connected == true;
@@ -32,6 +62,7 @@ public partial class GameManager
 		if (bridge != null)
 		{
 			bridge.BridgeEnabled = _nextPlan.HasBridge;
+			bridge.HasMill = _nextPlan.IsMill;
 			bridge.HasDen = _nextPlan.Habitat?.Id == Chapter.Fox;
 		}
 	}
@@ -86,6 +117,11 @@ public partial class GameManager
 
 	public bool EndVisit()
 	{
+		if (_millView?.Visible == true)
+		{
+			_millView.Close();
+			return true;
+		}
 		if (_visitor?.Visiting != true)
 			return false;
 		if (!_loading) _visitor.Back();
@@ -172,9 +208,15 @@ public partial class GameManager
 			UndoLastPlacement();
 			return true;
 		}
-		if (key.Keycode is Key.Tab or Key.L or Key.R || (key.Keycode == Key.T && _turnManager.Plan.HasBridge))
+		if (key.Keycode is Key.Tab or Key.L or Key.R or Key.B || (key.Keycode == Key.T && _turnManager.Plan.HasBridge))
 		{
 			_gameHub.OpenJournalAt(key.Keycode);
+			return true;
+		}
+		if (_turnManager.State.Mill is { } year && key.Keycode is Key.G or Key.M)
+		{
+			if (key.Keycode == Key.G) ChangeGate((Sluice)(((int)year.Gate+1)%3));
+			else OpenMill();
 			return true;
 		}
 		if (key.Keycode == Key.V && _visitor != null)

@@ -70,8 +70,44 @@ public partial class WoodlandTests
 		Check(dry.State is { HasLost: true, HasWon: false, CurrentRound: < 20, Water: 0 },
 			"Ein leerer Speicher verliert sofort");
 
+		CheckForecast();
 		CheckMillSeeds(false,100);
 		CheckMillSeeds(true,100);
+	}
+
+	private void CheckForecast()
+	{
+		foreach (var plan in new[] { new RunPlan(Chapter.Mill),new RunPlan(Chapter.Mill,Rapids:true),
+			new RunPlan(Chapter.Fox),new RunPlan(Chapter.Classic) })
+		foreach (var gate in Enum.GetValues<Sluice>())
+		{
+			using var run = new Match(plan);
+			var turn = run.Turn;
+			if (!plan.IsMill)
+			{
+				turn.Config.SpreadCheckInterval = 0;
+				turn.Config.EventsUnlocked = false;
+				turn.AddEvent(GameEventType.Rain);
+			}
+			run.Play(PlantType.Mushroom,1,-1);
+			run.Play(PlantType.Flower,2,-2);
+			var save = JsonSerializer.Serialize(turn.Capture());
+			var forecast = WaterForecast.For(turn,run.Board.BoardData,run.Board.BoardData.GetTile(new(1,0)),
+				run.State.HandCards.Single(),plan.IsMill ? gate : null);
+			Check(save == JsonSerializer.Serialize(turn.Capture()), "Vorschau verändert weder Hand, Felder noch Zufallsfolge");
+			turn.SetGate(gate);
+			Check(run.Play(PlantType.Moss,1,0), "Die Probekarte ist verfügbar");
+			foreach (var step in forecast)
+			{
+				turn.EndTurn();
+				var recorded = run.State.RoundHistory[^1];
+				Check(recorded.RoundNumber == step.Day && recorded.WaterAtRoundEnd == step.Reserve &&
+					recorded.Balance.Production == step.Produced && recorded.Balance.Consumption == step.Spent &&
+					(recorded.Mill?.Seal ?? false) == step.Seal && (run.State.Mill?.Score.Power ?? 0) == step.Power &&
+					run.State.HasWon == step.Won,
+					$"Wasserprognose stimmt für {plan.Title}, Tag {step.Day} mit der Abrechnung überein");
+			}
+		}
 	}
 
 	private void CheckMillSeeds(bool rapids, int count)
@@ -91,8 +127,10 @@ public partial class WoodlandTests
 			{
 				TendMill(run);
 				int expected = Math.Clamp(state.Water + turn.CalculateBalance().NetChange, 0, MillYear.Capacity);
+				var first = WaterForecast.For(turn, run.Board.BoardData)[0];
 				turn.EndTurn();
-				if (state.Water != expected || state.ActiveEvents.Count != 0 ||
+				if (state.Water != expected || state.Water != first.Reserve || first.Won != state.HasWon ||
+					first.Power != state.Mill.Score.Power || state.ActiveEvents.Count != 0 ||
 					(!state.IsGameOver && !turn.Capture().IsValid(GameConfig.LoadDefault())))
 					throw new InvalidOperationException($"Abrechnung oder Sicherung an Tag {state.CurrentRound}, Saat {i}");
 			}

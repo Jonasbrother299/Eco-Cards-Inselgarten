@@ -77,14 +77,18 @@ public partial class EndGameScreen : Control
 		bool won = state.HasWon;
 		Color accent = won ? Mint : Danger;
 		Cover(_result, plan.Chapter, 18, 18, 395, 678);
-		_arrival = won && habitat != null
+		var mill = state.Mill;
+		_arrival = mill != null
+			? Action(_result, "MillAfterYear", "Zur Mühle   ·   M", 41, 41, 349, 64, 23, Visit)
+			: won && habitat != null
 			? Action(_result, "VisitAfterWin", "Ankunft ansehen   ·   V", 41, 41, 349, 64, 23, Visit)
 			: null;
 
-		string mode = _game.IsPractice ? "Übung" : plan.Title;
+		string mode = _game.IsPractice ? "Übung" : mill != null ? MillYear.Stream(plan.Rapids) : plan.Title;
 		string outcome = state.IsContinuingAfterVictory ? "Nach dem Sieg" : won ? "Sieg" : "Niederlage";
 		Text(_result, $"{mode}   ·   {outcome}   {plan.DateLabel}", 464, 42, 732, 45, 25, accent, true);
-		string title = won ? "Die Eiche lebt" : "Die Eiche verdorrt";
+		string title = mill != null && won ? "Das Rad läuft" : mill != null && state.Water > 0
+			? "Der Winter endet" : won ? "Die Eiche lebt" : "Die Eiche verdorrt";
 		Text(_result, title, 464, 98, 728, 92, 63, Paper)
 			.AddThemeFontOverride("font", Display);
 		var last = state.RoundHistory.Count > 0 ? state.RoundHistory[^1].Balance : null;
@@ -94,11 +98,23 @@ public partial class EndGameScreen : Control
 		var stats = Panel(_result, 464, 342, 722, 118, Spruce, 16, 1);
 		Stat(stats, "Tag", state.CurrentRound.ToString(), 20);
 		Stat(stats, "Wasser", $"{state.Water} / {_turn.Config.WinWaterLimit}", 172);
-		Stat(stats, "Karten", state.CardsPlayedTotal.ToString(), 366);
-		Stat(stats, "Verluste", state.PlantsDiedTotal.ToString(), 544);
+		if (mill != null)
+		{
+			Stat(stats, "Kraft", $"{mill.Score.Power} / {mill.Target}", 366);
+			Stat(stats, "Siegel", $"{mill.Score.Seals} / 4", 544);
+		}
+		else
+		{
+			Stat(stats, "Karten", state.CardsPlayedTotal.ToString(), 366);
+			Stat(stats, "Verluste", state.PlantsDiedTotal.ToString(), 544);
+		}
 
 		string hint;
-		if (won)
+		if (mill != null)
+			hint = won ? "Ein freies Jahr beginnt im Frühling. Dein Wald und dein Wasser bleiben erhalten." :
+				state.Water == 0 ? "Behalte die Bilanz im Blick. Mit B planst du bis zu fünf Tage voraus." :
+				"Bei vier Siegeln brauchst du vier Mahltage weniger.";
+		else if (won)
 		{
 			int record = ForestRecords.Best(plan);
 			int best = record > 0 ? Mathf.Min(record, state.CurrentRound) : state.CurrentRound;
@@ -112,7 +128,7 @@ public partial class EndGameScreen : Control
 		Text(_result, hint, 464, 473, 722, 49, 21, Fog, wrap: true);
 
 		if (won)
-			_primary = Action(_result, "ContinueButton", "Weiterspielen", 464, 543, 350, 68, 26, ContinueGame, true);
+			_primary = Action(_result, "ContinueButton", mill != null ? "Freies Jahr" : "Weiterspielen", 464, 543, 350, 68, 26, ContinueGame, true);
 		else
 			_primary = Action(_result, "RestartButton", "Erneut versuchen", 464, 543, 350, 68, 26, RestartGame, true);
 		Action(_result, "ViewBoardButton", "Wald ansehen", 836, 543, 350, 68, 26, ShowBoard);
@@ -150,6 +166,20 @@ public partial class EndGameScreen : Control
 	{
 		if (state.IsContinuingAfterVictory)
 			return $"Dein Wald hat {state.CurrentRound} Tage überstanden. Dein Sieg bleibt in der Chronik erhalten.";
+		if (state.Mill is { } year)
+		{
+			var (power,seals) = year.Score;
+			if (state.HasWon)
+				return $"An {power-seals} Tagen hat das Rad Korn gemahlen. " +
+					(seals == 4 ? "Du hast alle vier Jahressiegel gesammelt!" :
+					$"Mit den Siegeln hast du {power} Kraft erreicht. Die Eiche übersteht den Winter.");
+			if (state.Water > 0)
+				return $"Der Speicher hat bis zum Frühjahr gereicht. Für die Mühle fehlten noch {year.Target-power} Kraft. " +
+					"Stelle das Wehr an Tagen mit Überschuss auf Mahlen.";
+			return year.Gate == Sluice.Store ?
+				"Das Wasser ist aufgebraucht. Warte mit neuen Pflanzungen, bis Moos und Pilz den Speicher füllen." :
+				"Der Speicher ist leer. Stelle das Wehr vor trockenen Tagen auf Stauen und prüfe den Kalender der Mühle.";
+		}
 		if (!state.HasWon)
 		{
 			if (last == null)
@@ -222,13 +252,13 @@ public partial class EndGameScreen : Control
 	{
 		if (_arrival == null || _history != null || _inspecting || !_sheet.Visible)
 			return;
-		if (!_game.VisitFromResult(() =>
+		void Return()
 		{
 			_sheet.Show();
 			ShowPage();
 			_arrival.GrabFocus();
-		}))
-			return;
+		}
+		if (!(_turn.Plan.IsMill ? _game.ShowMill(Return) : _game.VisitFromResult(Return))) return;
 		_sheet.Hide();
 		_shade.Hide();
 	}
@@ -247,7 +277,7 @@ public partial class EndGameScreen : Control
 		}
 		if (!_inspecting && inputEvent is InputEventKey { Pressed: true, Echo: false } key)
 		{
-			if (key.Keycode == Key.V && _arrival != null && _history == null)
+			if (key.Keycode == (_turn.Plan.IsMill ? Key.M : Key.V) && _arrival != null && _history == null)
 			{
 				Visit();
 				GetViewport().SetInputAsHandled();

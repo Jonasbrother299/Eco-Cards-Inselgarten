@@ -8,6 +8,7 @@ public partial class PostcardCamera : CanvasLayer
 {
 	private static string Folder => ForestAlbum.Folder;
 	private ForestVisitor _visitor;
+	private MillView _mill;
 	private ForestPhoto _subject;
 	private Control _picture;
 	private Control _toolbar;
@@ -31,7 +32,7 @@ public partial class PostcardCamera : CanvasLayer
 		var camera = new PostcardCamera
 		{
 			Name = "PostcardCamera", Layer = 120, ProcessMode = ProcessModeEnum.Always,
-			_hiddenPanel = panel, _portrait = portrait, _visitor = source as ForestVisitor
+			_hiddenPanel = panel, _portrait = portrait, _visitor = source as ForestVisitor, _mill = source as MillView
 		};
 		scene.AddChild(camera);
 	}
@@ -74,10 +75,11 @@ public partial class PostcardCamera : CanvasLayer
 			Texture = Icon(PlantType.None), TextureFilter = Control.TextureFilterEnum.LinearWithMipmaps,
 			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore
 		}, 12, 12, 84, 84);
-		string title = _portrait ? turn.Plan.Habitat.Animal : turn.Plan.Habitat?.Title ?? "Die alte Eiche";
+		string title = turn.State.Mill is { } year ? MillYear.Stream(year.IsRapids) : _portrait ? turn.Plan.Habitat.Animal : turn.Plan.Habitat?.Title ?? "Die alte Eiche";
 		Text(_stamp, title, 110, 9, 267, 48, 32, Gold, true);
 		int day = scene.GetNode<GameManager>("GameManager").DisplayDay;
-		Text(_stamp, $"Eco Cards   ·   Tag {day}", 111, 58, 268, 38, 22, Paper);
+		string caption = turn.State.Mill is { } mill ? MillYear.Name(mill.Current) : "Eco Cards";
+		Text(_stamp, $"{caption}   ·   Tag {day}", 111, 58, 268, 38, 22, Paper);
 		var strip = Add(_toolbar, new Control { MouseFilter = Control.MouseFilterEnum.Ignore },
 			0, 39, 1070, 64);
 		Action(strip, "Take", "Aufnehmen   ·   Enter", 0, 0, 304, 64, 23, Capture, true);
@@ -158,6 +160,7 @@ public partial class PostcardCamera : CanvasLayer
 			_hud.Visible = true;
 		if (_rig != null)
 			_rig.ProcessMode = _previousMode;
+		_mill?.Aim();
 		GetTree().Paused = _wasPaused;
 		QueueFree();
 	}

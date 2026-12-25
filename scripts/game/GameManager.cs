@@ -202,6 +202,11 @@ public partial class GameManager : Node
 		phaseStartedUsec = LoadProfiler.BeginPhase("Spiel starten");
 		if (plan.HasBridge)
 			_trail = new WildlifeTrail(_boardManager, GetNodeOrNull<StylizedBridgeController>("../Waldbruecke"), plan.Chapter);
+		if (plan.IsMill && _trail?.LandingTile != null)
+		{
+			_mill = new WaterMill();
+			_mill.Build(_trail);
+		}
 		_turnManager.StartGame(plan, resume);
 		if (_turnManager.HabitatFound)
 			CreateVisitor(true);

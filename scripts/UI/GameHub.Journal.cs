@@ -57,7 +57,7 @@ public partial class GameHub
 		_notes.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft, LayoutPresetMode.KeepSize);
 		_notes.Position = new(26, Size.Y - 174);
 		_notes.FocusMode = FocusModeEnum.None;
-		_notes.TooltipText = "Wasserbilanz, Lichtkarte und Morgentau  ·  Tab";
+		_notes.TooltipText = "Bilanz und Lichtkarte  ·  Tab   /   Vorschau  ·  B";
 		_goalTitle = Text(_notes, "", 19, 9, 350, 36, 24, Gold, true);
 		_goal = Text(_notes, "", 19, 45, 349, 58, 20, Paper, wrap: true);
 		_journalHint = Text(_notes, "", 19, 104, 347, 34, 18, Mint, true);
@@ -134,8 +134,10 @@ public partial class GameHub
 			_visit.Text = $"{habitat.Animal} besuchen  ·  V";
 			_visit.Disabled = _presenting;
 		}
+		if (state.Mill != null) UpdateMill(state.Mill);
 		((Button)_endTurnButton).Text = state.Water + balance.NetChange <= _turnManager.Config.LoseWaterLimit
-			? "Eiche in Gefahr!" : "Nächster Tag";
+			? "Eiche in Gefahr!" : state.Mill?.Today == MillYear.Days && !state.IsContinuingAfterVictory
+				? "Jahr abschließen" : "Nächster Tag";
 	}
 
 	private void DisplayWeather()
@@ -184,7 +186,9 @@ public partial class GameHub
 		if (now < _confirmUntil)
 			return true;
 		_confirmUntil = now + 5000;
-		string help = _turnManager.DewWaterAt(supply) >= missing
+		string help = _turnManager.State.Mill is { } year && MillYear.Water(Sluice.Store) -
+			MillYear.Water(year.Gate) >= missing ? "Mit Stauen rettest du die Eiche." :
+			_turnManager.DewWaterAt(supply) >= missing
 			? "Morgentau kann die Eiche retten (Tab)."
 			: _turnManager.CanUseShovel ? "Pflanzung zurücknehmen mit Strg+Z." :
 				$"Die Eiche braucht noch {missing} Wasser.";

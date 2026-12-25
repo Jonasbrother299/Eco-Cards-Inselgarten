@@ -96,6 +96,7 @@ public partial class StylizedBridgeController : Node3D
 
 	internal float HalfSpan => _halfSpan;
 	internal bool HasDen { get; set; }
+	internal bool HasMill { get; set; }
 	private ShaderMaterial _planks;
 	private readonly Vector3[] _deckPlanes = new Vector3[MaximumPlankCount];
 	private static readonly StringName ShadowCentre = "footprint";
@@ -151,6 +152,9 @@ public partial class StylizedBridgeController : Node3D
 			return false;
 		Vector2 point = new(p.X, p.Z);
 		float along = point.Dot(_axis) - _shore;
+		if (HasMill && along > -1.2f - margin && along < 5.86f + margin &&
+			Mathf.Abs(point.Cross(_axis)) < 4.93f + margin)
+			return true;
 		return along > -1 - margin && along < 6.7f + margin &&
 			Mathf.Abs(point.Cross(_axis)) < 1.55f + margin + Mathf.Clamp(along, 0, 3.5f) * .27f;
 	}
