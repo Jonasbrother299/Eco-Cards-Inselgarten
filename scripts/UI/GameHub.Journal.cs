@@ -78,6 +78,7 @@ public partial class GameHub
 		_notice.Hide();
 
 		_placement = Text(this, "", 0, 0, 632, 94, 22, Paper, true, true, true);
+		_placement.Name = "PlantHint";
 		_placement.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop, LayoutPresetMode.KeepSize);
 		_placement.Position = new(Size.X * 0.5f - 316, 27);
 		var placementBox = Box(new Color("102d2bf5"), Edge, 20, 2, 6);

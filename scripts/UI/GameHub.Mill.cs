@@ -21,6 +21,11 @@ public partial class GameHub
 		_millButton.FocusMode = FocusModeEnum.None;
 		_millButton.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterTop,LayoutPresetMode.KeepSize);
 		_millButton.Position = new(Size.X*.5f-276,26);
+		// In the other chapters this row is free. Keep the weir, power
+		// and calendar readable while placing a card or showing a notice.
+		float below = _millButton.GetRect().End.Y+14;
+		_notice.Position = new(_notice.Position.X,below);
+		_placement.Position = new(_placement.Position.X,below);
 		_millButton.TooltipText = "Zur Mühle und zum Jahreskalender   ·   M";
 		for (int i=0;i<4;i++)
 			_seasons[i] = MillSymbol.Put(_millButton,(MillSymbol.Mark)i,MillSymbol.Tone((Season)i),16,14,48);

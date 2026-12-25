@@ -48,6 +48,13 @@ func plant(q, r, kind):
 func plan_spring():
 	var hud = current_scene.get_node("UI/CanvasLayer/GameHub")
 	var journal = hud.get_node("Journal")
+	var calendar = hud.get_node("MillView")
+	await key(KEY_3)
+	var placement = hud.get_node("PlantHint")
+	check(placement.is_visible_in_tree() and calendar.is_visible_in_tree() and
+			not placement.get_global_rect().intersects(calendar.get_global_rect()),
+			"Pflanzhinweis lässt Mühle und Kraft lesbar")
+	await key(KEY_ESCAPE)
 	await key(KEY_B)
 	check(paused and journal.visible and control("ApplyTrial").disabled, "Vorschau öffnen")
 	await key(KEY_3)
@@ -80,6 +87,9 @@ func plan_spring():
 	await key(KEY_ENTER)
 	check(not paused and year().Gate == 1 and year().CardsPlayed == 3 and year().Hand.is_empty()
 			and year().Plots[1].Type == MUSHROOM, "Ganzen Entwurf übernehmen")
+	var notice = hud.find_child("TurnNotice",true,false).get_parent()
+	check(notice.is_visible_in_tree() and not notice.get_global_rect().intersects(calendar.get_global_rect()),
+			"Rückmeldung lässt Mühle und Kraft lesbar")
 	await key(KEY_Z,true)
 	check(year().CardsPlayed == 2 and year().Gate == 1 and slot(FLOWER) == 0,
 			"Letzte Pflanzung einzeln zurücknehmen")
