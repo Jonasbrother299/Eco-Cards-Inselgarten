@@ -73,7 +73,7 @@ internal sealed class GardenSound
 	{
 		const int rate = 22050;
 		var noise = new System.Random((int)floor+304);
-		var pcm = new byte[rate/2];
+		var pcm = new byte[2*(rate/4)];
 		float soft=0, wood=0, tap=0;
 		for (int i=0;i<pcm.Length/2;i++)
 		{
@@ -91,7 +91,8 @@ internal sealed class GardenSound
 				Footing.Rock => .44f*grit+.18f*tap,
 				_ => .66f*wood+Sin(Tau*219f*t)*.334f+Sin(Tau*349f*t)*.148f
 			};
-			float value = thud*hit + surface*(.85f*hit+toe*(floor==Footing.Grass?.62f:.32f));
+			float value = (thud*hit + surface*(.85f*hit+toe*(floor==Footing.Grass?.62f:.32f))) *
+				(1-SmoothStep(.22f,.249f,t));
 			BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(2*i,2),(short)(Clamp(value,-1,1)*27646));
 		}
 		return new AudioStreamWav { MixRate=rate, Format=AudioStreamWav.FormatEnum.Format16Bits, Data=pcm };

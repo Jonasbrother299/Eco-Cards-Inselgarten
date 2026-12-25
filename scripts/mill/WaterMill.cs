@@ -35,6 +35,7 @@ internal partial class WaterMill : Node3D
 	{
 		if (_house.Mesh != null && close == _close) return;
 		_close = close;
+		if (!close) _scoop?.Stop();
 		_grove.Visible = close;
 		UpdateFlow();
 		int i = close ? 0 : 2;
@@ -99,7 +100,10 @@ internal partial class WaterMill : Node3D
 			_speed = MoveToward(_speed,_target,dt*(_target > _speed ? .86f : .45f));
 			UpdateFlow();
 		}
-		_wheel.Rotation = new(0,0,Wrap(_wheel.Rotation.Z+_speed*dt,0f,Tau));
+		float angle = _wheel.Rotation.Z;
+		float next = angle+_speed*dt;
+		if (_close) Dip(angle,next);
+		_wheel.Rotation = new(0,0,Wrap(next,0f,Tau));
 		if (IsZeroApprox(_speed) && _target == 0) SetProcess(false);
 	}
 }

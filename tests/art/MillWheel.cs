@@ -7,7 +7,7 @@ internal sealed partial class MillJoinery
 	// single rigid object. Its lowest paddles run about 30 cm under water.
 	private void Wheel()
 	{
-		int edges = far ? 20 : 48;
+		int edges = far ? WaterMill.Paddles : 48;
 		for (int k=0;k<2;k++)
 		{
 			float z = k == 0 ? .407f : -.407f;
@@ -46,12 +46,12 @@ internal sealed partial class MillJoinery
 			}
 		}
 
-		for (int i=0;i<20;i++)
+		for (int i=0;i<WaterMill.Paddles;i++)
 		{
-			float a = Tau*i/20;
+			float a = Tau*i/WaterMill.Paddles;
 			var radial = new Vector3(Cos(a),Sin(a),0);
 			var along = radial.Rotated(Z,Pi/2);
-			var centre = radial*1.321f;
+			var centre = radial*WaterMill.ScoopRadius;
 			var across = new Vector3(0,0,.37f);
 			var tilt = radial.Rotated(Z,-.174f);
 			var plane = along.Rotated(Z,-.174f);

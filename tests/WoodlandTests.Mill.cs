@@ -7,6 +7,24 @@ public partial class WoodlandTests
 {
 	private void CheckMill()
 	{
+		foreach (int slices in new[] { 48, 71, 360, 1200 })
+		{
+			int wet=0;
+			for (int k=0;k<slices;k++)
+			{
+				float startAngle = Mathf.Wrap(2.813f+Mathf.Tau*k/slices,0,Mathf.Tau);
+				int passed = WaterMill.WaterCrossing(startAngle+Mathf.Tau/slices)-WaterMill.WaterCrossing(startAngle);
+				if (passed==1) wet++;
+			}
+			Check(wet==WaterMill.Paddles,$"Jede Schaufel taucht einmal ein, auch über dem Nullpunkt ({slices})");
+		}
+		using (var sound = WaterMill.ScoopSound())
+		{
+			byte[] wave = sound.Data;
+			Check(wave.Length is > 0 and < 24000 && sound.MixRate==22050 && wave[0]==0 && wave[1]==0 &&
+				wave[^1]==0 && wave[^2]==0 && wave.Any(v => v>0), "Schaufelschlag blendet an beiden Enden aus");
+		}
+
 		var plan = new RunPlan(Chapter.Mill);
 		Check(plan.IsValid && plan.HasBridge && plan.Habitat == null &&
 			!new RunPlan(Chapter.Fox, Rapids:true).IsValid && !new RunPlan(Chapter.Mill, 4444).IsValid,
