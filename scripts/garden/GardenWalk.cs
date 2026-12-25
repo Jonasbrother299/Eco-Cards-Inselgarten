@@ -16,6 +16,7 @@ internal partial class GardenWalk : Camera3D
 	private Vector2 _benchPoint;
 	private Vector2 _speed;
 	internal bool Seated => _seat.HasValue;
+	internal bool AtMill => _space.AtMill(_here);
 	internal bool CanSit => Seated || _space.Bench(_here).HasValue;
 	internal float River => _river;
 
@@ -28,23 +29,12 @@ internal partial class GardenWalk : Camera3D
 		Near = .049f;
 		Far = 142f;
 		ResetView();
-		if (chosen is { } p)
+		if (chosen is { } p && _space.Approach(p,out var position))
 		{
-			// Start close enough to appreciate the chosen object, leaving
-			// room for its fabric, branches or roof in front of the lens.
-			var bench = _space.Bench(p);
-			bool atBench = bench is { } seat && seat.Center.DistanceSquaredTo(p)<.01f;
-			for (int j=0;j<12;j++)
-			{
-				var approach = atBench ? bench.Value.Forward : Vector2.Down;
-				Vector2 v = approach.Rotated(Pi/6*(j%2==0?1:-1)*((j+1)/2));
-				Vector2 position = p+v*(atBench ? 1.777f : 2.519f);
-				if (!_space.Safe(position)) continue;
-				_here = position;
-				_yaw = Atan2(-v.X,-v.Y);
-				_pitch = -.214f;
-				break;
-			}
+			_here = position;
+			Vector2 view = p-position;
+			_yaw = Atan2(view.X,view.Y);
+			_pitch = -.214f;
 			_elevation = Floor();
 			Pose();
 		}

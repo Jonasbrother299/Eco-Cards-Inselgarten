@@ -9,7 +9,7 @@ internal partial class GardenStudio
 	private Panel _walkingHint;
 	private Button _sit, _time, _sky;
 	private GardenSound _sounds;
-	private bool _sitting;
+	private bool _sitting, _atMill;
 
 	private void BuildWalk()
 	{
@@ -17,7 +17,7 @@ internal partial class GardenStudio
 		AddChild(_stroll);
 		Tool(_stroll,"StopWalk","Bauen   ·   Tab",0,23,214,65,FinishWalk);
 		Tool(_stroll,"ReturnBridge","Zum Steg   ·   Pos1",229,23,241,65,() => _walk.ResetView());
-		_sit = Tool(_stroll,"Sit","Hinsetzen   ·   E",485,23,225,65,() => _walk.Sit());
+		_sit = Tool(_stroll,"Sit","Hinsetzen   ·   E",485,23,225,65,UseNearby);
 		_sky = Tool(_stroll,"WalkSeason","",0,23,213,65,NextSeason);
 		_time = Tool(_stroll,"WalkLight","",0,23,192,65,Light);
 		Tool(_stroll,"WalkPhoto","Foto   ·   P",0,23,165,65,Photograph);
@@ -50,7 +50,7 @@ internal partial class GardenStudio
 		_palette.Hide();
 		_stroll.Show();
 		_sit.Hide();
-		_sitting = false;
+		_sitting = _atMill = false;
 		_sit.Text = "Hinsetzen   ·   E";
 		_walkingHint.Visible = _hints;
 		_rig.SetInteractionEnabled(false);
@@ -62,15 +62,22 @@ internal partial class GardenStudio
 		SetProcess(true);
 	}
 
+	private void UseNearby()
+	{
+		if (_walk.AtMill) Workshop();
+		else _walk.Sit();
+	}
+
 	public override void _Process(double delta)
 	{
 		if (_walk==null) return;
-		bool seat = _walk.CanSit;
+		bool seat = _walk.CanSit || _walk.AtMill;
 		if (seat!=_sit.Visible) _sit.Visible=seat;
-		if (_sitting!=_walk.Seated)
+		if (_sitting!=_walk.Seated || _atMill!=_walk.AtMill)
 		{
 			_sitting = _walk.Seated;
-			_sit.Text = _sitting ? "Aufstehen   ·   E" : "Hinsetzen   ·   E";
+			_atMill = _walk.AtMill;
+			_sit.Text = _atMill ? "Werkstatt   ·   E" : _sitting ? "Aufstehen   ·   E" : "Hinsetzen   ·   E";
 		}
 		_sounds.Ambience(Plan.Evening,Plan.Season,_walk.River);
 	}
@@ -100,7 +107,7 @@ internal partial class GardenStudio
 				{
 					case Key.Tab or Key.Escape: FinishWalk(); break;
 					case Key.Home: _walk.ResetView(); break;
-					case Key.E: _walk.Sit(); break;
+					case Key.E: UseNearby(); break;
 					case Key.P: Photograph(); break;
 					case Key.J: NextSeason(); break;
 					case Key.F: Light(); break;

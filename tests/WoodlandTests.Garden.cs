@@ -22,6 +22,10 @@ public partial class WoodlandTests
 		foreach (var turn in Enumerable.Range(0,6))
 		{
 			HexCoord spot = new(0,2);
+			var lamp = Walk(new GardenPlan().Place(spot,new(GardenTool.Lantern,turn)));
+			var bulb = lamp.Point(spot)+Vector2.Right.Rotated(-turn*Mathf.Pi/3)*.23f;
+			Check(!lamp.Safe(bulb) && lamp.Approach(lamp.Point(spot),out var viewpoint) && lamp.Safe(viewpoint),
+				"Freie Sicht auf die Laterne "+turn);
 			var test = Walk(new GardenPlan().Place(spot,new(GardenTool.Arbor,turn)));
 			Vector2 o = test.Point(spot);
 			var side = Vector2.Right.Rotated(-turn*Mathf.Pi/3);

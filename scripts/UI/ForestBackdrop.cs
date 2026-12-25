@@ -5,7 +5,8 @@ using Godot;
 // live. The viewport belongs to the window and can outlive a scene change.
 internal static class ForestBackdrop
 {
-	public static void Attach(Control page, Control livePreview = null)
+	public static void Attach(Control page, Control livePreview = null,
+		string image = "res://assets/images/Waldchronik.png")
 	{
 		var artwork = new TextureRect
 		{
@@ -43,7 +44,7 @@ internal static class ForestBackdrop
 			}
 			if (viewport != null)
 				return;
-			artwork.Texture ??= GD.Load<Texture2D>("res://assets/images/Waldchronik.png");
+			artwork.Texture ??= GD.Load<Texture2D>(image);
 			viewport = page.GetViewport();
 			previous = viewport.Disable3D;
 			viewport.Disable3D = true;

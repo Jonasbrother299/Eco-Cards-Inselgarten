@@ -42,7 +42,7 @@ internal partial class GardenBook : Control
 		MillSymbol.Put(banner,MillSymbol.Mark.Sprout,Mint,19,15,62);
 		Text(banner,"Inselgarten",102,2,468,84,55,Paper).AddThemeFontOverride("font",Display);
 		Text(book,"Freies Gestalten",45,535,579,54,33,Gold,true);
-		Text(book,"Lege einen Weg zur Mühle, setze Rosenbögen oder baue dir einen Platz unter den Birken. Hier gibt es weder Kartenlimit noch Wasserverbrauch.",
+		Text(book,"Baue Wege, setze Rosenbögen oder pflanze einen Birkenhain. Teile deine Insel per Gartencode oder als Postkarte mit Bauplan.",
 			45,592,570,151,23,Paper,wrap:true);
 		Text(book,"Deine Gärten",706,24,604,71,44,Paper,true);
 		Text(book,"Alle Änderungen werden im gewählten Garten gespeichert. Deine Partien bleiben erhalten.",
@@ -73,7 +73,7 @@ internal partial class GardenBook : Control
 		}
 		var back = Action(book,"Back","Zurück",705,691,172,66,23,Close);
 		_first ??= back;
-		Text(book,"Mit einem Gartencode kannst du deine Insel teilen.",910,681,391,88,21,Fog,wrap:true);
+		Text(book,"Tab führt zum Steg. Mit E öffnest du dort acht Wasserrätsel.",910,681,391,88,21,Fog,wrap:true);
 
 		_recovery = Panel(frame,298,213,844,437,Ink,24,2);
 		_recovery.Hide();

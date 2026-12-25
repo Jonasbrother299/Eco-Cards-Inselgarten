@@ -18,8 +18,10 @@ internal partial class GardenStudio
 		AddChild(_menu);
 		_menu.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 		var frame = Sheet(_menu,new(1450,856));
+		ForestBackdrop.Attach(_menu,image:"res://assets/garden/Inselgarten.png");
 		_page = Panel(frame,40,36,1370,784,Ink,24,2);
 		Text(_page,"Mein Inselgarten",47,21,709,89,55,Paper).AddThemeFontOverride("font",Display);
+		Action(_page,"Workshop","Mühlenwerkstatt   ·   W",902,36,416,66,23,Workshop);
 		Text(_page,"Gartencode",49,128,349,55,33,Gold,true);
 		Action(_page,"Postcards","Postkarten",434,120,269,64,23,Postcards);
 		BuildPostcards(frame);
@@ -59,6 +61,25 @@ internal partial class GardenStudio
 		_warning = Text(_confirm,"",53,43,680,200,30,Paper,true,wrap:true,center:true);
 		Action(_confirm,"Cancel","Abbrechen",57,281,307,75,25,ClosePage);
 		Action(_confirm,"Yes","Bestätigen",420,281,306,75,25,Confirm,true);
+	}
+
+	private void Workshop()
+	{
+		_walk?.Release();
+		var behind = _walk==null ? _menu : _stroll;
+		behind.Hide();
+		RillWorkshop.Enter(this,season =>
+		{
+			behind.Show();
+			if (season is { } prize)
+			{
+				if (_walk!=null) FinishWalk();
+				if (!_menu.Visible) Menu();
+				Pick(GardenGifts.Make(prize));
+				if (!_apply.Disabled) _message.Text = $"„{GardenGifts.Title(prize)}“ ist bereit. Übernehmen ersetzt den Garten. Strg+Z holt ihn zurück.";
+			}
+			else if (_menu.Visible) _resume.GrabFocus();
+		});
 	}
 
 	private void Menu()

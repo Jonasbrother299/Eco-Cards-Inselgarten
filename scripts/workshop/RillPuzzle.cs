@@ -36,6 +36,7 @@ internal sealed class RillPuzzle
 	internal int Leaks { get; private set; }
 	internal bool Solved => Wet == Size && Leaks == 0;
 	internal bool CanUndo => _back.Count > 0;
+	internal (int Tile,int Step) Last => _back[^1];
 	internal string State => new(_turns.Select(x => (char)('0'+x)).ToArray());
 
 	internal readonly HexCoord[] Cells;
@@ -96,6 +97,7 @@ internal sealed class RillPuzzle
 		int shift = (steps%6+6)%6;
 		return ((ports>>shift) | (ports<<(6-shift))) & 63;
 	}
+	internal int TurnAt(int i) => _turns[i];
 	internal int Ports(int i) => Rotate(_answer[i],_turns[i]);
 	internal bool Connected(int i,int d)
 	{

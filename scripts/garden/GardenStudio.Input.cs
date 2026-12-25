@@ -42,6 +42,13 @@ internal partial class GardenStudio
 	{
 		if (_menu.Visible)
 		{
+			if (_page.Visible && !_code.HasFocus() &&
+				e is InputEventKey { Pressed:true, Keycode:Key.W, Echo:false, CtrlPressed:false, MetaPressed:false })
+			{
+				Workshop();
+				GetViewport().SetInputAsHandled();
+				return;
+			}
 			if (e.IsActionPressed("ui_cancel") || e is InputEventKey { Pressed:true, Keycode:Key.F1, Echo:false })
 			{
 				if (!_help.Visible && _page.Visible && e is InputEventKey { Keycode:Key.F1 }) Help();

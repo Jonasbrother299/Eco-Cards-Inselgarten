@@ -29,3 +29,4 @@ if __name__ == "__main__":
     run("--script", "res://tests/Playthrough.gd")
     run("--script", "res://tests/MillPlaythrough.gd")
     run("--script", "res://tests/GardenPlaythrough.gd")
+    run("--script", "res://tests/WorkshopPlaythrough.gd")

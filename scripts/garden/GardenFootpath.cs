@@ -20,7 +20,9 @@ internal sealed class GardenFootpath
 				GardenTool.Bench => Abs(side)<1.02f && depth>-.58f && depth<.53f,
 				GardenTool.Well => d.LengthSquared()<.957f*.957f,
 				GardenTool.Arbor => Abs(Abs(side)-.766f)<.266f && Abs(depth)<.502f,
-				GardenTool.Lantern => (side-.38f)*(side-.38f)+depth*depth<.386f*.386f,
+				// Both the timber post and the swinging shade reach eye level.
+				GardenTool.Lantern => (side-.38f)*(side-.38f)+depth*depth<.386f*.386f ||
+					(side+.23f)*(side+.23f)+depth*depth<.482f*.482f,
 				_ => false
 			};
 		}
@@ -60,6 +62,52 @@ internal sealed class GardenFootpath
 		float q = d.X/1.5f;
 		return GardenPlan.Nearest(q,d.Y/Sqrt(3f)-q*.5f);
 	}
+
+	// Try the front of the selected object first. Check the entire sight
+	// line as well as the landing point: a physically legal spot immediately
+	// behind a lamp shade is not a useful way to begin a walk.
+	public bool Approach(Vector2 target,out Vector2 origin)
+	{
+		var piece = _plan.At(Nearest(target));
+		Vector2 front = Vector2.Down.Rotated(-piece.Turn*Pi/3);
+		bool bench = piece.Tool==GardenTool.Bench;
+		float distance = bench ? 1.777f : 2.519f;
+		for (int ring=0;ring<2;ring++)
+		{
+			for (int j=0;j<12;j++)
+			{
+				Vector2 v = front.Rotated(Pi/6*(j%2==0?1:-1)*((j+1)/2));
+				Vector2 p = target+v*distance;
+				if (!Safe(p) || !Sight(p,target)) continue;
+				var seat = Bench(p);
+				if (bench && (seat==null || seat.Value.Center.DistanceSquaredTo(target)>.01f)) continue;
+				origin = p;
+				return true;
+			}
+			distance *= .73f;
+		}
+		origin = Start;
+		return false;
+	}
+
+	private bool Sight(Vector2 origin,Vector2 target)
+	{
+		var side = (target-origin).Normalized().Orthogonal()*.22f;
+		for (int k=0;k<12;k++)
+		{
+			Vector2 p = origin.Lerp(target,k/12f);
+			if (p.DistanceSquaredTo(_origin)<1.17f) return false;
+			foreach (var item in _fixtures)
+			{
+				if (item.Center.DistanceSquaredTo(target)<.01f ||
+					item.Center.DistanceSquaredTo(p)>2.25f) continue;
+				if (item.Blocks(p) || item.Blocks(p+side) || item.Blocks(p-side)) return false;
+			}
+		}
+		return true;
+	}
+
+	public bool AtMill(Vector2 p) => OnDeck(p,out var z) && z<=-_span+2.35f;
 
 	public bool OnDeck(Vector2 p,out float z)
 	{
