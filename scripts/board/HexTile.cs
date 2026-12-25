@@ -8,8 +8,6 @@ public partial class HexTile : Node3D
 
 	public HexCoord Coord => Data.Coord;
 
-	private MeshInstance3D _tileMesh;
-
 	private Node3D _plantAnchor;
 	private Node3D _plantVisualRoot;
 	private PlantInstance _plantInspectionRenderPlant;
@@ -20,7 +18,8 @@ public partial class HexTile : Node3D
 		_plantInspectionSuppressedProximityFades = new();
 	private Node3D _mushroomNeighborVisualRoot;
 	private MultiMeshInstance3D _grassMultiMesh;
-	private readonly List<GeometryInstance3D> _tileVisualGeometry = new();
+	private readonly List<(GeometryInstance3D Mesh, uint Layers, bool CarriesGrass)> _tileVisualGeometry = new();
+	private bool _tileModelsVisible = true;
 	private bool _receivesCanopyShadow;
 	private float _canopyShadowAmount;
 	private Tween _canopyShadowTween;
@@ -30,7 +29,6 @@ public partial class HexTile : Node3D
 	private Node3D _placementIndicatorRoot;
 	private PlantPlacementWindIndicator _placementWindIndicator;
 
-	private StandardMaterial3D _tileMaterial;
 	private bool _isTutorialHighlightActive;
 	private Tween _tutorialHighlightTween;
 
@@ -469,15 +467,6 @@ public partial class HexTile : Node3D
 		Data = data;
 		Name = $"HexTile_{data.Coord.Q}_{data.Coord.R}";
 
-		_tileMesh = FindRenderableTileMesh();
-
-		if (_tileMesh == null)
-		{
-			GD.PrintErr($"{Name}: No renderable tile mesh found.");
-		}
-		else
-			_tileMesh.Layers |= GroundLayer;
-
 		_plantAnchor = GetNodeOrNull<Node3D>("PlantAnchor");
 		_grassMultiMesh = FindNodeByNamePart(this, "MultiMeshInstance3D") as MultiMeshInstance3D;
 		if (_grassMultiMesh != null)
@@ -502,7 +491,6 @@ public partial class HexTile : Node3D
 		ApplyTileVisualScale();
 		SetupGrassCoverage(Coord, refreshBlockers: false);
 		CollectVisibleTileGeometry(this);
-		SetupUniqueTileMaterial();
 		EnsureCollision();
 		UpdateVisualState();
 	}
@@ -570,8 +558,16 @@ public partial class HexTile : Node3D
 		if (_grassMultiMesh != null)
 			_grassMultiMesh.Visible = grassVisible;
 
-		foreach (GeometryInstance3D geometry in _tileVisualGeometry)
-			geometry.Visible = tileModelsVisible && (_groundClearance == null || !GardenRock(geometry));
+		_tileModelsVisible = tileModelsVisible;
+		foreach (var (mesh, layers, carriesGrass) in _tileVisualGeometry)
+		{
+			// Some imported meadow meshes are parents of the grass MultiMesh.
+			// Hiding the parent would also turn off the independent grass group.
+			if (carriesGrass)
+				mesh.Layers = tileModelsVisible ? layers : 0;
+			else
+				mesh.Visible = tileModelsVisible && (_groundClearance == null || !GardenRock(mesh));
+		}
 
 		if (_plantAnchor != null)
 			_plantAnchor.Visible = plantsVisible;
@@ -682,7 +678,11 @@ public partial class HexTile : Node3D
 				!ReferenceEquals(geometry, _grassMultiMesh) &&
 				geometry.Visible)
 			{
-				_tileVisualGeometry.Add(geometry);
+				// Ground, tufts and stones all receive the winter decal. The
+				// first mesh in two of the three tile scenes is a rock.
+				geometry.Layers |= GroundLayer;
+				_tileVisualGeometry.Add((geometry, geometry.Layers,
+					_grassMultiMesh != null && geometry.IsAncestorOf(_grassMultiMesh)));
 			}
 
 			CollectVisibleTileGeometry(child);
@@ -1177,103 +1177,6 @@ public partial class HexTile : Node3D
 		return null;
 	}
 
-	private MeshInstance3D FindRenderableTileMesh()
-	{
-		MeshInstance3D directHexTile = GetNodeOrNull<MeshInstance3D>("hex_tile");
-
-		if (directHexTile != null && directHexTile.Mesh != null)
-			return directHexTile;
-
-		MeshInstance3D nestedHexTile = GetNodeOrNull<MeshInstance3D>("hex_tile/MeshInstance3D");
-
-		if (nestedHexTile != null && nestedHexTile.Mesh != null)
-			return nestedHexTile;
-
-		MeshInstance3D tileMesh = GetNodeOrNull<MeshInstance3D>("TileMesh");
-
-		if (tileMesh != null && tileMesh.Mesh != null)
-			return tileMesh;
-
-		return FindFirstRenderableMeshInstance(this);
-	}
-
-	private MeshInstance3D FindFirstRenderableMeshInstance(Node node)
-	{
-		foreach (Node child in node.GetChildren())
-		{
-			if (IsIgnoredMeshNode(child))
-				continue;
-
-			if (child is MeshInstance3D meshInstance)
-			{
-				if (meshInstance.Mesh != null)
-					return meshInstance;
-			}
-
-			MeshInstance3D found = FindFirstRenderableMeshInstance(child);
-
-			if (found != null)
-				return found;
-		}
-
-		return null;
-	}
-
-	private bool IsIgnoredMeshNode(Node node)
-	{
-		string fullText = "";
-		Node current = node;
-
-		while (current != null)
-		{
-			fullText += $"/{current.Name.ToString().ToLowerInvariant()}";
-
-			if (current == this)
-				break;
-
-			current = current.GetParent();
-		}
-
-		if (fullText.Contains("handcard"))
-			return true;
-
-		if (fullText.Contains("placement"))
-			return true;
-
-		if (fullText.Contains("placment"))
-			return true;
-
-		if (fullText.Contains("indicator"))
-			return true;
-
-		if (fullText.Contains("indikactor"))
-			return true;
-
-		if (fullText.Contains("preview"))
-			return true;
-
-		return false;
-	}
-
-	private void SetupUniqueTileMaterial()
-	{
-		if (_tileMesh == null)
-			return;
-
-		Material sourceMaterial = _tileMesh.MaterialOverride;
-
-		if (sourceMaterial == null && _tileMesh.Mesh.GetSurfaceCount() > 0)
-			sourceMaterial = _tileMesh.Mesh.SurfaceGetMaterial(0);
-
-		if (sourceMaterial is not StandardMaterial3D standardMaterial)
-			return;
-
-		_tileMaterial = standardMaterial.Duplicate() as StandardMaterial3D;
-
-		if (_tileMaterial != null)
-			_tileMesh.MaterialOverride = _tileMaterial;
-	}
-
 	private void EnsureCollision()
 	{
 		StaticBody3D body = GetNodeOrNull<StaticBody3D>("StaticBody3D");
@@ -1503,7 +1406,6 @@ public partial class HexTile : Node3D
 			(_renderedPlant?.Definition?.Type == PlantType.Mushroom &&
 				!_renderedAsDead) ||
 			Data.Plant?.Definition?.Type == PlantType.Mushroom;
-		//UpdateTileMaterial();
 		RebuildPlantVisual();
 		RefreshMushroomNeighborVisual(refreshCanopyShadow: false);
 
@@ -1989,8 +1891,8 @@ public partial class HexTile : Node3D
 	internal void SetGroundClearance(System.Func<Vector2,bool> test)
 	{
 		_groundClearance = test;
-		foreach (var mesh in _tileVisualGeometry)
-			if (GardenRock(mesh)) mesh.Visible = test == null && _tileMesh.Visible;
+		foreach (var (mesh, _, _) in _tileVisualGeometry)
+			if (GardenRock(mesh)) mesh.Visible = test == null && _tileModelsVisible;
 		RefreshGrassBlockers();
 	}
 
@@ -2466,50 +2368,6 @@ public partial class HexTile : Node3D
 		Vector2 second = _grassBorderDirections[secondIndex];
 
 		return new Vector4(first.X, first.Y, second.X, second.Y);
-	}
-
-	/* private void UpdateTileMaterial()
-	{
-		if (_tileMesh == null || _tileMesh.Mesh == null)
-		{
-			_tileMesh = FindRenderableTileMesh();
-		}
-
-		if (_tileMesh == null)
-		{
-			GD.PrintErr($"{Name}: Cannot apply grass texture because tile mesh is null.");
-			return;
-		}
-
-		Texture2D grassTexture = GD.Load<Texture2D>(
-			"res://assets/textures/grass/grass.tga");
-
-		if (grassTexture == null)
-		{
-			GD.PrintErr($"{Name}: Grass texture could not be loaded.");
-			return;
-		}
-
-		_tileMaterial = new StandardMaterial3D();
-		_tileMaterial.AlbedoTexture = grassTexture;
-		_tileMaterial.AlbedoColor = Data.IsBlocked
-			? BlockedTileTint
-			: GetLightLevelTint();
-		_tileMaterial.Roughness = 1.0f;
-		_tileMaterial.Metallic = 0.0f;
-		_tileMaterial.Uv1Scale = new Vector3(1.5f, 1.5f, 1.0f);
-
-		_tileMesh.MaterialOverride = _tileMaterial;
-	} */
-
-	private Color GetLightLevelTint()
-	{
-		return Data.LightLevel switch
-		{
-			LightLevel.PartialShade => PartialShadeTileTint,
-			LightLevel.Shade => ShadeTileTint,
-			_ => SunTileTint
-		};
 	}
 
 	private void RebuildPlantVisual()

@@ -107,6 +107,38 @@ func stroll():
 	await key(KEY_ESCAPE)
 	check(before==design() and overhead==root.get_camera_3d(), "Spaziergang verändert keine Beete")
 
+func terrain():
+	var board = current_scene.get_node("BoardManager")
+	var grass = []
+	var grounded = true
+	var rocks = []
+	for tile in board.find_children("HexTile_*", "Node3D", false, false):
+		for floor_model in tile.find_children("TileNew*", "MeshInstance3D", true, false):
+			if floor_model.is_visible_in_tree() and not floor_model.layers & (1<<17):
+				grounded = false
+		var field = tile.find_child("MultiMeshInstance3D", true, false)
+		if field and field.is_visible_in_tree(): grass.append(field)
+		var rock = tile.get_node_or_null("Rock_Med_002")
+		if rock and rock.is_visible_in_tree(): rocks.append(rock)
+	check(grounded, "Schnee liegt auf jeder Bodenvariante")
+	board.SetRenderGroupVisibility(true, false, true, true, true)
+	check(not grass.is_empty() and grass.all(func(field): return field.is_visible_in_tree()),
+			"Gras unabhängig vom Bodenmodell sichtbar")
+	board.SetRenderGroupVisibility(true, true, true, true, true)
+	check(not rocks.is_empty(), "Wiese mit Felsen")
+	for rock in rocks:
+		var axial = rock.get_parent().name.split("_")
+		var q = int(axial[1])
+		var r = int(axial[2])
+		if abs(q)+abs(r) == 0 or max(abs(q), abs(r), abs(q+r)) > 3: continue
+		await key(KEY_5)
+		await touch(q,r)
+		if rock.visible: continue
+		await key(KEY_Z,true)
+		check(rock.visible, "Fels nach Entfernen eines Weges wiederhergestellt")
+		return
+	check(false, "Kein freier Fels für Rücknahme")
+
 func workshop():
 	var empty = design()
 	# Drop an ordinary, unrelated local PNG before ever opening the menu.
@@ -118,6 +150,7 @@ func workshop():
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
 	check(empty=="Garten1-8"+".".repeat(60),"Neuer Garten")
+	await terrain()
 	for tool in range(1,10):
 		await key(KEY_0+tool)
 		await key(KEY_ENTER)
