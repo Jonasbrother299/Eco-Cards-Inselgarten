@@ -24,9 +24,7 @@ public static class PlantVisualFactory
 					tile);
 
 			case PlantType.Moss:
-				return MossVisualBuilder.Create(
-					plant,
-					tile.Coord);
+				return MossVisualBuilder.Create(plant, tile.Coord, tile);
 
 			case PlantType.Flower:
 				return FlowerVisualBuilder.Create(

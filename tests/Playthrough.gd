@@ -118,6 +118,15 @@ func run():
 	for button in [KEY_1, KEY_ENTER, KEY_2, KEY_ENTER]:
 		await key(button)
 	check(save().Plots.size() == 3 and save().Hand.size() == 1, "Per Tastatur ein Paar setzen")
+	var board = current_scene.get_node("BoardManager")
+	var moss = board.find_child("MossModel", true, false)
+	var mushrooms = board.find_child("MushroomCluster", true, false)
+	check(moss.get_node("Footprints").get_child_count() == 1, "Junges Moos beginnt mit einem Polster")
+	var moss_path = moss.get_path()
+	var cap_path = mushrooms.get_path()
+	var location = moss.get_child(0).transform
+	var cap_location = mushrooms.get_child(0).transform
+	var before_count = mushrooms.get_node("Footprints").get_child_count()
 	await key(KEY_TAB)
 	check(paused and journal.visible, "Bilanz")
 	journal.find_child("GrowthGift", true, false).pressed.emit()
@@ -129,6 +138,22 @@ func run():
 		await key(KEY_SPACE)
 		check(not hud.get_node("SkipNight").visible, "Nacht überspringen")
 	check(save().Round == 3 and save().Found, "Fuchs angekommen")
+	moss = root.get_node(moss_path)
+	mushrooms = root.get_node(cap_path)
+	check(moss.get_node("Footprints").get_child_count() == 3 and moss.get_child(0).transform.is_equal_approx(location),
+			"Drei Moospolster, das erste bleibt am selben Ort")
+	check(mushrooms.get_node("Footprints").get_child_count() > before_count and
+			mushrooms.get_child(0).transform.is_equal_approx(cap_location), "Pilze wachsen an festen Plätzen")
+	for field in [moss, mushrooms]:
+		var shapes = field.get_node("Footprints")
+		check(shapes.get_child_count() == field.get_child_count()-1, "Kollisionsform für jedes Exemplar")
+		for i in shapes.get_child_count():
+			var shape = shapes.get_child(i)
+			var model = field.get_child(i)
+			check(shape.shape.get_faces().size() == 30 and shape.transform.is_equal_approx(model.transform),
+					"Zehn Kollisionsdreiecke am Platz des Modells")
+			check(model.mesh == field.get_child(0).mesh and model.material_override == field.get_child(0).material_override,
+					"Geteiltes Pflanzenmodell und Material")
 	await key(KEY_R)
 	await key(KEY_LEFT)
 	check(not journal.find_child("NextDay", true, false).disabled, "Im Verlauf zurückblättern")

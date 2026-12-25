@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 public static class MossVisualBuilder
 {
@@ -14,12 +15,26 @@ public static class MossVisualBuilder
 
 	public static Node3D Create(
 		PlantInstance plant,
-		HexCoord tileCoord)
+		HexCoord tileCoord,
+		HexTile tile = null)
 	{
 		int stage = GetStage(plant);
-		Node3D modelVisual = CreateModelVisual(plant, stage, tileCoord);
+		var partOrder = GetPartOrder(tileCoord);
+		Node3D modelVisual = CreateModelVisual(plant, stage, partOrder);
 		modelVisual ??= CreateFallbackVisual(stage);
 		ApplyModelVariation(modelVisual, tileCoord);
+		var order = new List<Node3D>(stage);
+		foreach (string name in partOrder)
+		{
+			var part = modelVisual.GetNodeOrNull<Node3D>(name);
+			if (part?.Visible == true)
+				order.Add(part);
+			else if (part != null && part.IsInGroup("understory"))
+				part.Free();
+		}
+		if (tile != null && order.Count > 0 && order[0].IsInGroup("understory"))
+			SettleOnGround(tile, modelVisual, order);
+		UnderstoryCluster.Pack(modelVisual, order, tileCoord, moss: true);
 
 		Node3D root = new Node3D
 		{
@@ -28,6 +43,51 @@ public static class MossVisualBuilder
 		root.AddChild(modelVisual);
 
 		return root;
+	}
+
+	private static void SettleOnGround(HexTile tile, Node3D model, List<Node3D> shoots)
+	{
+		var (anchor, rocks) = tile.GroundForMoss();
+		var local = anchor * model.Transform;
+		var inverse = local.AffineInverse();
+		var occupied = new List<(Vector2 Center, float Radius)>(shoots.Count);
+		foreach (var shoot in shoots)
+		{
+			float radius = .286f * Mathf.Abs(shoot.Scale.X);
+			var start = local * shoot.Position;
+			var preferred = new Vector2(start.X, start.Z);
+			var chosen = preferred;
+			float best = float.PositiveInfinity;
+			// Relax clearance only for narrow spaces. Sample the full tile
+			// at fixed offsets so the first shoots do not move on day two.
+			for (int pass = 0; pass < 3 && !float.IsFinite(best); pass++)
+			{
+				float margin = radius * (1f - .22f * pass);
+				float limit = Mathf.Max(.12f, tile.MushroomPlacementRadius - margin);
+				for (int i = 0; i <= 76; i++)
+				{
+					var candidate = i == 0 ? preferred.LimitLength(limit) :
+						Vector2.FromAngle(i * 2.399963f) * (limit * Mathf.Sqrt(i / 76f));
+					float distance = preferred.DistanceSquaredTo(candidate);
+					if (distance >= best) continue;
+					bool blocked = false;
+					foreach (var (center, other) in occupied)
+					{
+						float gap = (margin + other) * .9f;
+						if (center.DistanceSquaredTo(candidate) < gap * gap) { blocked = true; break; }
+					}
+					if (blocked) continue;
+					foreach (var rock in rocks)
+						if (rock.BlocksWithClearance(candidate, margin)) { blocked = true; break; }
+					if (blocked) continue;
+					chosen = candidate;
+					best = distance;
+					if (best < .00001f) break;
+				}
+			}
+			occupied.Add((chosen, radius));
+			shoot.Position = inverse * new Vector3(chosen.X, start.Y, chosen.Y);
+		}
 	}
 
 	internal static void AnimateGrowth(
@@ -45,6 +105,7 @@ public static class MossVisualBuilder
 		string[] partOrder = GetPartOrder(tileCoord);
 		int startIndex = Mathf.Clamp(previousStage, 0, partOrder.Length);
 		int endIndex = Mathf.Clamp(currentStage, 0, partOrder.Length);
+		if (UnderstoryCluster.Animate(modelVisual, startIndex, duration)) return;
 		Tween growthTween = null;
 
 		for (int index = startIndex; index < endIndex; index++)
@@ -93,7 +154,7 @@ public static class MossVisualBuilder
 	private static Node3D CreateModelVisual(
 		PlantInstance plant,
 		int stage,
-		HexCoord tileCoord)
+		string[] partOrder)
 	{
 		PackedScene plantScene = plant?.Definition?.PlantScene;
 		if (plantScene == null)
@@ -112,7 +173,6 @@ public static class MossVisualBuilder
 		SetPartVisible(root, "Ground", false);
 		SetPartVisible(root, "Moss4", false);
 
-		string[] partOrder = GetPartOrder(tileCoord);
 		for (int index = 0; index < partOrder.Length; index++)
 			SetPartVisible(root, partOrder[index], index < stage);
 
@@ -288,6 +348,10 @@ public static class MossVisualBuilder
 			targetCenter.X - visualCenter.X,
 			0.0f,
 			targetCenter.Z - visualCenter.Z);
+		// Spore capsules rise above the cushion and must not cause the
+		// entire tuft to be pushed below the grass line.
+		if (part != null && part.IsInGroup("understory"))
+			return;
 		float burialDepth =
 			Mathf.Max(0.0f, scaledHeight - 0.40f) * 1.20f +
 			Mathf.InverseLerp(minimumScale, maximumScale, scale) * 0.08f;

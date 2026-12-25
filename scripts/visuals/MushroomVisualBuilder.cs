@@ -122,6 +122,7 @@ public static class MushroomVisualBuilder
 		root.SetMeta(MatureModelCountMetadata, matureModelCount);
 		int visibleModelCount = GetVisibleModelCount(plant, matureModelCount);
 		RemoveModelsAfter(mushroomModels, visibleModelCount);
+		UnderstoryCluster.Pack(cluster, mushroomModels, tileCoord, moss: false);
 		return root;
 	}
 
@@ -153,6 +154,7 @@ public static class MushroomVisualBuilder
 			currentStage,
 			stageCount,
 			matureModelCount);
+		if (UnderstoryCluster.Animate(cluster, startIndex, duration)) return;
 		Tween growthTween = null;
 
 		for (int index = startIndex; index < endIndex; index++)
@@ -176,6 +178,7 @@ public static class MushroomVisualBuilder
 		if (cluster == null || duration <= 0.0f)
 			return;
 
+		if (UnderstoryCluster.Animate(cluster, 0, duration)) return;
 		Tween growthTween = null;
 
 		foreach (Node child in cluster.GetChildren())
@@ -276,6 +279,7 @@ public static class MushroomVisualBuilder
 			return null;
 		}
 
+		UnderstoryCluster.Pack(cluster, mushroomModels, targetCoord, moss: false);
 		return root;
 	}
 
@@ -704,6 +708,7 @@ public static class MushroomVisualBuilder
 			index--)
 		{
 			Node3D model = models[index];
+			models.RemoveAt(index);
 			model.GetParent()?.RemoveChild(model);
 			model.Free();
 		}

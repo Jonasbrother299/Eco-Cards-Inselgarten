@@ -4,17 +4,15 @@ public partial class BakeWildlife : Node
 {
 	public override void _Ready()
 	{
+		using var moss = new UnderstorySculpt().BakeMoss();
+		using var cap = new UnderstorySculpt().BakeMushroom();
+		if (!SaveStatic(moss,"Moss/Waldmoos") || !SaveStatic(cap,"mushroom/Violettling"))
+			return;
 		foreach (bool mature in new[] { false, true })
 		{
-			string path = "res://assets/models/plants/SpiderliliFlower/" +
-				(mature ? "Spinnenlilie.res" : "Knospe.res");
 			using var lily = new LilySculpt().Bake(mature);
-			if (ResourceSaver.Save(lily, path, ResourceSaver.SaverFlags.Compress) != Error.Ok)
-			{
-				GD.PushError("Spinnenlilie konnte nicht gespeichert werden.");
-				GetTree().Quit(1);
+			if (!SaveStatic(lily, "SpiderliliFlower/" + (mature ? "Spinnenlilie" : "Knospe")))
 				return;
-			}
 		}
 		foreach (bool distant in new[] { false, true })
 		{
@@ -32,6 +30,16 @@ public partial class BakeWildlife : Node
 		HollowSculpt.Build(den);
 		if (Save(den, "Wurzelbau", false, skinned: false))
 			GetTree().Quit();
+	}
+
+	private bool SaveStatic(ArrayMesh mesh, string name)
+	{
+		string path = $"res://assets/models/plants/{name}.res";
+		if (ResourceSaver.Save(mesh, path, ResourceSaver.SaverFlags.Compress) == Error.Ok)
+			return true;
+		GD.PushError("Fehler beim Speichern von ", path);
+		GetTree().Quit(1);
+		return false;
 	}
 
 	private bool Save(CoatMesh geometry, string name, bool distant, bool skinned = true)

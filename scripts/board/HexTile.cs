@@ -116,6 +116,7 @@ public partial class HexTile : Node3D
 		public int SurfaceIndex = -1;
 		public Material OriginalAssignedMaterial;
 		public Material ShadowMaterial;
+		public bool HasCanopyFilter;
 		public bool HasAlbedoColor;
 		public Color AlbedoColor;
 		public bool HasFoliageColor1;
@@ -144,7 +145,7 @@ public partial class HexTile : Node3D
 		}
 	}
 
-	private readonly struct GrassBlockerTriangle
+	internal readonly struct GrassBlockerTriangle
 	{
 		private readonly Vector2 _a;
 		private readonly Vector2 _b;
@@ -768,6 +769,11 @@ public partial class HexTile : Node3D
 
 	private void ApplyCanopyShadowMaterial(GeometryInstance3D geometry)
 	{
+		if (geometry.IsInGroup("understory"))
+		{
+			_canopyShadowMaterialBindings.Add(new() { Geometry = geometry, HasCanopyFilter = true });
+			return;
+		}
 		Material materialOverride = geometry.MaterialOverride;
 
 		if (materialOverride != null)
@@ -880,7 +886,12 @@ public partial class HexTile : Node3D
 				continue;
 			}
 
-			if (binding.ShadowMaterial is BaseMaterial3D baseMaterial &&
+			if (binding.HasCanopyFilter)
+			{
+				Color tint = GetCanopyShadowColor(Colors.White, tintStrength);
+				binding.Geometry.SetInstanceShaderParameter(UnderstoryCluster.Shade, new Vector3(tint.R, tint.G, tint.B));
+			}
+			else if (binding.ShadowMaterial is BaseMaterial3D baseMaterial &&
 				binding.HasAlbedoColor)
 			{
 				baseMaterial.AlbedoColor = GetCanopyShadowColor(
@@ -954,6 +965,11 @@ public partial class HexTile : Node3D
 				continue;
 			}
 
+			if (binding.HasCanopyFilter)
+			{
+				binding.Geometry.SetInstanceShaderParameter(UnderstoryCluster.Shade, Vector3.One);
+				continue;
+			}
 			if (binding.SurfaceIndex < 0)
 			{
 				if (ReferenceEquals(
@@ -2221,6 +2237,19 @@ public partial class HexTile : Node3D
 		}
 
 		return GlobalTransform.AffineInverse() * collisionToWorld;
+	}
+
+	// Only fixed obstacles influence the cushion layout. Neighbouring
+	// plants can spread or die without moving already established moss.
+	internal (Transform3D, List<GrassBlockerTriangle>) GroundForMoss()
+	{
+		List<GrassBlockerTriangle> rocks = new();
+		foreach (Node child in GetChildren())
+		{
+			if (child != _plantAnchor && child != _mushroomNeighborVisualRoot)
+				CollectGrassBlockerTriangles(child, false, false, 0, null, rocks);
+		}
+		return (_plantAnchor.Transform, rocks);
 	}
 
 	public bool TryFindMushroomClusterPosition(
