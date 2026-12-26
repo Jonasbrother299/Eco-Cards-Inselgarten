@@ -9,7 +9,7 @@ internal partial class GardenStudio
 	private FlightView? _offeredFlight;
 	private HexCoord _subject;
 	private bool _fromPhoto;
-	internal FlightView? FlightPhoto=>_flight==null ? null : new(_shot,_subject,_fraction,_zoom,_rate);
+	internal FlightView? FlightPhoto=>_flight==null ? null : new(_shot,_subject,_fraction,_zoom,_rate,Annual);
 	private Camera3D _eye;
 	private Control _cinema, _flightButtons, _playback;
 	private HSlider _timeline;
@@ -42,7 +42,7 @@ internal partial class GardenStudio
 		}
 		Tool(_flightButtons,"FlightPhoto","Foto   ·   P",1049,0,161,64,Photograph);
 		Tool(_flightButtons,"FlightHide","Ausblenden   ·   H",1224,0,216,64,HideFilm,20);
-		_playback=Panel(_cinema,0,0,1440,128,new Color("0b2928f4"),18,2);
+		_playback=Panel(_cinema,0,0,1440,151,new Color("0b2928f4"),18,2);
 		_run=Tool(_playback,"FlightPause","",15,15,222,58,PauseFilm,20);
 		_speed=Tool(_playback,"FlightSpeed","",249,15,116,58,Faster,20);
 		_speed.TooltipText="Geschwindigkeit wechseln   ·   X";
@@ -63,8 +63,7 @@ internal partial class GardenStudio
 		_filmSky=Tool(_playback,"FlightSeason","",789,15,209,58,NextSeason,20);
 		_filmLight=Tool(_playback,"FlightLight","",1011,15,191,58,Light,20);
 		_filmWeather=Tool(_playback,"FlightWeather","",1215,15,210,58,NextWeather,20);
-		Text(_playback,"Die Vorschau ändert deinen Garten nicht.    ·    Mausrad zoomt    ·    Pfeile spulen    ·    V hält den Garten an",
-			14,75,1412,45,20,Mint,true,center:true);
+		YearControls();
 		ArrangeFlight();
 	}
 
@@ -75,7 +74,7 @@ internal partial class GardenStudio
 		_cinema.Size=_palette.Size;
 		float x=(_cinema.Size.X-1440)*.5f;
 		_flightButtons.Position=new(x,23);
-		_playback.Position=new(x,_cinema.Size.Y-148);
+		_playback.Position=new(x,_cinema.Size.Y-171);
 	}
 
 	private void StartFlight() => LaunchFlight(null);
@@ -120,6 +119,7 @@ internal partial class GardenStudio
 			Frame();
 		}
 		else Cut(GardenFlight.Island);
+		if (resume is { Year:true }) ToggleYear();
 		_eye.MakeCurrent();
 		_props.View(_eye);
 		_mill?.Detail(true);
@@ -130,6 +130,7 @@ internal partial class GardenStudio
 
 	private void LabelFilm()
 	{
+		LabelYear();
 		_filmSky.Text=MillYear.Name(_scene.Season)+"   ·   J";
 		_filmLight.Text=_scene.Evening?"Tageslicht  ·  F":"Abendlicht  ·  F";
 		_filmWeather.Text=WeatherName(_scene)+"   ·   T";
@@ -172,6 +173,7 @@ internal partial class GardenStudio
 		_eye.Basis=Basis.LookingAt(pose.Target-pose.Eye,Vector3.Up);
 		_eye.Fov=Clamp(pose.Fov+_zoom,32f,75f);
 		_timeline.SetValueNoSignal(_fraction);
+		if (Annual) YearFrame();
 	}
 
 	private void Fly(double delta)
@@ -183,6 +185,7 @@ internal partial class GardenStudio
 
 	private void Land()
 	{
+		if (Annual) EndYear(_fixedSky);
 		_cinema.Hide();
 		_eye.QueueFree();
 		_eye=null;
@@ -233,6 +236,7 @@ internal partial class GardenStudio
 			case Key.Escape or Key.O: Land(); break;
 			case Key.Space: PauseFilm(); break;
 			case Key.X: Faster(); break;
+			case Key.Z: ToggleYear(); break;
 			case Key.H: HideFilm(); break;
 			case Key.P: Photograph(); break;
 			case Key.J: NextSeason(); break;

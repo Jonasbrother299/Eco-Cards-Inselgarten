@@ -137,6 +137,7 @@ func run():
 	await key(KEY_TAB)
 	await review("Spaziergang",studio)
 	await key(KEY_O)
+	await key(KEY_Z)
 	await review("Rundflug",studio)
 	await key(KEY_ESCAPE)
 	await key(KEY_HOME)

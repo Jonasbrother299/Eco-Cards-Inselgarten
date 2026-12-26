@@ -65,8 +65,9 @@ internal partial class WaterMill : Node3D
 		SetProcess(!IsZeroApprox(_target) || !IsZeroApprox(_speed));
 	}
 
-	internal void ShowSeason(Season season) =>
-		_smoke.SetShaderParameter("cold",season == Season.Winter ? 1f : 0f);
+	internal void ShowSeason(Season season) => Frost(season==Season.Winter?1f:0f);
+
+	internal void Frost(float amount) => _smoke.SetShaderParameter("cold",amount);
 
 	private OmniLight3D _lamp;
 	public void Evening(float amount)

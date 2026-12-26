@@ -64,12 +64,25 @@ internal sealed class GardenClimate
 		_change.TweenMethod(Callable.From<float>(u=>SetSky(from.Lerp(target,u))),0f,1f,.946);
 	}
 
-	private void SetSky(Vector4 state)
+	internal void Sample(GardenYear date)
+	{
+		if (_change!=null)
+		{
+			_change.Kill();
+			_change=null;
+		}
+		if (date.Sky.Y>0 && _rain==null) PrepareShower();
+		_world.FilmSeason(date.Leaves);
+		if (_blend.W!=date.Sky.W) _mill?.Frost(date.Sky.W);
+		SetSky(date.Sky,date.Azimuth);
+	}
+
+	private void SetSky(Vector4 state,float? azimuth=null)
 	{
 		_blend=state;
 		float night=state.X, rain=state.Y, mist=state.Z, snow=state.W;
 		float cloud=rain+mist;
-		_evening?.Weather(night,rain,mist);
+		_evening?.Weather(night,rain,mist,azimuth);
 		_mill?.Evening(night);
 		_trail.Twilight(night);
 		_props.Sky(night,rain);

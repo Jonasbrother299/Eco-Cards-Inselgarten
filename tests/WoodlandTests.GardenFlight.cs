@@ -6,6 +6,27 @@ public partial class WoodlandTests
 {
 	private void CheckGardenFlight()
 	{
+		var april=GardenYear.At(0);
+		Check(april==GardenYear.At(1) && april.Season==Season.Spring && april.Month=="April" &&
+			april.Weather==GardenWeather.Clear && !april.Evening,"Der Jahreslauf ist am Übergang nahtlos");
+		Check(GardenYear.At(1f/12).Weather==GardenWeather.Shower &&
+			GardenYear.At(1f/3).Evening && GardenYear.At(7f/12).Weather==GardenWeather.Mist &&
+			GardenYear.At(.75f).Weather==GardenWeather.Shower && GardenYear.At(.75f).Evening,
+			"Maiguss, Augustabend, Novembernebel und Schnee im Januar");
+		var last=april;
+		bool smoothYear=true;
+		for (int i=1;i<=4800;i++)
+		{
+			var now=GardenYear.At(i/4800f);
+			var v=now.Leaves;
+			smoothYear&=v.IsFinite() && v.X>=0 && v.Y>=0 && v.Z>=0 && v.W>=0 &&
+				Mathf.IsEqualApprox(v.X+v.Y+v.Z+v.W,1f) && v.DistanceTo(last.Leaves)<.01f &&
+				now.Sky.DistanceTo(last.Sky)<.012f && MathF.Abs(now.Azimuth-last.Azimuth)<.01f &&
+				now.Sky.Y+now.Sky.Z<=1.0001f && now.Sky.Y>=0 && now.Sky.Z>=0 &&
+				Mathf.IsEqualApprox(now.Sky.W,v.W);
+			last=now;
+		}
+		Check(smoothYear,"Licht, Schnee, Farben und Wetter können vorwärts und rückwärts ohne Sprung ablaufen");
 		var home=new HexCoord(4,-3);
 		var centre=new HexCoord(0,0);
 		var blank=new GardenFlight(new GardenPlan(),1.25f,home,centre);

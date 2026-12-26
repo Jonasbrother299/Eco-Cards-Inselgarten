@@ -93,14 +93,14 @@ internal static class GardenPostcard
 		stream.Write(bytes);
 	}
 
-	// ecVp v2 retains the fixed byte count. v1 readers skip this view
-	// and can still recover the complete garden from the tEXt chunk.
+	// ecVp v2 (flight) and v3 (year) retain the fixed byte count. Older readers
+	// can still recover the complete garden from the tEXt chunk.
 	private static void WriteFlight(FileStream stream,FlightView flight)
 	{
 		Span<byte> bytes=stackalloc byte[ViewBlock];
 		BinaryPrimitives.WriteInt32BigEndian(bytes,ViewBlock-12);
 		"ecVp"u8.CopyTo(bytes[4..]);
-		bytes[8]=2;
+		bytes[8]=(byte)(flight.Year?3:2);
 		bytes[9]=(byte)flight.Shot;
 		BinaryPrimitives.WriteInt32BigEndian(bytes[10..],flight.Selection.Q);
 		BinaryPrimitives.WriteInt32BigEndian(bytes[14..],flight.Selection.R);
@@ -120,13 +120,13 @@ internal static class GardenPostcard
 		if (BinaryPrimitives.ReadInt32BigEndian(bytes)!=ViewBlock-12 ||
 			!bytes[4..8].SequenceEqual("ecVp"u8) ||
 			BinaryPrimitives.ReadUInt32BigEndian(bytes[^4..])!=PngCrc(bytes[4..^4])) return null;
-		if (bytes[8]==2)
+		if (bytes[8] is 2 or 3)
 		{
 			FlightView point=new(bytes[9],new(BinaryPrimitives.ReadInt32BigEndian(bytes[10..]),
 				BinaryPrimitives.ReadInt32BigEndian(bytes[14..])),
 				BinaryPrimitives.ReadSingleBigEndian(bytes[18..]),
 				BinaryPrimitives.ReadSingleBigEndian(bytes[22..]),
-				BinaryPrimitives.ReadInt32BigEndian(bytes[26..]));
+				BinaryPrimitives.ReadInt32BigEndian(bytes[26..]),bytes[8]==3);
 			if (point.InRange) flight=point;
 			return null;
 		}

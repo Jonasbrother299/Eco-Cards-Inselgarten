@@ -5,7 +5,7 @@ using static Godot.Mathf;
 
 // Store the route and the time of the shot, never a free camera transform.
 // Reconstruct the camera relative to the actual garden on import.
-internal readonly record struct FlightView(int Shot,HexCoord Selection,float Progress,float Zoom,int Rate)
+internal readonly record struct FlightView(int Shot,HexCoord Selection,float Progress,float Zoom,int Rate,bool Year=false)
 {
 	internal bool InRange => Shot is >=GardenFlight.Island and <=GardenFlight.Focus &&
 		Selection.Q is >=-4 and <=4 && Selection.R is >=-4 and <=4 && Abs(Selection.Q+Selection.R)<=4 &&

@@ -56,7 +56,7 @@ func visit(photo, bench, original, backup):
 	check(control("GardenMenu").visible and design()==original and design(ONE+".bak")==backup,
 			"Besuch lässt den eigenen Garten und die Sicherung unverändert")
 
-func flight(original):
+func flight(original, annual=false):
 	await key(KEY_B)
 	var at=control("GardenMap").FieldCenter(2,1)
 	var pick=InputEventMouseButton.new()
@@ -73,6 +73,9 @@ func flight(original):
 	await key(KEY_X)
 	await key(KEY_T)
 	await key(KEY_F)
+	if annual:
+		await key(KEY_Z)
+		check(control("FlightMonth").text.contains("August"),"Flugaufnahme im August")
 	var zoom=InputEventMouseButton.new()
 	zoom.button_index=MOUSE_BUTTON_WHEEL_UP
 	zoom.pressed=true
@@ -86,7 +89,7 @@ func flight(original):
 	await key(KEY_ENTER)
 	for i in 4:await process_frame
 	var files=DirAccess.get_files_at(FOLDER)
-	check(files.size()==3,"Aufnahme aus dem Rundflug")
+	check(files.size()==(4 if annual else 3),"Aufnahme aus dem Rundflug")
 	var path=ProjectSettings.globalize_path(FOLDER.path_join(files[-1]))
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)
@@ -94,7 +97,7 @@ func flight(original):
 	check(design()==original,"Licht und Wetter im eigenen Garten unverändert")
 	root.files_dropped.emit(PackedStringArray([path]))
 	await process_frame
-	check(control("Code").text.begins_with("Garten2-") and control("Code").text!=original,
+	check(control("Code").text.begins_with("Garten3-" if annual else "Garten2-") and control("Code").text!=original,
 			"Die Postkarte enthält die Stimmung des Flugs")
 	press("VisitPlan")
 	for i in 4:await process_frame
@@ -102,6 +105,11 @@ func flight(original):
 	check(camera.name=="Flugkamera" and camera.transform.is_equal_approx(frame) and
 			is_equal_approx(camera.fov,fov),"Flugfoto wieder an der richtigen Stelle öffnen")
 	if camera.name!="Flugkamera":return
+	check(control("FlightMonth").is_visible_in_tree()==annual,"Betriebsart des Fluges wiederherstellen")
+	if annual:
+		check(control("FlightMonth").text.contains("August") and is_equal_approx(control("FlightTime").value,.3674),
+				"Monat und Zeit auf der Postkarte wiederfinden")
+		check(control("Code").text.substr(9)==original.substr(9),"Beetränder und Pflanzen exakt erhalten")
 	check(control("FlightPause").text.begins_with("Start") and "0,5" in control("FlightSpeed").text,
 			"Ein Flugfoto öffnet angehalten und behält sein Tempo")
 	await key(KEY_SPACE)
@@ -148,6 +156,14 @@ func run():
 	await key(KEY_Z,true)
 	check(design()==before, "Alten Garten zurückholen")
 	await flight(before)
+	await key(KEY_ESCAPE)
+	press("PrevIdeas")
+	press("Idea15")
+	press("Apply")
+	await process_frame
+	var spring=design()
+	check(spring.begins_with("Garten3-"),"Frühlingshain mit Rändern als Vorlage")
+	await flight(spring,true)
 	await home()
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	print("PASS ",checks," Postkartenprüfungen")

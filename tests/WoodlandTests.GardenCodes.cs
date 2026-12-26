@@ -81,6 +81,12 @@ public partial class WoodlandTests
 				"Spaziergang und Flug getrennt lesen");
 			using var edited=Image.LoadFromFile(movie);
 			Check(edited.GetData().SequenceEqual(image.GetData()),"Flugdaten erhalten alle Bildpunkte");
+			var yearPath=Path.Combine(dir.FullName,"Jahresflug.png");
+			var yearView=air with { Year=true };
+			var grove=GardenIdeas.Make(14);
+			Check(GardenPostcard.Save(image,yearPath,grove,null,yearView) &&
+				GardenPostcard.Read(yearPath,out var visitor,out var moment)==grove &&
+				visitor==null && moment==yearView,"Jahreslauf und Beetränder in derselben Postkarte");
 			var art=File.ReadAllBytes(movie);
 			int marker=art.AsSpan().IndexOf("ecVp"u8);
 			Check(marker>0,"Flug hat einen eigenen Aufnahmeort");

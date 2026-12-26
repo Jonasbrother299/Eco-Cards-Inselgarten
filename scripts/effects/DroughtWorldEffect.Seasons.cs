@@ -30,25 +30,12 @@ public partial class DroughtWorldEffect
 
 	private bool SetSeason(Season season,bool smooth=false)
 	{
-		if (_season == season) return false;
+		if (_season==season && !_filming) return false;
+		_filming=false;
 		if (_drift == null) PrepareDrift();
 		bool first = !_season.HasValue;
 		_season = season;
-		switch (_season)
-		{
-			case Season.Spring:
-				SetDaylight("bdeade","fff1d2","268d8d","79dbc3");
-				break;
-			case Season.Summer:
-				SetDaylight("aaddfd","ffe5a7","116c87","64d3e2");
-				break;
-			case Season.Autumn:
-				SetDaylight("d9cac4","ffcb92","226273","75bbbc");
-				break;
-			case Season.Winter:
-				SetDaylight("b6d2fb","dcefff","407eac","b4eaf9");
-				break;
-		}
+		SetDaylight(Colours[(int)season]);
 
 		// Blend the whole stand, including new plants, with one shader global.
 		// Skipping the night should also skip the colour transition.
@@ -66,13 +53,47 @@ public partial class DroughtWorldEffect
 		return true;
 	}
 
-	private void SetDaylight(string ambient,string light,string surface,string line)
+	private readonly record struct Daylight(Color Ambient,Color Sun,Color River,Color Foam);
+	private static readonly Daylight[] Colours={
+		new(new("bdeade"),new("fff1d2"),new("268d8d"),new("79dbc3")),
+		new(new("aaddfd"),new("ffe5a7"),new("116c87"),new("64d3e2")),
+		new(new("d9cac4"),new("ffcb92"),new("226273"),new("75bbbc")),
+		new(new("b6d2fb"),new("dcefff"),new("407eac"),new("b4eaf9"))
+	};
+
+	private void SetDaylight(Daylight day)
 	{
-		_baseAmbientColor = new(ambient);
-		_baseLightColor = new(light);
-		if (_stylizedWater == null) return;
-		_stylizedWater.SurfaceColor = new(surface);
-		_stylizedWater.LineColor = new(line);
+		_baseAmbientColor=day.Ambient;
+		_baseLightColor=day.Sun;
+		if (_stylizedWater==null) return;
+		_stylizedWater.SurfaceColor=day.River;
+		_stylizedWater.LineColor=day.Foam;
+	}
+
+	// The playhead owns the blend while filming. Do not start a tween
+	// at a month boundary or change the campaign's season or calendar.
+	private bool _filming;
+	internal void FilmSeason(Vector4 mix)
+	{
+		if (!_filming)
+		{
+			_changeSeason?.Kill();
+			_changeSeason=null;
+			_filming=true;
+		}
+		else if (_blend==mix) return;
+		Color ambient=default, sun=default, river=default, foam=default;
+		for (int i=0;i<4;i++)
+		{
+			if (mix[i]==0) continue;
+			var day=Colours[i];
+			ambient+=day.Ambient*mix[i];
+			sun+=day.Sun*mix[i];
+			river+=day.River*mix[i];
+			foam+=day.Foam*mix[i];
+		}
+		SetDaylight(new(ambient,sun,river,foam));
+		BlendSeason(mix);
 	}
 
 	private void FinishSeason()

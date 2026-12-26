@@ -68,6 +68,7 @@ internal partial class GardenStudio
 		StillLeaves();
 		Style(_motionButton,18,_props.Still);
 		_motionButton.Text=_props.Still?"Weiter  ·  V":"Ruhe  ·  V";
+		if (_flight!=null) { LabelFilm(); return; }
 		if (_walk==null) Hint(_props.Still?"Garten und Fluss ruhen. Mit V bewegst du sie wieder.":"Der Garten ist wieder in Bewegung.");
 	}
 

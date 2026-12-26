@@ -69,9 +69,7 @@ internal partial class GardenStudio : CanvasLayer
 		{
 			// A temporary season for a flight never reaches the garden file
 			// or the undo stack, even on a visit to an imported design.
-			_scene=plan;
-			RefreshWorld();
-			LabelFilm();
+			AdjustFlight(plan);
 			return;
 		}
 		if (_tour != null)
