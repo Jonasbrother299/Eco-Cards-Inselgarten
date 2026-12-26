@@ -12,6 +12,11 @@ internal sealed class DetailBatch(InstanceBatch draw)
 		internal readonly Color Data=data;
 		internal DetailBatch Owner;
 		internal int Slot;
+		internal void Detach()
+		{
+			Owner?.Drop(Slot);
+			Owner=null;
+		}
 	}
 
 	private readonly List<Part> _members=new();
@@ -37,7 +42,7 @@ internal sealed class DetailBatch(InstanceBatch draw)
 	internal void Add(Part part)
 	{
 		if (part.Owner==this) return;
-		part.Owner?.Drop(part.Slot);
+		part.Detach();
 		part.Owner=this;
 		part.Slot=_members.Count;
 		_members.Add(part);

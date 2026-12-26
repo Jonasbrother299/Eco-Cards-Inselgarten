@@ -11,8 +11,26 @@ internal sealed record GardenPlan
 	private const string Legacy = "Garten1-", Extended = "Garten2-", Layered = "Garten3-";
 	private const string Symbols = ".123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 	public static readonly IReadOnlyList<HexCoord> Fields = Coordinates();
-	private static readonly Dictionary<HexCoord,int> Index = Fields
-		.Select((field,i) => (field,i)).ToDictionary(x => x.field,x => x.i);
+	private const int Width=Radius*2+1;
+	private static readonly byte[] Slots=CreateSlots();
+	private static byte[] CreateSlots()
+	{
+		// 0 is the oak or a point outside the shore. Slots in a file
+		// remain in the original axial order, independent of this lookup.
+		byte[] table=new byte[Width*Width];
+		for (int i=0;i<Fields.Count;i++)
+		{
+			var p=Fields[i];
+			table[(p.Q+Radius)*Width+p.R+Radius]=(byte)(i+1);
+		}
+		return table;
+	}
+
+	internal static int IndexOf(HexCoord p)
+	{
+		int q=unchecked(p.Q+Radius),r=unchecked(p.R+Radius);
+		return (uint)q>=Width || (uint)r>=Width ? -1 : Slots[q*Width+r]-1;
+	}
 
 	private string Beds { get; init; } = new('\0',60);
 	public Season Season { get; init; }
@@ -58,7 +76,12 @@ internal sealed record GardenPlan
 
 	public GardenPiece At(HexCoord coord)
 	{
-		if (!Index.TryGetValue(coord,out int i)) return default;
+		int i=IndexOf(coord);
+		return i<0 ? default : AtIndex(i);
+	}
+
+	internal GardenPiece AtIndex(int i)
+	{
 		int n = Beds[i];
 		return new((GardenTool)(n&63),(n>>6)&7,(n>>9)&7,(GardenRim)(n>>12));
 	}
@@ -155,7 +178,7 @@ internal sealed record GardenPlan
 	internal GardenPlan Stamp(HexCoord at,GardenPiece brush,GardenPattern pattern,bool rimOnly=false)
 	{
 		if (pattern==GardenPattern.Single) return Paint(at,brush,rimOnly);
-		if (!Index.ContainsKey(at)) return this;
+		if (IndexOf(at)<0) return this;
 		Span<(HexCoord At,GardenPiece Brush)> cells = stackalloc (HexCoord,GardenPiece)[6];
 		int count=Copies(at,brush,pattern,cells);
 		var plan=this;
@@ -165,8 +188,8 @@ internal sealed record GardenPlan
 
 	public GardenPlan Stroke(HexCoord start,HexCoord end,GardenPiece brush,GardenPattern pattern=GardenPattern.Single,bool rimOnly=false)
 	{
-		if ((!start.Equals(default) && !Index.ContainsKey(start)) ||
-			(!end.Equals(default) && !Index.ContainsKey(end))) return this;
+		if ((!start.Equals(default) && IndexOf(start)<0) ||
+			(!end.Equals(default) && IndexOf(end)<0)) return this;
 		int dq = end.Q-start.Q, dr = end.R-start.R;
 		int steps = Math.Max(Math.Max(Math.Abs(dq),Math.Abs(dr)),Math.Abs(dq+dr));
 		var plan = Stamp(start,brush,pattern,rimOnly);
@@ -177,14 +200,15 @@ internal sealed record GardenPlan
 
 	internal GardenPlan Swap(HexCoord from,HexCoord to)
 	{
-		if (!Index.ContainsKey(from) || !Index.ContainsKey(to) || from.Equals(to) ||
+		if (IndexOf(from)<0 || IndexOf(to)<0 || from.Equals(to) ||
 			At(from).Empty || At(from)==At(to) || !At(from).Fits(to) || !At(to).Fits(from)) return this;
 		return Place(to,At(from)).Place(from,At(to));
 	}
 
 	public GardenPlan Place(HexCoord coord, GardenPiece piece,bool relative=false)
 	{
-		if (!Index.TryGetValue(coord,out int i) || !Enum.IsDefined(piece.Tool) || (!relative && !piece.Fits(coord))) return this;
+		int i=IndexOf(coord);
+		if (i<0 || !Enum.IsDefined(piece.Tool) || (!relative && !piece.Fits(coord))) return this;
 		piece=piece.Normalized();
 		char symbol = (char)((int)piece.Tool | (piece.Turn<<6) | (piece.Tint<<9) | ((int)piece.Rim<<12));
 		if (Beds[i] == symbol) return this;

@@ -5,14 +5,20 @@ extends "res://tests/GardenPlaythrough.gd"
 const Designs=preload("res://tests/Benchmark.gd")
 
 # Read back the live buffers here only. The render loop never needs a GPU read.
-func inventory(models):
+func inventory(models,restarted_at=0.):
 	var batches=[]
 	for m in models.get_children():
 		if m is not MultiMeshInstance3D or not m.visible or m.name=="Lampenschein":continue
 		var kind=str(m.name).trim_suffix("Insel")
 		var group=m.multimesh
 		for i in group.visible_instance_count:
-			batches.append(hash([kind,group.get_instance_transform(i),group.get_instance_custom_data(i)]))
+			var data=group.get_instance_custom_data(i)
+			# When replanted, a running bath starts its water clock at the
+			# exact time of the edit. The design was loaded at time 1.
+			if restarted_at>0 and kind in ["Spring","Lotus","Pond","Footbridge"]:
+				check(data.r==1. and is_equal_approx(data.b,-restarted_at),"Neuer Wasserantrieb • "+kind)
+				data.b=-1.
+			batches.append(hash([kind,group.get_instance_transform(i),data]))
 	batches.sort()
 	return batches
 
@@ -62,6 +68,10 @@ func run():
 	await key(KEY_B)
 	if live:check(first==inventory(props),"Keine verwaisten Stücke nach der Rückkehr zur Übersicht")
 	check(design()==before,"Kein Objekt oder Beetrand auf der Fahrt verloren")
+	var editor=preload("res://tests/GardenEditProbe.cs").new()
+	var peak=editor.Measure(props,before,"profile" in OS.get_cmdline_user_args())
+	check(peak<16384,"Einzelne Pinselstriche ohne vollständige Neuanlage • "+str(peak)+" B")
+	if live:check(first==inventory(props,editor.Started()),"Gleiche Geometrie, Farben und Wasserversorgung nach dem Zurücksetzen")
 	await home()
 	print("PASS ",checks," Prüfungen zum voll bebauten Hafen")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

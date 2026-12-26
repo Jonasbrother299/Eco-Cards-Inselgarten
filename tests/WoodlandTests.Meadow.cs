@@ -64,6 +64,11 @@ public partial class WoodlandTests
 				far.Add(rows[^1]);
 				Check(near.Submit()==0 && !detail.Visible && far.Submit()==2 && mesh.VisibleInstanceCount==152,
 					"Zwei Rückkehrer, keine leere Gruppe zeichnen");
+				rows[2].Detach();
+				rows[2].Detach();
+				Check(far.Submit()==1 && mesh.VisibleInstanceCount==151,"Ein einzelnes Randstück aus der Gruppe nehmen");
+				far.Add(rows[2]);
+				Check(far.Submit()==1 && mesh.VisibleInstanceCount==152,"Dasselbe Stück wieder einhängen");
 				far.Clear();
 				Check(far.Submit()==0 && !node.Visible,"Keine Reststücke beim Leeren des Entwurfs");
 				far.Add(rows[1]);

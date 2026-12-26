@@ -33,8 +33,8 @@ internal partial class GardenProps
 			int ink=GardenPaint.Ink(here);
 			if (ink!=GardenPaint.Ink(a) || ink!=GardenPaint.Ink(b)) ink=0;
 			var offset=GardenFootpath.Corner(i,_board.HexSize);
-			_items.Add(new("DeckJoint",new(Basis.Identity,tile.Position+new Vector3(offset.X,Surface,offset.Y)),
-				Coat.Wood,new(0,0,ink,0)));
+			_writing.Include("DeckJoint",new(Basis.Identity,tile.Position+new Vector3(offset.X,Surface,offset.Y)),
+				Coat.Wood,new(0,0,ink,0));
 		}
 	}
 
@@ -91,6 +91,6 @@ internal partial class GardenProps
 		// Scale in the model's longitudinal direction before the rotation.
 		// Scaling the board axes would pull diagonal links off their posts.
 		basis.Z*=direction.Length()/length;
-		_items.Add(new(name,new(basis,start),material,pigment));
+		_writing.Include(name,new(basis,start),material,pigment);
 	}
 }

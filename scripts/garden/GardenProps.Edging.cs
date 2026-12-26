@@ -47,7 +47,7 @@ internal partial class GardenProps
 			}
 			if ((oldMask&(1<<i))==0) _sprouting[key]=animate && !Still ? Clock : 0f;
 			Color data=new(Water.Irrigates(field)?1f:0f,_sprouting.GetValueOrDefault(key),0,0);
-			_items.Add(new(name,Segment(design,tile,rim,i),Coat.Edge,data));
+			_writing.Include(name,Segment(design,tile,rim,i),Coat.Edge,data);
 		}
 	}
 

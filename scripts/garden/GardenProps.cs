@@ -169,22 +169,17 @@ internal partial class GardenProps : Node3D
 			LightNearest(_eye);
 			return;
 		}
-		var (decks,boats)=GardenShore.Occupied(plan);
-		_board.OpenShore(decks);
-		if (_moorings!=boats)
+		var delta=GardenDelta.Compare(before,plan,Water);
+		Water=delta.Water;
+		if (delta.Shore) UpdateShore(plan);
+		if (delta.Lamps) GatherLamps(plan);
+		for (ulong dirty=delta.Fields;dirty!=0;dirty&=dirty-1)
 		{
-			if (_board.GetNodeOrNull<MeshInstance3D>("Ufergarten")?.Mesh?.SurfaceGetMaterial(0) is ShaderMaterial waterPlants)
-				waterPlants.SetShaderParameter("moorings",boats);
-			_moorings=boats;
-		}
-		Water = new GardenWater(plan);
-		_items.Clear();
-		_lanterns.Clear();
-		_halos.Clear();
-		foreach (var field in GardenPlan.Fields)
-		{
-			var piece=plan.At(field);
-			var old=before?.At(field) ?? default;
+			int slot=System.Numerics.BitOperations.TrailingZeroCount(dirty);
+			_writing=_views[slot]??=new BedView();
+			var field=GardenPlan.Fields[slot];
+			var piece=plan.AtIndex(slot);
+			var old=before?.AtIndex(slot) ?? default;
 			if (old.Tool<GardenTool.Stones && piece.Tool<GardenTool.Stones && old.Rim==0 && piece.Rim==0) continue;
 			var tile=_board.GetTileView(field);
 			int rim=0, previous=0;
@@ -196,7 +191,7 @@ internal partial class GardenProps : Node3D
 			}
 			int path=plan.Exits(field), water=GardenWater.Outlets(plan,field), banks=GardenWater.Banks(plan,field);
 			int joints=piece.Terrace ? plan.DeckJoints(field) : 0;
-			if (old!=piece || rim!=previous || (before?.Exits(field)??0)!=path ||
+			if (old.Tool!=piece.Tool || old.Turn!=piece.Turn || old.Rim!=piece.Rim || rim!=previous || (before?.Exits(field)??0)!=path ||
 				(old.Terrace && before.DeckJoints(field)!=joints) ||
 				(old.Water && before!=null && (GardenWater.Outlets(before,field)!=water ||
 					GardenWater.Banks(before,field)!=banks)))
@@ -230,18 +225,24 @@ internal partial class GardenProps : Node3D
 				piece.Tool==GardenTool.Market
 					? new(state.Harvest.Began,state.Born,GardenPaint.Ink(piece),state.Harvest.Packed)
 					: new(live?1f:0f,state.Born,GardenPaint.Ink(piece),0);
-			_items.Add(new(piece.Tool.ToString(),pose,Family(piece),data));
-			if (piece.Lights) AddLamp(pose,piece);
+			_writing.Include(piece.Tool.ToString(),pose,Family(piece),data);
 		}
 		// Resolve both ends before scheduling the crest on a stretch of water.
-		foreach (var field in GardenPlan.Fields)
+		for (ulong dirty=delta.Fields;dirty!=0;dirty&=dirty-1)
 		{
-			var piece=plan.At(field);
-			if (!piece.Water && !piece.Path && !piece.Border && !piece.Lamp) continue;
-			Connect(field,Pose(_board.GetTileView(field),piece),piece,plan,plan.Exits(field),GardenWater.Outlets(plan,field));
+			int slot=System.Numerics.BitOperations.TrailingZeroCount(dirty);
+			_writing=_views[slot];
+			var piece=plan.AtIndex(slot);
+			if (piece.Water || piece.Path || piece.Border || piece.Lamp)
+			{
+				var field=GardenPlan.Fields[slot];
+				Connect(field,Pose(_board.GetTileView(field),piece),piece,plan,plan.Exits(field),GardenWater.Outlets(plan,field));
+			}
+			_writing.End();
 		}
-		PlaceGlows();
-		Refresh(ToLocal(_camera.GlobalPosition),true);
+		_items.Clear();
+		foreach (var view in _views) _items.AddRange(view.Parts);
+		Refresh(ToLocal(_camera.GlobalPosition),true,delta.Lamps);
 	}
 
 	internal void View(Camera3D camera)
@@ -272,19 +273,17 @@ internal partial class GardenProps : Node3D
 
 	private void Refresh(Vector3 eye,bool changed,bool cut=false)
 	{
-		if (changed || cut || (Lit && _lanterns.Count>_lights.Length))
-			LightNearest(eye,changed || cut || eye.DistanceSquaredTo(_eye)>9);
+		if (cut || (Lit && _lanterns.Count>_lights.Length && eye!=_eye))
+			LightNearest(eye,cut || eye.DistanceSquaredTo(_eye)>9);
 		_eye = eye;
 		// Two batches per piece at most. A small hysteresis prevents repeated
 		// switches when the camera settles on a boundary.
-		if (changed)
-			foreach (var batch in _groups.Values) batch.Clear();
 		bool upload=changed;
 		foreach (var item in _items)
 		{
 			float radius=(item.Paint==Coat.Edge ? _threshold*.48f : _threshold)+(item.Far?-.48f:.48f);
 			bool far=eye.DistanceSquaredTo(item.Centre)>radius*radius;
-			if (!changed && item.Far==far) continue;
+			if (item.Owner!=null && item.Far==far) continue;
 			upload=true;
 			item.Far=far;
 			var key=(item.Kind,item.Far);
