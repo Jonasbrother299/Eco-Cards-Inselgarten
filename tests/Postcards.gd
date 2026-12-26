@@ -200,9 +200,11 @@ func run():
 	await process_frame
 	press("Picture2")
 	await visit(bench,true,before,backup)
-	await key(KEY_ESCAPE)
+	await key(KEY_V)
+	check(control("IdeaGrid").is_visible_in_tree(),"Vorlagen vor dem Import")
 	root.files_dropped.emit(PackedStringArray([well[0]]))
 	await process_frame
+	check(not control("IdeaGrid").is_visible_in_tree() and control("VisitPlan").is_visible_in_tree(),"Postkarte zur Besichtigung geöffnet")
 	await visit(well,false,before,backup)
 	press("Apply")
 	check(design()==roses, "Besichtigten Garten übernehmen")

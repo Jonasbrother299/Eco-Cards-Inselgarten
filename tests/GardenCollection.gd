@@ -92,6 +92,15 @@ func run():
 	await key(KEY_N)
 	await key(KEY_Z,true)
 	check(design()==before,"Der ursprüngliche Garten bleibt erhalten")
+	await key(KEY_ESCAPE)
+	await key(KEY_V)
+	var plain=ProjectSettings.globalize_path("res://assets/garden/Arbor.png")
+	root.files_dropped.emit(PackedStringArray([plain]))
+	await process_frame
+	check(not control("IdeaGrid").is_visible_in_tree() and control("GardenPostcards").is_visible_in_tree(),
+		"Die offene Übersicht verdeckt nicht das Ergebnis eines PNG-Imports")
+	await key(KEY_ESCAPE)
+	check(control("Code").is_visible_in_tree() and design()==before,"Zurück in ein einziges sichtbares Menü")
 	await key(KEY_F1)
 	check(control("WaterHelp")==null and control("VillageHelp")==null,"Zunächst nur die Steuerung anlegen")
 	press("HelpNext")
