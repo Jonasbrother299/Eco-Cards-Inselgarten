@@ -75,6 +75,36 @@ func colour_sheet():
 		check(swatches.size()==6,"Sechs unterschiedliche Farbvorschauen von "+kind)
 		row+=1
 
+# New leaves move around their own stem. A negative secondary UV stores
+# a second pose in the same mesh, including the low-detail island pieces.
+const MOTION = {"Sunflower":2,"Poppy":1,"Bellflower":1,"Tulip":1,"Daisy":1,
+	"Cherry":5,"Apple":3,"Currant":3,"Pumpkin":4,"Strawberry":3,"Tomato":3}
+
+func seasonal_shape(kind,file,arrays):
+	var points=arrays[Mesh.ARRAY_VERTEX]
+	var tags=arrays[Mesh.ARRAY_TEX_UV2]
+	var tangent=arrays[Mesh.ARRAY_TEX_UV]
+	var expected=MOTION[kind]
+	var count=0
+	var anchored=0
+	var tilt=0
+	var farthest=0.
+	var valid=true
+	for i in points.size():
+		if tags[i].y>-.5:continue
+		var stage=-roundi(tags[i].y)
+		var d=Vector3(tangent[i].x,tags[i].y+stage,tangent[i].y)
+		var folded=points[i]+d
+		if stage!=expected or not folded.is_finite() or folded.y<-.073 or d.length()>.61:
+			valid=false
+		farthest=maxf(farthest,d.length())
+		if d.length()<.001:anchored+=1
+		if absf(tags[i].x-roundf(tags[i].x))>.001:tilt+=1
+		count+=1
+	check(valid and count>=48 and farthest>.027,file+" mit zweiter Pose im selben Modell "+str([count,farthest]))
+	if expected==1:check(anchored>=9,file+" Blüten bleiben im Stängel verankert")
+	if expected<=2:check(tilt>21,file+" Licht folgt den Blütenblättern")
+
 func freed_boat():
 	if not ResourceLoader.exists(ASSET+"Voyage.res"):
 		check(false,"Kein Boot für die Ausfahrt")
@@ -174,6 +204,7 @@ func verify():
 				var v=arrays[Mesh.ARRAY_VERTEX][i]
 				if not v.is_finite() or not n.is_finite() or n.length_squared()<.9: invalid+=1
 			check(invalid==0,file+" mit "+str(invalid)+" ungültigen Normalen oder Positionen")
+			if kind in MOTION:seasonal_shape(kind,file,arrays)
 			if kind in HARBOUR:
 				var styles={}
 				for uv in arrays[Mesh.ARRAY_TEX_UV2]:styles[roundi(uv.x)]=true

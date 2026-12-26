@@ -142,15 +142,17 @@ internal sealed partial class MillJoinery
 			Vector3 size=new(r,maple?r*.626f:cherry?r*.725f:r*.829f,r*.906f);
 			Cloud(o,size,shade,leaf,i);
 			if (maple) continue;
-			if (cherry && !far)
+			if (cherry)
 			{
-				for (int j=0;j<5;j++)
+				for (int j=0;j<(far?2:5);j++)
 				{
 					var outward=d.Rotated(Y,j*Spiral)+Y*(j%3-.886f)*.718f;
 					var flower=o+outward.Normalized()*size*1.071f;
-					Twig(o.Lerp(flower,.691f),flower,.016f,.007f,Herb,Finish.Cherry,3);
+					if (!far) Twig(o.Lerp(flower,.691f),flower,.016f,.007f,Herb,Finish.Cherry,3);
+					_pose=new(Change.Blossom,flower,Y,.766f);
 					Corolla(flower,outward,5,Range(.061f,.09f),.036f,.029f,Tint(CherryBlush,.32f),i,Finish.Cherry);
-					Gem(flower+outward*.024f,Vector3.One*.019f,Window,Finish.Cherry);
+					if (!far) Gem(flower+outward*.024f,Vector3.One*.019f,Window,Finish.Cherry);
+					_pose=default;
 				}
 			}
 			if (cherry) continue;
@@ -160,15 +162,22 @@ internal sealed partial class MillJoinery
 				var root=o+(side*.882f-Y*.354f)*size;
 				var fruit=root-Y*(.128f+.108f*Wave(i+j,3));
 				var red=new Color("a41b1a").Lerp(new("ff4028"),Wave(i*3+j));
-				if (far) Gem(fruit,Vector3.One*.156f,red,Finish.Fruit);
+				var young=new Pose(Change.Ripen,fruit+Y*.092f,Y,.589f);
+				if (far)
+				{
+					_pose=young;
+					Gem(fruit,Vector3.One*.156f,red,Finish.Fruit);
+				}
 				else
 				{
 					Twig(o.Lerp(root,.68f),root,.019f,.015f,Herb,Finish.Leaves,4);
 					Twig(root,fruit,.016f,.01f,Beam,Finish.Trunk,4);
-					Orb(fruit,new(.115f,.123f,.114f),red,Finish.Fruit,8,4,.044f);
 					Blade(root,side*.174f+Y*.051f,.059f,Y,GrassBlade,Finish.Leaves,.03f);
+					_pose=young;
+					Orb(fruit,new(.115f,.123f,.114f),red,Finish.Fruit,8,4,.044f);
 					Gem(fruit+(side+Y)*.084f,Vector3.One*.021f,new Color("ffe2a5"),Finish.Fruit);
 				}
+				_pose=default;
 			}
 		}
 	}

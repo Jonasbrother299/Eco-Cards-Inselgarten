@@ -35,7 +35,9 @@ internal sealed partial class MillJoinery
 				var col=Tint(BerryRed,.179f);
 				if (far)
 				{
+					_pose=new(Change.Ripen,a,Y,.481f);
 					Gem(a-Y*.088f,new(.124f,.185f,.124f),col,Finish.Fruit);
+					_pose=default;
 					continue;
 				}
 				Twig(head-Y*.08f,p,.031f,.015f,green,Finish.Leaves,3);
@@ -45,8 +47,10 @@ internal sealed partial class MillJoinery
 				{
 					var r=.069f-k*.0035f;
 					var centre=a-Y*(.044f*k)+Radial(k*Spiral+j)*.051f;
+					_pose=new(Change.Ripen,centre.Lerp(a-Y*(.044f*k),.68f),Y,.495f);
 					Orb(centre,Vector3.One*r,Tint(col,.145f),Finish.Fruit,5,3);
 					Gem(centre+Y*r*.662f+Z*r*.58f,Vector3.One*.012f,CherryBlush,Finish.Fruit);
+					_pose=default;
 				}
 			}
 		}
@@ -62,12 +66,13 @@ internal sealed partial class MillJoinery
 			float r=i==0?.444f:.256f+.028f*Wave(i);
 			Color rind=new Color("f9650c").Lerp(PeachGold,.721f*Wave(i));
 			var centre=root+Y*(r*.672f);
+			_pose=new(Change.Squash,root,Y,.441f);
 			Orb(centre,new(r,.827f*r,r),rind,Finish.Crop,far?12:24,far?4:8,.085f);
 			var neck=centre+Y*(.633f*r);
 			var tip=neck+(Y*.616f+Radial(i*Spiral)*.278f)*r;
 			Twig(neck,tip,r*.219f,r*.109f,Green,Finish.Blade);
 			Gem(tip,new Vector3(.116f,.047f,.116f)*r,GrassBlade,Finish.Blade);
-			if (far) continue;
+			if (far) { _pose=default; continue; }
 			Blade(tip,(Radial(i*Spiral)*.691f-Y*.265f)*r,.098f,Y,Herb,bow:.086f);
 			var p=neck.Lerp(tip,.733f);
 			for (int j=0;j<21;j++)
@@ -77,6 +82,7 @@ internal sealed partial class MillJoinery
 				Twig(p,a,.012f,.008f,Herb,Finish.Blade,3);
 				p=a;
 			}
+			_pose=default;
 		}
 		for (int i=0;i<15;i++)
 		{
@@ -133,6 +139,7 @@ internal sealed partial class MillJoinery
 				{
 					var berry=at-Y*.078f;
 					var red=BerryRed.Lerp(new("ff4a24"),Wave(i,j));
+					_pose=new(Change.Ripen,at,Y,.422f);
 					if (far) Gem(berry,new(.097f,.136f,.097f),red,Finish.Crop);
 					else
 					{
@@ -147,6 +154,7 @@ internal sealed partial class MillJoinery
 						}
 						Rosette(at,.116f,5,GrassBlade);
 					}
+					_pose=default;
 				}
 			}
 		}
@@ -188,13 +196,15 @@ internal sealed partial class MillJoinery
 					var fruit=join+side*.095f-Y*(.136f+j*.094f);
 					var red=BerryRed.Lerp(new("ff741c"),Wave(i+j,k));
 					var r=.116f-.009f*k;
+					if (!far) Twig(join,fruit,.013f,.009f,Herb,Finish.Blade,3);
+					_pose=new(Change.Ripen,fruit+Y*(r*.644f),Y,.523f);
 					if (far) Gem(fruit,Vector3.One*r*1.25f,red,Finish.Crop);
 					else
 					{
-						Twig(join,fruit,.013f,.009f,Herb,Finish.Blade,3);
 						Orb(fruit,new(r,r*.976f,r),red,Finish.Crop,8,4,.075f);
 						Rosette(fruit+Y*r*.894f,r*.85f,5,Green);
 					}
+					_pose=default;
 				}
 			}
 		}

@@ -152,6 +152,12 @@ internal partial class GardenStudio
 		GardenTool.Flower => "Die Spinnenlilie wächst in Büscheln. Mit X legst du einen Kranz um die Eiche an.",
 		GardenTool.Birch => "Birken wiegen sich im Wind. Pflanze eine Allee zu beiden Seiten eines Weges.",
 		GardenTool.Moss or GardenTool.Mushroom => "Passt an den Fuß der Eiche. U öffnet die Ränder für eine zweite Pflanzschicht.",
+		GardenTool.Tulip or GardenTool.Poppy or GardenTool.Daisy or GardenTool.Bellflower =>
+			"Abends und bei Regen schließen sich die Blüten. Sieh mit F oder T zu.",
+		GardenTool.Sunflower => "R richtet die Blüten aus. Am Abend und im Regen neigen sich die Köpfe.",
+		GardenTool.Cherry => "Im Frühjahr öffnet sich die Kirschblüte. J wechselt die Jahreszeit.",
+		GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Tomato or GardenTool.Pumpkin =>
+			"Mit J siehst du die Früchte reifen. Am Wasser versorgen sie einen Marktstand.",
 		GardenTool.Erase => "Feld wählen zum Entfernen   ·   Strg+Z holt es zurück",
 		GardenTool.Stones or GardenTool.Boardwalk => "Umschalt + Ziehen legt einen Weg an   ·   Esc bricht den Pinselzug ab",
 		GardenTool.Spring or GardenTool.Well => "Speist benachbarte Wasserfelder. K zeigt die Verbindungen im Plan.",

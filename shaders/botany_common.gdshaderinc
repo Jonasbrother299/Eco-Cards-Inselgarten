@@ -4,6 +4,27 @@
 uniform sampler2D sprays : filter_linear_mipmap, repeat_disable;
 #endif
 
+// Alternate geometry from AtelierBloom fits the two existing UV channels.
+// A negative course distinguishes these facets from crown cutouts. Decode
+// the second normal only when an opening flower actually needs it.
+vec3 folded_normal(vec2 enc) {
+	vec3 n=vec3(enc,1.-abs(enc.x)-abs(enc.y));
+	n.xy+=clamp(-n.z,0.,1.)*mix(vec2(1.),vec2(-1.),step(vec2(0.),enc));
+	return normalize(n);
+}
+
+float bud_weight(int kind) {
+	if (kind<=2) {
+		// Dusk closes flowers. A shower partially closes them, and
+		// weighs down the broad heads of the sunflowers.
+		float shade=max(max(DUSK,mill_season.w*.91),SHOWER*(kind==1?.643:.798));
+		return smoothstep(.024,1.,shade);
+	}
+	if (kind==3) return mill_season.x+.873*mill_season.w;
+	if (kind==4) return dot(mill_season,vec4(1.,.317,0.,.604));
+	return 1.-mill_season.x;
+}
+
 void vertex() {
 	finish = int(round(UV2.x));
 	phase = dot(MODEL_MATRIX[3].xz, vec2(.7581,1.173));
@@ -17,10 +38,22 @@ void vertex() {
 	}
 	wet = gallery ? 0. : INSTANCE_CUSTOM.x;
 	course = UV2.y;
-	float h = max(0.,point.y);
+	if (UV2.y<-.5 && !gallery) {
+		int kind=int(round(-UV2.y));
+		float amount=bud_weight(kind);
+		if (amount>0.) {
+			VERTEX+=vec3(UV.x,UV2.y+float(kind),UV.y)*amount;
+			if (kind<=2 && !distant) {
+				vec2 normal_uv=vec2((UV2.x-round(UV2.x))*(2./.8125),2.*COLOR.a-1.);
+				NORMAL=normalize(mix(NORMAL,folded_normal(normal_uv),amount));
+				slope=NORMAL.y;
+			}
+		}
+	}
+	float h = max(0.,VERTEX.y);
 	float t = garden_clock;
 	float gust = sin(phase+t*1.71) + .41*sin(phase*.47-t*2.55);
-	float local = sin(phase+t*3.48+dot(point,vec3(-2.39,1.65,1.8)));
+	float local = sin(phase+t*3.48+dot(VERTEX,vec3(-2.39,1.65,1.8)));
 	float spring = wet * .025;
 	if (finish == 17 || finish == 18 || finish == 26) {
 		// All vertices of a bloom follow the same smooth field as its

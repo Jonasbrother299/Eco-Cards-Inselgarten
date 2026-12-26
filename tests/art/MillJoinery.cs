@@ -59,6 +59,11 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 		Vector3 normal = right.Cross(v[2]-v[0]).Normalized();
 		bool flip = normal.Dot(outward) < 0;
 		if (flip) normal = -normal;
+		if (_pose.Kind!=Change.None)
+		{
+			FlowerFace(v,normal,flip,color,kind);
+			return;
+		}
 		var side = normal.Cross(right);
 		void Add(int n)
 		{
