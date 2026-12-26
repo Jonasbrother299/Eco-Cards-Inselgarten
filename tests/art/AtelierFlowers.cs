@@ -21,6 +21,7 @@ internal sealed partial class MillJoinery
 			var r=.047f+.016f*Wave(i,1);
 			var tint=new Color("7450c3").Lerp(new("ab86e9"),Wave(i,3));
 			var basePoint=root*.82f-Y*.04f;
+			Pivot(basePoint,.796f);
 			Twig(basePoint,top-axis*.104f,.012f,.008f,green,Finish.Blade,3);
 			for (int j=0;j<(far?2:6);j++)
 			{
@@ -54,6 +55,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<3;i++)
 		{
 			var foot=new Vector3(i==0?-.129f:i==1?.448f:-.505f,-.044f,i==0?-.258f:i==1?.06f:.391f);
+			Pivot(foot,.771f);
 			Vector3 look=new Vector3(i==0?.17f:i==1?.6f:-.693f,.41f,1).Normalized();
 			float size=i==0?.393f:i==1?.299f:.255f;
 			float h=i==0?1.688f:i==1?1.282f:.966f;
@@ -85,6 +87,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<16;i++)
 		{
 			var foot=Bed(i,16);
+			Pivot(foot,.862f);
 			var axis=(foot*1.317f+Radial(Spiral*i+2)*.154f+Y).Normalized();
 			var p=Stem(foot-Y*.05f,axis*.17f+Y*(.42f+.343f*Wave(i)),.011f,Herb,far?2:5);
 			var tint=new Color("ee3637").Lerp(new("ff642d"),Wave(i,2));
@@ -116,6 +119,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<9;i++)
 		{
 			var o=Bed(i,9,.651f);
+			Pivot(o,.79f);
 			float height=.807f+Wave(i)*.391f-o.LengthSquared()*.307f;
 			Vector3 top=Stem(o-Y*.052f,Y*height+o*.26f,.015f,Jade,4);
 			var tint=new Color("5162cf").Lerp(new("9974ef"),Wave(i,3));
@@ -185,6 +189,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<11;i++)
 		{
 			var foot=Bed(i,11,.701f);
+			Pivot(foot,.709f);
 			var axis=(Y+foot*.345f).Normalized();
 			var o=Stem(foot-Y*.068f,axis*(.54f+.181f*Wave(i)),.016f,Herb,0);
 			for (int j=0;j<5;j++)
@@ -251,6 +256,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<22;i++)
 		{
 			var o=Bed(i,22,.788f);
+			Pivot(o,.92f);
 			var axis=(Y+Radial(i*1.522f)*.691f).Normalized();
 			var p=Stem(o-Y*.053f,Y*(.363f+.255f*Wave(i))+o*.093f,.01f,GrassBlade,3);
 			float size=.091f+.064f*Wave(i,1);

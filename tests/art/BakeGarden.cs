@@ -14,7 +14,8 @@ public partial class BakeGarden : Node
 		foreach (var tool in Enum.GetValues<GardenTool>())
 		{
 			if (tool<GardenTool.Lavender) continue;
-			if (Section(tool<=GardenTool.Tomato ? "flora" : tool<=GardenTool.Garland ? "build" :
+			if ((Section("bend") && (tool<=GardenTool.Fern || tool is >=GardenTool.Daffodil and <=GardenTool.Peony or >=GardenTool.Wheat and <=GardenTool.Mint)) ||
+				Section(tool<=GardenTool.Tomato ? "flora" : tool<=GardenTool.Garland ? "build" :
 				tool<=GardenTool.Spout ? "water" : tool<=GardenTool.Parasol ? "court" :
 				tool<=GardenTool.Beacon ? "harbour" : tool<=GardenTool.Mint ? "country" : "village") ||
 				(tool>=GardenTool.Iris && tool<=GardenTool.Marigold && Section("marsh")) ||

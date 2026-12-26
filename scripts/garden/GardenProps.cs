@@ -25,9 +25,19 @@ internal partial class GardenProps : Node3D
 	private static readonly StringName TimeKey="garden_clock";
 	internal bool Still { get; set; }
 	private static readonly StringName SkyKey="garden_sky";
+	private static readonly StringName FootKey="garden_foot", WakeKey="garden_wake";
+	private GardenTouch _touch;
+	private void Touch(GardenTouch next)
+	{
+		if (next==_touch) return;
+		RenderingServer.GlobalShaderParameterSet(FootKey,next.Sole);
+		if (next.Lag!=_touch.Lag) RenderingServer.GlobalShaderParameterSet(WakeKey,next.Wake);
+		_touch=next;
+	}
 	private Vector2 _weather;
 	public override void _ExitTree()
 	{
+		Touch(default);
 		RenderingServer.GlobalShaderParameterSet(TimeKey,-1f);
 		RenderingServer.GlobalShaderParameterSet(SkyKey,Vector2.Zero);
 	}
@@ -273,6 +283,7 @@ internal partial class GardenProps : Node3D
 	internal void View(Camera3D camera)
 	{
 		_camera = camera;
+		if (Still || camera is not GardenWalk) Touch(default);
 		for (int lod=0;lod<2;lod++)
 			_paint[(int)Coat.Court,lod].SetShaderParameter("strolling",camera is GardenWalk);
 		Refresh(ToLocal(camera.GlobalPosition),false,true);
@@ -281,8 +292,12 @@ internal partial class GardenProps : Node3D
 	public override void _Process(double delta)
 	{
 		if (GetViewport().Disable3D || !IsInstanceValid(_camera)) return;
+		Vector3 worldEye=_camera.GlobalPosition;
 		if (!Still)
 		{
+			bool walking=_camera is GardenWalk { Outing:false, Seated:false };
+			if (walking || _touch.Strength>0)
+				Touch(_touch.Step(walking ? new Vector2(worldEye.X,worldEye.Z) : null,(float)delta));
 			Clock+=(float)delta;
 			RenderingServer.GlobalShaderParameterSet(TimeKey,Clock);
 		}
@@ -292,7 +307,7 @@ internal partial class GardenProps : Node3D
 			_pools.Step(Still?1:(float)delta);
 			ProjectLights();
 		}
-		var eye = ToLocal(_camera.GlobalPosition);
+		var eye = ToLocal(worldEye);
 		if (_eye.DistanceSquaredTo(eye)>.09f) Refresh(eye,false);
 	}
 

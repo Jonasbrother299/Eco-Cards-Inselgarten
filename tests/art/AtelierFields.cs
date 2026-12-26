@@ -10,6 +10,7 @@ internal sealed partial class MillJoinery
 		for (int k=0;k<57;k++)
 		{
 			var ground=Bed(k,57,1.017f)-Y*.04f;
+			Pivot(ground,.977f);
 			var direction=Radial(k*Spiral+.73f);
 			var lean=direction*.054f+X*(.079f*Wave(k,2));
 			var end=ground+lean+Y*(.798f+.339f*Wave(k,.96f));
@@ -78,6 +79,7 @@ internal sealed partial class MillJoinery
 		for (int row=-1;row<=1;row++)
 		{
 			var centre=Z*(.487f*row);
+			Pivot(Vector3.Zero,0);
 			int length=row==0 ? 5 : 4;
 			float span=length*.184f;
 			// Three furrows with rounded ends and a ragged surface.
@@ -98,6 +100,7 @@ internal sealed partial class MillJoinery
 				float ground=.154f*Sqrt(Max(0,1-nx*nx-nz*nz));
 				var top=p+Y*(ground+.092f+.019f*Wave(n,row));
 				var root=top-up*.233f;
+				Pivot(Vector3.Zero,0);
 				Color tint=new Color("e94913").Lerp(new("ff9917"),.716f*Wave(n,2.691f*row));
 				_pose=new(Change.Ripen,top,Y,.361f);
 				var shoulder=top-up*.068f;
@@ -111,6 +114,7 @@ internal sealed partial class MillJoinery
 					Polygon(new[]{at+across,at-across,at-up*.014f},d,tint.Darkened(.31f),Finish.Crop);
 				}
 				_pose=default;
+				Pivot(top,.833f);
 
 				for (int j=0;j<(far?5:8);j++)
 				{
@@ -142,6 +146,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<14;i++)
 		{
 			var foot=Bed(i,14,.693f)-Y*.027f;
+			Pivot(foot,.742f);
 			var top=foot*1.12f+Y*(.565f+.292f*Wave(i)-.192f*foot.Length());
 			var axis=(top-foot).Normalized();
 			var green=new Color("247b55").Lerp(new("8fc741"),Wave(i)*.596f);

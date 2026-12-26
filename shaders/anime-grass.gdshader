@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 #include "res://shaders/island_time.gdshaderinc"
+#include "res://shaders/footfall.gdshaderinc"
 
 global uniform vec4 mill_season;
 
@@ -193,6 +194,18 @@ void vertex() {
 	VERTEX.xz += INSTANCE_CUSTOM.gb * curve_profile;
 	VERTEX.xz += local_wind * bend * blade_tip;
 	VERTEX.y -= abs(bend) * blade_tip * 0.10;
+	if (garden_foot.z>0.) {
+		vec2 offset=instance_world_position.xz-garden_foot.xy;
+		if (dot(offset,offset)<4.12) {
+			vec3 push=footfall(offset);
+			vec2 local=vec2(dot(push.xy,MODEL_MATRIX[0].xz),dot(push.xy,MODEL_MATRIX[2].xz));
+			// Project into the individual tuft's frame, retaining its
+			// natural lean. Flatten the tips just under the moving foot.
+			float inv_scale=inversesqrt(max(.002,dot(MODEL_MATRIX[0].xz,MODEL_MATRIX[0].xz)));
+			VERTEX.xz+=local*(inv_scale*.137*curve_profile);
+			VERTEX.y*=1.-push.z*.63*blade_tip;
+		}
+	}
 	VERTEX.xz *= mix(0.18, 1.0, blocker_visibility);
 	VERTEX.y *= blocker_visibility * max(grass_appearance.w, 0.0);
 	NORMAL = normalize(mix(NORMAL, painted_local_normal, 0.68));

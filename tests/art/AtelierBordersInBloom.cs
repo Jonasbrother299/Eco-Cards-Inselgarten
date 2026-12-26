@@ -17,6 +17,7 @@ internal sealed partial class MillJoinery
 			var tip=root+Y*height+dir*.14f;
 			var node=root.Lerp(tip,.382f)-dir*.049f;
 			var foot=root-Y*.047f;
+			Pivot(foot,.756f);
 			Twig(foot,node,.024f,.02f,Herb,Finish.Blade,far?3:6);
 			Twig(node,tip,.02f,.009f,GrassBlade,Finish.Blade,far?3:5);
 			for (int k=0;k<(far?6:11);k++)
@@ -125,6 +126,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<7;i++)
 		{
 			var foot=Bed(i,7,.578f);
+			Pivot(foot,.598f);
 			var d=Radial(Spiral*i);
 			var axis=(Y+d*.704f+Z*.302f).Normalized();
 			var lean=d*.124f+Y*(.807f+.269f*Wave(i)-foot.Length()*.43f);

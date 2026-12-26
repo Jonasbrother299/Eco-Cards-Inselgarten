@@ -42,6 +42,14 @@ garden_clock={
 "value": -1.0
 }
 
+garden_foot={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+garden_wake={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 garden_sky={
 "type": "vec2",
 "value": Vector2(0, 0)

@@ -3,6 +3,8 @@ extends SceneTree
 const ASSET := "res://assets/garden/"
 const BOTANY := ["Lavender","Sunflower","Poppy","Bellflower","Tulip","Daisy","Hydrangea","Lupin","Fern",
 	"Cherry","Apple","Maple","Fir","Willow","Currant","Pumpkin","Strawberry","Tomato"]
+const FLEX={"Lavender":24,"Sunflower":3,"Poppy":16,"Bellflower":9,"Tulip":11,"Daisy":22,"Hydrangea":7,"Lupin":8,"Fern":4,
+	"Daffodil":9,"Cornflower":15,"Foxglove":4,"Peony":7,"Wheat":57,"Carrot":13,"Mint":14}
 const BUILD := ["Boardwalk","Fence","Hedge","Pavilion","Swing","Greenhouse","Firepit","Windmill","Garland"]
 const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Waterwheel","Spout"]
 const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
@@ -100,6 +102,35 @@ func colour_sheet():
 const MOTION = {"Sunflower":2,"Poppy":1,"Bellflower":1,"Tulip":1,"Daisy":1,
 	"Daffodil":2,"Cornflower":1,"Foxglove":2,"Peony":1,"Magnolia":5,"Lemon":3,"Carrot":3,
 	"Cherry":5,"Apple":3,"Currant":3,"Pumpkin":4,"Strawberry":3,"Tomato":3}
+
+# A single compact pivot per plant keeps the pollen, the bud and the stem
+# together when the player passes. It must survive the change in detail.
+func pivots(kind,arrays):
+	var anchors={}
+	var data=arrays[Mesh.ARRAY_CUSTOM0]
+	var points=arrays[Mesh.ARRAY_VERTEX]
+	if not data is PackedByteArray or data.size()!=4*points.size():
+		check(false,kind+" braucht eine Wurzel und Biegsamkeit in vier Bytes pro Punkt")
+		return anchors
+	var bad_tip=0
+	for i in points.size():
+		var packed=data.decode_u32(4*i)
+		var flex=(packed>>16)&255
+		var material=roundi(arrays[Mesh.ARRAY_TEX_UV2][i].x)
+		if flex==0:
+			if kind!="Carrot" or material not in [2,26]:bad_tip+=1
+			continue
+		var foot=Vector3((data[4*i]/255.-.5)*2.12,data[4*i+3]/255.-.5,(data[4*i+1]/255.-.5)*2.12)
+		var p=points[i]
+		if Vector2(foot.x,foot.z).length()>1.037 or absf(foot.y)>.295 or flex<52 or 				(kind=="Carrot" and material in [2,26]):
+			bad_tip+=1
+		anchors[packed]=minf(anchors.get(packed,2.),p.distance_to(foot))
+	check(bad_tip==0 and anchors.size()==FLEX[kind],kind+" mit "+str(anchors.size())+" eigenen Drehpunkten, Fehler "+str(bad_tip))
+	for distance in anchors.values():
+		if distance>.127:
+			check(false,kind+" Stängel setzt neben der Wurzel an "+str(distance))
+			break
+	return anchors
 
 func village_shape(kind,file,arrays,bounds,faces,detail):
 	var styles={}
@@ -282,6 +313,10 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
+	for parameter in ["garden_foot","garden_wake"]:
+		var state=ProjectSettings.get_setting("shader_globals/"+parameter,{})
+		check(state.get("type","")=="vec4" and state.get("value",null)==Vector4.ZERO,
+			"Ein gemeinsamer Schritt, in Waldpartien ohne Druck auf das Gras")
 	var sky=ProjectSettings.get_setting("shader_globals/garden_sky",{})
 	check(sky.get("type","")=="vec2" and sky.get("value",null)==Vector2.ZERO,
 		"Eine gemeinsame Dämmerung und Niederschlagsstärke für alle Gartengruppen")
@@ -315,12 +350,14 @@ func verify():
 	if "court" in flags: tests=COURT+["WallLink"]
 	if "flora" in flags: tests=BOTANY
 	if "flowers" in flags: tests=BOTANY.slice(0,9)
+	if "bend" in flags: tests=FLEX.keys()
 	if "trees" in flags: tests=BOTANY.slice(9)
 	if "build" in flags: tests=BUILD+LINKS.slice(0,4)+["DeckJoint"]
 	if "water" in flags: tests=WATER+["WaterLink"]
 	for kind in tests:
 		var whole := 0
 		var shape := Vector3.ZERO
+		var roots={}
 		for lod in ["","-Insel"]:
 			var file=ASSET+kind+lod+".res"
 			if not ResourceLoader.exists(file):
@@ -345,6 +382,10 @@ func verify():
 			if kind in SPANS:span_mesh(kind,file,arrays,bounds)
 			if kind in MOTION:seasonal_shape(kind,file,arrays)
 			if kind in VILLAGE: village_shape(kind,file,arrays,bounds,faces,lod=="")
+			if kind in FLEX:
+				var found=pivots(kind,arrays)
+				if lod=="":roots=found
+				else:check(roots.keys().all(func(k):return found.has(k)),kind+" unveränderte Wurzeln auf der ganzen Insel")
 			if kind in COUNTRY:
 				var styles={}
 				var mobile={}

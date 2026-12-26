@@ -1,4 +1,17 @@
 #include "atelier.gdshaderinc"
+#ifndef CROWN
+#include "footfall.gdshaderinc"
+
+// Rotate a complete plant, including the moving petals and normals.
+// 'tilt' is the horizontal component of a bent unit stalk. Its length
+// is bounded at the source, so no inverse trig or singular axis is needed.
+vec3 bend_stalk(vec3 p, vec2 tilt, float cosine) {
+	float across=dot(tilt,p.xz);
+	p.xz+=tilt*(p.y-across/(1.+cosine));
+	p.y=p.y*cosine-across;
+	return p;
+}
+#endif
 
 #ifdef CROWN
 uniform sampler2D sprays : filter_linear_mipmap, repeat_disable;
@@ -89,6 +102,20 @@ void vertex() {
 		VERTEX.y *= sprout;
 		VERTEX.xz *= .44+.56*sprout;
 	}
+#ifndef CROWN
+	if (!gallery && garden_foot.z>0. && CUSTOM0.b>0. && CUSTOM0.a>.25 && CUSTOM0.a<.84) {
+		vec2 bed=MODEL_MATRIX[3].xz-garden_foot.xy;
+		if (dot(bed,bed)<9.735) {
+			vec3 root=(CUSTOM0.rag-.5)*vec3(2.12,1.,2.12);
+			vec2 world=bed+(mat3(MODEL_MATRIX)*root).xz;
+			vec2 impulse=footfall(world).xy;
+			vec2 tilt=vec2(dot(impulse,MODEL_MATRIX[0].xz),dot(impulse,MODEL_MATRIX[2].xz))*(.594*CUSTOM0.b);
+			float cosine=sqrt(max(0.,1.-dot(tilt,tilt)));
+			VERTEX=root+bend_stalk(VERTEX-root,tilt,cosine);
+			NORMAL=bend_stalk(NORMAL,tilt,cosine);
+		}
+	}
+#endif
 	// The same species has slight colour variation between beds.
 	pigment *= vec3(1.+.054*sin(phase),.98+.055*cos(phase),1.);
 }

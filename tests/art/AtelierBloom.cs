@@ -7,6 +7,21 @@ internal sealed partial class MillJoinery
 	// own receptacle or fruit stalk. The shader blends it into the open one.
 	private enum Change { None, Fold, Nod, Ripen, Squash, Blossom, Foliage }
 	private Pose _pose;
+	private bool _pivots;
+
+	// One local stem base (R, A, G) and flexibility (B), independent of
+	// the seasonal blend. The four-byte attribute is only present on beds
+	// that can be brushed aside in a walk. Both distances share the roots.
+	private void Pivot(Vector3 foot,float flexibility)
+	{
+		if (!_pivots)
+		{
+			_surface.SetCustomFormat(0,SurfaceTool.CustomFormat.Rgba8Unorm);
+			_pivots=true;
+		}
+		_surface.SetCustom(0,new Color(.5f+foot.X/2.12f,.5f+foot.Z/2.12f,flexibility,.5f+foot.Y));
+	}
+
 	private readonly record struct Pose(Change Kind,Vector3 Base,Vector3 Axis,float Amount,float Lift=0,float Pinch=0)
 	{
 		internal Vector3 Offset(Vector3 at)

@@ -11,6 +11,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<9;i++)
 		{
 			var foot=Bed(i,9,.717f)-Y*.04f;
+			Pivot(foot,.711f);
 			var face=(Radial(Spiral*i)*.84f+Z*.714f+Y*(.34f+.52f*Wave(i))).Normalized();
 			var d=new Vector3(face.X,0,face.Z).Normalized();
 			var bend=foot+Radial(Spiral*i+.75f)*.104f+Y*(.648f+.288f*Wave(i,1));
@@ -107,6 +108,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<15;i++)
 		{
 			var root=Bed(i,15,.738f);
+			Pivot(root,.876f);
 			var direction=Radial(Spiral*i);
 			var axis=(direction*.671f+Z*.227f+Y).Normalized();
 			var green=new Color("588b61");

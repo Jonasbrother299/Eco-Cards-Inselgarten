@@ -8,6 +8,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<7;i++)
 		{
 			var basePos=Bed(i,7,.581f);
+			Pivot(basePos*.618f,.317f);
 			var crown=basePos+Y*(1.105f-basePos.Length()*.65f+.093f*Wave(i));
 			float size=.326f+.058f*Wave(i,2.4f);
 			var tint=new Color("7c9cea").Lerp(new("bf83ce"),Wave(i));
@@ -50,6 +51,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<8;i++)
 		{
 			var p=Bed(i,8,.694f);
+			Pivot(p,.793f);
 			var axis=(Y+p*.21f).Normalized();
 			var tip=p+axis*(1.024f+.388f*Wave(i));
 			Twig(p-Y*.057f,tip,.021f,.005f,Herb,Finish.Blade,4);
@@ -92,6 +94,7 @@ internal sealed partial class MillJoinery
 		for (int i=0;i<4;i++)
 		{
 			var p=Bed(i,4,.421f);
+			Pivot(p,.691f);
 			for (int j=0;j<7;j++)
 			{
 				var ray=Radial(j*Tau/7+i);

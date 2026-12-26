@@ -43,6 +43,7 @@ public partial class WoodlandTests : Node
 			CheckCatalogue();
 			CheckCountry();
 			CheckVillage();
+			CheckGardenTouch();
 			CheckGardenCodes();
 			CheckGardenEdges();
 			CheckGardenStructures();

@@ -26,7 +26,7 @@ func capture(daylight,season):
 	await RenderingServer.frame_post_draw
 	return screen.get_texture().get_image()
 
-func mask_delta(a,b):
+static func mask_delta(a,b):
 	var changed=0
 	var bounds=a.get_used_rect().merge(b.get_used_rect())
 	for y in range(bounds.position.y,bounds.end.y):
@@ -85,6 +85,33 @@ func run():
 				var pinned=await capture(Vector2(1,1),SUMMER)
 				check(mask_delta(initial,pinned)==0,"Der Katalog zeigt die offene Blüte")
 				material.set_shader_parameter("gallery",false)
+	# The same world-space step reaches every rooted model and both
+	# detail levels. A distant walker and the gallery never touch it.
+	plant.material_override=paint
+	plant.rotation.y=TAU/6.
+	plant.position=Vector3(3.21,0.,-2.)
+	for model in GARDEN.FLEX:
+		for lod in ["","-Insel"]:
+			var title=model+lod
+			plant.mesh=load(GARDEN.ASSET+title+".res")
+			paint.set_shader_parameter("distant",not lod.is_empty())
+			var box=plant.mesh.get_aabb()
+			var centre=plant.to_global(box.get_center())
+			lens.position=centre+Vector3(1.,2.8,4.).normalized()*8.
+			lens.look_at(centre)
+			lens.size=box.size.length()
+			var initial=await capture(Vector2.ZERO,SUMMER)
+			RenderingServer.global_shader_parameter_set("garden_foot",Vector4(3.36,-1.935,1,1))
+			RenderingServer.global_shader_parameter_set("garden_wake",Vector4(-.44,0,-1/.44,0))
+			var step=await capture(Vector2.ZERO,SUMMER)
+			var delta=mask_delta(initial,step)
+			if "verbose" in OS.get_cmdline_user_args():print("STEP ",title," • ",delta," Pixel")
+			check(delta>14,"Die Pflanze weicht aus • "+title+" "+str(delta))
+			RenderingServer.global_shader_parameter_set("garden_foot",Vector4(0,0,1,1))
+			var distant=await capture(Vector2.ZERO,SUMMER)
+			check(mask_delta(initial,distant)==0,"Außer Reichweite • "+title)
+			RenderingServer.global_shader_parameter_set("garden_foot",Vector4.ZERO)
+			RenderingServer.global_shader_parameter_set("garden_wake",Vector4.ZERO)
 	screen.queue_free()
 	await process_frame
 	if bad==0:print("PASS ",checks," Prüfungen zu Blüte und Ernte")
