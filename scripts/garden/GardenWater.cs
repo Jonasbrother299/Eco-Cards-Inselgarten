@@ -62,7 +62,13 @@ internal sealed class GardenWater
 	internal int Supply(GardenPlan plan,HexCoord stall,HexCoord bed)
 	{
 		int q=bed.Q-stall.Q, r=bed.R-stall.R;
-		if (q is <-3 or >3 || r is <-3 or >3 || q+r is <-3 or >3 || !_beds.Contains(bed)) return 0;
+		if (q is <-3 or >3 || r is <-3 or >3 || q+r is <-3 or >3) return 0;
+		return Produce(plan,bed);
+	}
+
+	internal int Produce(GardenPlan plan,HexCoord bed)
+	{
+		if (!Irrigates(bed)) return 0;
 		return plan.At(bed).Tool switch
 		{
 			GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Vine=>1,

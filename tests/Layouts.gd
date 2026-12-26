@@ -118,6 +118,7 @@ func run():
 	await review("Wasser",studio)
 	await key(KEY_E)
 	await key(KEY_N)
+	press("Project15")
 	await review("Gartenalbum",studio)
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)

@@ -45,6 +45,7 @@ func run():
 	await key(KEY_B)
 	await key(KEY_ESCAPE)
 	press("PrevIdeas")
+	press("PrevIdeas")
 	press("Idea10")
 	press("Apply")
 	var yard=design()

@@ -12,10 +12,25 @@ func run():
 	await load_garden(1)
 	var before=design()
 	await key(KEY_ESCAPE)
-	check(control("NextIdeas")!=null,"Vier Vorlagenseiten im Gartenmenü")
+	check(control("NextIdeas")!=null,"Fünf Vorlagenseiten im Gartenmenü")
 	if not control("NextIdeas"):return
 	press("PrevIdeas")
-	check(control("Idea12").is_visible_in_tree() and not control("Idea1").is_visible_in_tree(),"Vor der ersten Seite kommt die letzte")
+	check(control("Idea15")!=null and control("Idea15").is_visible_in_tree() and not control("Idea1").is_visible_in_tree(),"Vor der ersten Seite kommt die letzte")
+	if not control("Idea15"):return
+	press("Idea15")
+	var orchard=control("Code").text
+	check(orchard.begins_with("Garten3-") and orchard.length()==189,"Der Hain nutzt die zweite Ebene")
+	press("Apply")
+	await process_frame
+	await key(KEY_N)
+	press("Project15")
+	check(not control("StampProject").disabled,"Das Projekt aus dem Hain ist vollständig")
+	press("StampProject")
+	check(design("user://gartenalbum-15.txt")==orchard,"Der fertige Garten mit allen Rändern ist im Album")
+	await key(KEY_N)
+	await key(KEY_Z,true)
+	check(design()==before,"Zurück zum eigenen Garten nach der Aufnahme ins Album")
+	await key(KEY_ESCAPE)
 	press("NextIdeas")
 	press("NextIdeas")
 	press("Idea4")

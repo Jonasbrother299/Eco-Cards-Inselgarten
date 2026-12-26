@@ -22,8 +22,9 @@ public partial class WoodlandTests
 			}
 		}
 
-		Check(GardenIdeas.Titles.Length==12,"Vier Vorlagenseiten");
+		Check(GardenIdeas.Titles.Length==15,"Fünf Vorlagenseiten");
 		var pieces=new HashSet<GardenTool>();
+		var rims=new HashSet<GardenRim>();
 		var codes=new HashSet<string>();
 		for (int index=0;index<GardenIdeas.Titles.Length;index++)
 		{
@@ -40,6 +41,7 @@ public partial class WoodlandTests
 			{
 				var model=idea.At(cell);
 				pieces.Add(model.Tool);
+				if (model.Rim!=0) rims.Add(model.Rim);
 				if (!model.Border && model.Tool!=GardenTool.Garland) continue;
 				Check(Enumerable.Range(0,6).Any(i=>{
 					var next=idea.At(HexDirections.GetNeighbor(cell,i));
@@ -47,6 +49,7 @@ public partial class WoodlandTests
 				}),"Kein einzelner Zaunpfahl, Lichtmast oder Heckensetzling in "+title+" "+cell);
 			}
 		}
+		Check(rims.Count==9,"Alle neun Ränder lassen sich in der Sammlung besichtigen");
 		var masters = new HashSet<string>();
 		Check(GardenGifts.Count==8, "Zwei Bände mit vier Werkstattvorlagen");
 		for (int i=0;i<GardenGifts.Count;i++)

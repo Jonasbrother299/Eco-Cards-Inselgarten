@@ -10,8 +10,8 @@ public partial class WoodlandTests
 	{
 		var empty=new GardenPlan();
 		var blank=GardenProjects.Survey(empty);
-		Check(blank.Length==12 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"Zwölf freie Vorhaben, ein leeres Blatt");
-		Check(blank.Select(p=>p.Title).Distinct().Count()==12,"Eigene Ziele und Titel");
+		Check(blank.Length==15 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"Fünfzehn freie Vorhaben, ein leeres Blatt");
+		Check(blank.Select(p=>p.Title).Distinct().Count()==15,"Eigene Ziele und Titel");
 		int[] examples={8,3,3,4,5,7,6};
 		for (int i=0;i<examples.Length;i++)
 		{
@@ -48,6 +48,44 @@ public partial class WoodlandTests
 		Check(GardenProjects.Survey(village)[8].Finished,"Das Mühlendorf ist aus eigener Hand erreichbar");
 		Check(!GardenProjects.Survey(village.Place(new(0,1),default))[8].Finished,
 			"Ein Rad ohne Wasser reicht für das Mühlendorf nicht");
+
+		if (blank.Length==15 && GardenIdeas.Titles.Length==15)
+		{
+			for (int id=12;id<15;id++)
+			{
+				var idea=GardenIdeas.Make(id);
+				var project=GardenProjects.Survey(idea)[id];
+				Check(idea.Code.StartsWith("Garten3-") && project.Finished && idea.Count>=46,
+					"Zweite Ebene und alle Ziele in "+project.Title+" · "+
+					string.Join(" | ",project.Steps.Select(t=>t.Label+" "+t.Value)));
+				var old=idea;
+				foreach (var cell in GardenPlan.Fields)
+					old=old.Stamp(cell,default,0,rimOnly:true);
+				Check(!GardenProjects.Survey(old)[id].Finished,"Das Projekt braucht passende Ränder in "+project.Title);
+			}
+			var wet=empty.Place(new(0,-3),new(Spring,0)).Place(new(0,-2),new(Channel,0))
+				.Place(new(0,-1),new(Channel,0)).Place(new(0,1),new(Well,0));
+			foreach (var p in new[] { new HexCoord(1,-4),new(1,-3),new(1,-2),new(1,-1),new(-1,1) })
+				wet=wet.Place(p,new(Raised,0,0,GardenRim.Wicker));
+			Check(GardenProjects.Survey(wet)[12].Finished,"Vier Hochbeete an einer Einfassung und ein weiteres bewässertes Beet");
+			Check(!GardenProjects.Survey(wet.Place(new(0,-3),default))[12].Finished,
+				"Ein stehender Bach versorgt den Küchengarten nicht");
+			Check(!GardenProjects.Survey(wet.Place(new(1,-3),new(Raised,0,0,GardenRim.Timber)))[12].Finished,
+				"Ein anderer Rand trennt eine Flechtzaunreihe");
+			var light=GardenIdeas.Make(13);
+			Check(!GardenProjects.Survey(light.Place(new(4,-3),default))[13].Finished &&
+				!GardenProjects.Survey(light with { Evening=false })[13].Finished,
+				"Die Lichter am See führen vom Steg aus durch den Abend");
+			var orchard=GardenIdeas.Make(14);
+			Check(!GardenProjects.Survey(orchard with { Season=Season.Winter })[14].Finished,
+				"Im Winter blüht der Frühlingshain noch nicht");
+			var noTrees=orchard;
+			foreach (var cell in GardenPlan.Fields)
+				if (noTrees.At(cell).Tool is Cherry or Apple)
+					noTrees=noTrees.Stamp(cell,default,0,rimOnly:true);
+			Check(!GardenProjects.Survey(noTrees)[14].Finished,
+				"Für den Frühlingshain braucht es blühende Obstbäume mit grünen Säumen");
+		}
 
 		// Avoid relying on or writing to the player's own album.
 		var directory=Directory.CreateTempSubdirectory("gartenalbum-");

@@ -20,7 +20,7 @@ internal sealed record GardenProject(string Title, GardenTool Icon, string Hint,
 // gives the same answer as placing the pieces in a different order.
 internal static class GardenProjects
 {
-	internal const int Count=12;
+	internal const int Count=15;
 	private static readonly HexCoord Landing=new(4,-3);
 
 	internal static GardenProject[] Survey(GardenPlan plan)
@@ -31,13 +31,24 @@ internal static class GardenProjects
 		var kinds=new HashSet<GardenTool>();
 		var crops=new HashSet<GardenTool>();
 		var powered=new HashSet<GardenTool>();
+		var flora=new HashSet<GardenRim>();
+		int orchard=0, kitchen=0, shore=0;
+		bool Kitchen(HexCoord p,GardenPiece plant) =>
+			plant.Rim is GardenRim.Wicker or GardenRim.Timber && water.Produce(plan,p)!=0;
 		int crown=0, arbors=0, pavilions=0, crossings=0, seats=0, fireside=0;
 		int watered=0, wheels=0, longest=0;
 		int gates=0, pergolas=0, baskets=0, grapes=0, parasols=0, stalls=0;
 		foreach (var p in GardenPlan.Fields)
 		{
 			var piece=plan.At(p);
+			if (piece.Rim is >=GardenRim.Chickweed and <=GardenRim.Clover)
+			{
+				flora.Add(piece.Rim);
+				if (piece.Tool is Cherry or Apple) orchard++;
+			}
 			if (piece.Tool==Erase) continue;
+			if (Kitchen(p,piece)) kitchen++;
+			if (piece.Tool is Lily or Reeds && water.Flows(p)) shore++;
 			counts[(int)piece.Tool]++;
 			if (piece.Tool is Flower or >=Lavender and <=Lupin)
 			{
@@ -79,8 +90,10 @@ internal static class GardenProjects
 			if (piece.Tool==Firepit)
 				fireside=Math.Max(fireside,GardenPlan.Fields.Count(q=>Distance(p,q)<=2 && plan.At(q).Seat));
 		}
-		int lights=Chain(plan,true);
-		int hedges=Chain(plan,false);
+		int lights=Chain(plan,(_,a)=>a.Lamp,(a,b,_)=>a.Cord(b));
+		int hedges=Chain(plan,(_,a)=>a.Tool==Hedge,(a,b,edge)=>a.Railing(b,edge));
+		int beds=kitchen>0 ? Chain(plan,Kitchen,(a,b,_)=>a.Rim==b.Rim) : 0;
+		int trail=Chain(plan,(p,a)=>a.Rim==GardenRim.Light && paths.Contains(p),(a,b,edge)=>a.Road(b,edge));
 		int Of(GardenTool type) => counts[(int)type];
 		return new GardenProject[]
 		{
@@ -131,7 +144,19 @@ internal static class GardenProjects
 			new("Weinlaube",Vine,"Pflanze Reben direkt ans fließende Wasser. Führe den Weg vom Steg unter zwei Pergolen zu einem Sonnenschirm.",
 				new("Bewässerte Weinreben",grapes,4),
 				new("Pergolen am Weg",pergolas,2),
-				new("Schirmplätze neben dem Weg",parasols,1))
+				new("Schirmplätze neben dem Weg",parasols,1)),
+			new("Küchengarten",Raised,"Fasse bewässerte Nutzpflanzen mit Flechtzaun oder Holzrand ein. Vier Beete sollen sich denselben Rand teilen.",
+				new("Hochbeete",Of(Raised),3),
+				new("Eingefasste Beete mit Wasser",kitchen,5),
+				new("Davon mit gemeinsamem Rand",beds,4)),
+			new("Lichtersee",Lily,"U öffnet die Ränder. Setze Windlichter auf einen Weg vom Steg. Leite Wasser zu Schilf oder Seerosen.",
+				new("Wege mit Windlicht am Stück",trail,6),
+				new("Schilf oder Seerosen im Fluss",shore,5),
+				new("Abendlicht mit F",plan.Evening?1:0,1)),
+			new("Frühlingshain",Swing,"U öffnet die Ränder. Pflanze alle fünf Sorten unter Kirsch- oder Apfelbäumen. Mit J stellst du den Frühling ein.",
+				new("Arten von Randpflanzen",flora.Count,5),
+				new("Obstbäume mit Pflanzensaum",orchard,6),
+				new("Schaukel im Frühling",plan.Season==Season.Spring?Of(Swing):0,1))
 		};
 	}
 
@@ -153,7 +178,8 @@ internal static class GardenProjects
 		return Math.Max(Math.Max(Math.Abs(q),Math.Abs(r)),Math.Abs(q+r));
 	}
 
-	private static int Chain(GardenPlan plan,bool lamps)
+	private static int Chain(GardenPlan plan,Func<HexCoord,GardenPiece,bool> matches,
+		Func<GardenPiece,GardenPiece,int,bool> connected)
 	{
 		int longest=0;
 		var seen=new HashSet<HexCoord>();
@@ -161,7 +187,7 @@ internal static class GardenProjects
 		foreach (var start in GardenPlan.Fields)
 		{
 			var first=plan.At(start);
-			if ((lamps?!first.Lamp:first.Tool!=Hedge) || !seen.Add(start)) continue;
+			if (!matches(start,first) || !seen.Add(start)) continue;
 			int n=0;
 			queue.Enqueue(start);
 			while (queue.TryDequeue(out var here))
@@ -172,7 +198,7 @@ internal static class GardenProjects
 				{
 					var next=HexDirections.GetNeighbor(here,edge);
 					var other=plan.At(next);
-					if ((lamps?piece.Cord(other):piece.Railing(other,edge)) && seen.Add(next))
+					if (matches(next,other) && connected(piece,other,edge) && seen.Add(next))
 						queue.Enqueue(next);
 				}
 			}

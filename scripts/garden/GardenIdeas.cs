@@ -4,11 +4,13 @@ internal static partial class GardenIdeas
 {
 	public static readonly string[] Titles = { "Rosengang", "Abendrunde", "Winterbrunnen",
 		"Kirschquell", "Erntehof", "Lichterhain", "Nebelsteg", "Winterfeuer", "Blütenrad",
-		"Rosenhof", "Markttag", "Weinlaube" };
+		"Rosenhof", "Markttag", "Weinlaube",
+		"Küchengarten", "Lichtersee", "Frühlingshain" };
 
 	// Positions are defined on the same axial board as the player brushes.
 	public static GardenPlan Make(int index)
 	{
+		if (index>=12) return Edged(index);
 		if (index>=9) return Courtyard(index);
 		var plan = new GardenPlan();
 		void At(GardenTool what, params (int Q,int R)[] places)
