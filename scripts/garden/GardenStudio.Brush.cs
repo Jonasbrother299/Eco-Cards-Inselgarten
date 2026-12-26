@@ -23,6 +23,7 @@ internal partial class GardenStudio
 					var sample = Plan.At(tile.Coord);
 					if (Edging) { SelectRim(sample.Rim); return true; }
 					_rotation = sample.Turn;
+					if (sample.Tool==GardenTool.Pier) SelectPier(sample.Drawbridge);
 					_tints[(int)sample.Tool]=sample.Tint;
 					Choose(sample.Tool);
 				}

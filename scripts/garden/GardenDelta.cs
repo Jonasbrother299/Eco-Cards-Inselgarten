@@ -34,12 +34,12 @@ internal readonly record struct GardenDelta(ulong Fields,GardenWater Water,bool 
 			var a=before.AtIndex(i);
 			var b=next.AtIndex(i);
 			if (a==b) continue;
-			bool moved=a.Tool!=b.Tool || a.Turn!=b.Turn;
+			bool moved=a.Tool!=b.Tool || a.Turn!=b.Turn || a.Drawbridge!=b.Drawbridge;
 			bool linked=moved || a.Rim!=b.Rim || a.Path || a.Border || a.Lamp;
 			affected|=linked ? Rings[i] : 1UL<<i;
 			lamps|=moved && (a.Lights || b.Lights);
+			shore|=moved && (a.Quay || b.Quay);
 			if (a.Tool==b.Tool) continue;
-			shore|=a.Quay || b.Quay;
 			flow|=a.Water || b.Water || a.Botanical || b.Botanical ||
 				a.Plant!=PlantType.None || b.Plant!=PlantType.None ||
 				a.Tool==GardenTool.Market || b.Tool==GardenTool.Market;

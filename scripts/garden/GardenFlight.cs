@@ -24,6 +24,7 @@ internal sealed class GardenFlight
 	private readonly Pose[][] _keys=new Pose[4][];
 	private readonly float[] _seconds=new float[4];
 	private readonly float _size, _focusHeight;
+	private readonly bool _crossing;
 	private readonly Vector2 _centre;
 	private readonly Vector2 _landing;
 
@@ -33,6 +34,7 @@ internal sealed class GardenFlight
 		_landing=Point(landing);
 		var subject=plan.At(chosen);
 		_centre=Subject(chosen,subject);
+		_crossing=subject.Drawbridge;
 		_focusHeight=chosen.Equals(default) ? 2.12f : subject.Tool==GardenTool.Beacon ? 2.19f : Height(subject.Tool) switch
 		{
 			>3f => 1.65f,
@@ -84,7 +86,7 @@ internal sealed class GardenFlight
 
 	private Vector2 Point(HexCoord p) => new Vector2(1.5f*p.Q,Sqrt(3f)*(p.R+.5f*p.Q))*_size;
 	private Vector2 Subject(HexCoord p,GardenPiece item) => item.Quay ?
-		Point(p)+GardenShore.Forward(p)*GardenShore.Distance(item.Tool) : Point(p);
+		Point(p)+GardenShore.Forward(p)*(item.Drawbridge ? GardenSpan.At(p).Mid : GardenShore.Distance(item.Tool)) : Point(p);
 
 	private static Vector3 Above(Vector2 xy,float y) => new(xy.X,y,xy.Y);
 
@@ -169,6 +171,13 @@ internal sealed class GardenFlight
 			rise=2.27f+.82f*_focusHeight+.34f*Cos(2*phase);
 			height=_focusHeight;
 			fov=48f;
+			if (_crossing)
+			{
+				radius=6.04f;
+				rise=5.873f+.731f*Cos(2*phase);
+				height=.87f;
+				fov=58;
+			}
 		}
 		else
 		{

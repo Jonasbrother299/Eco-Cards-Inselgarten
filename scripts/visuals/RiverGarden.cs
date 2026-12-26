@@ -34,7 +34,8 @@ internal static class RiverGarden
 					// All vertices of the same leaf carry the same mask.
 					// The finished mesh is scaled with the island at the end.
 					int mask=GardenShore.Under(point,1.25f,radius);
-					mesh.SetTag(new(mask&4095,mask>>12));
+					int spans=GardenShore.Under(point,1.25f,radius,true);
+					mesh.SetTag(new(mask&4095,mask>>12),new(spans&4095,spans>>12));
 				}
 				Pad(mesh, point, radius, angle + j * 2.4f, i + j);
 				bool bloom = chapter == Chapter.Butterfly && (j == 1 || (j == 2 && i % 2 == 0));

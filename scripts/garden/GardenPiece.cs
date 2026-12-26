@@ -16,7 +16,7 @@ internal enum GardenTool
 internal enum GardenPattern { Single, Mirror, Triple, Wreath }
 internal enum GardenWeather { Clear, Shower, Mist }
 
-internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=0, GardenRim Rim=GardenRim.None)
+internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=0, GardenRim Rim=GardenRim.None, bool Drawbridge=false)
 {
 	internal const int PerPage = 9;
 	internal const int Count = (int)GardenTool.Beacon+1;
@@ -49,7 +49,9 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	public static string Name(GardenTool tool) => Names[(int)tool];
 
 	internal bool Quay => Tool is >=GardenTool.Pier and <=GardenTool.Beacon;
-	internal bool Fits(HexCoord p) => !Quay || GardenShore.Free(p);
+	internal string Title => Drawbridge ? "Klappbrücke" : Name(Tool);
+	internal string Model(HexCoord p) => Drawbridge ? GardenSpan.At(p).Model : Tool.ToString();
+	internal bool Fits(HexCoord p) => !Quay || (Drawbridge ? GardenShore.Crossing(p) : GardenShore.Free(p));
 	public bool Path => Quay || Tool is GardenTool.Stones or GardenTool.Arbor or GardenTool.Boardwalk or GardenTool.Gate
 		or GardenTool.Pavilion or GardenTool.Footbridge or GardenTool.Pergola;
 	// Edge 5 faces +Z. Walkers can only leave a bridge along its deck.
@@ -120,5 +122,5 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	internal bool Paintable => GardenPaint.Allows(Tool);
 	public GardenPiece Normalized() => new(Tool,Rotates ? Mathf.PosMod(Turn,6) : 0,
 		Paintable && (uint)Tint<GardenPaint.Names.Length ? Tint : 0,
-		(uint)Rim<GardenEdging.Names.Length ? Rim : GardenRim.None);
+		(uint)Rim<GardenEdging.Names.Length ? Rim : GardenRim.None,Drawbridge && Tool==GardenTool.Pier);
 }

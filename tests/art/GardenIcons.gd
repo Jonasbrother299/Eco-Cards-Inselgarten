@@ -18,7 +18,7 @@ func source_png(path):
 func tray(atlas):
     var field=source_png("res://assets/images/Waldzeichen.png")
     var basic=[0,3,2,4,1] # oak, moss, flower, mushroom, birch
-    var names=Pieces.BASICS+Pieces.BOTANY+Pieces.BUILD+Pieces.WATER+Pieces.COURT+Pieces.HARBOUR+Pieces.RIMS
+    var names=Pieces.BASICS+Pieces.BOTANY+Pieces.BUILD+Pieces.WATER+Pieces.COURT+Pieces.HARBOUR+Pieces.RIMS+["SpanSide"]
     for i in names.size():
         var icon:Image
         if i<basic.size():
@@ -81,18 +81,20 @@ func capture():
     if "harbour" in args: pieces+=Pieces.HARBOUR
     if "marsh" in args: pieces+=Pieces.HARBOUR.slice(0,3)
     if "wharf" in args: pieces+=Pieces.HARBOUR.slice(3)
+    if "spans" in args: pieces+=["SpanSide"]
     if "rims" in args: pieces+=Pieces.RIMS
     var swatches="swatches" in args
     var index=0
     var atlas:Image
     if swatches:
         pieces=Pieces.PAINT.keys()
-        atlas=Image.create(12*128,24*128,false,Image.FORMAT_RGBA8)
+        atlas=Image.create(12*128,25*128,false,Image.FORMAT_RGBA8)
     RenderingServer.global_shader_parameter_set("mill_season",Vector4(1,0,0,0))
     for name in pieces:
         if "only" in args and name not in args: continue
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.RIMS:
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS:
             var shader="botany" if name in Pieces.BOTANY else ("joinery" if name in Pieces.BUILD else "waterworks")
+            if name in Pieces.SPANS: shader="harbour"
             if name in Pieces.HARBOUR: shader="waterworks" if Pieces.HARBOUR.find(name)<3 else "harbour"
             if name in Pieces.RIMS: shader="edging"
             if name in Pieces.COURT: shader="botany" if name in ["Rose","Raised","Vine"] else "courtyard"
@@ -130,11 +132,12 @@ func capture():
             "Lantern":
                 camera.size = 2.5
                 eye = Vector3(-1.61,.38,6.4)
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.RIMS:
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS:
             if name in ["Daisy","Fern","Poppy","Pumpkin","Strawberry","Pond","Lily","Reeds","Firepit","Footbridge","Boardwalk","Channel","Raised","Lotus","Marigold"]:
                 eye=Vector3(3.,5.25,4.2)
             elif name in ["Tulip","Lupin","Lavender","Sunflower","Waterwheel","Jet","Swing","Bellflower","Windmill","Fence","Garland","Gate","Market","Vine","Pergola","Parasol"]:
                 eye=Vector3(1.7,1.891,6.8)
+            if name in Pieces.SPANS: eye=Vector3(4.691,5.067,-9.41)
             if name=="Windtower": eye=Vector3(1.43,1.757,6.6)
             if name in ["Pier","Seabench","Skiff","Boathouse","Beacon"]: eye=Vector3(-5.,3.92,5.75)
             if name in Pieces.RIMS: eye=Vector3(4.,4.,5.8)

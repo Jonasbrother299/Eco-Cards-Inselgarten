@@ -30,24 +30,28 @@ internal sealed class GardenIndex
 	}
 
 	private readonly List<Entry> _entries=new();
-	internal static string Name(GardenPiece p) => p.Rim==0 ? GardenPiece.Name(p.Tool) : GardenEdging.Name(p.Rim);
+	internal static string Name(GardenPiece p) => p.Rim==0 ? p.Title : GardenEdging.Name(p.Rim);
 
 	internal GardenIndex(GardenPlan design)
 	{
 		Span<int> plants=stackalloc int[GardenPiece.Count];
 		Span<int> borders=stackalloc int[GardenEdging.Names.Length];
+		int spans=0;
 		plants.Clear();
 		borders.Clear();
 		foreach (var cell in GardenPlan.Fields)
 		{
 			var p=design.At(cell);
-			plants[(int)p.Tool]++;
+			if (p.Drawbridge) spans++;
+			else plants[(int)p.Tool]++;
 			borders[(int)p.Rim]++;
 		}
 		for (int i=1;i<plants.Length;i++)
 		{
 			var tool=(GardenTool)i;
-			Add(new(tool,0),GardenPiece.Pages[GardenPiece.Page(tool)],plants[i]);
+			string page=GardenPiece.Pages[GardenPiece.Page(tool)];
+			Add(new(tool,0),page,plants[i]);
+			if (tool==Pier) Add(new(tool,0,Drawbridge:true),page,spans);
 		}
 		for (int i=1;i<borders.Length;i++) Add(new(Erase,0,0,(GardenRim)i),"Ränder",borders[i]);
 	}
@@ -83,6 +87,7 @@ internal sealed class GardenIndex
 		if (p.Lights || p.Rim==GardenRim.Light) tags+=" Licht Abend leuchtet";
 		if (p.Paintable) tags+=" Farbe färbbar bunt";
 		if (p.Quay) tags+=" Anleger Steg Fluss";
+		if (p.Drawbridge) tags+=" Zugbrücke Außenring Aussicht Ufer Wald sitzen";
 		if (p.Seat) tags+=" sitzen Sitzbank";
 		if (p.Path) tags+=" Weg Pfad";
 		if (p.Water) tags+=" Wasser";

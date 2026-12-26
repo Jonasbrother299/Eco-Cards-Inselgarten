@@ -48,7 +48,7 @@ internal partial class GardenStudio
 	}
 
 	private Texture2D Painted(GardenTool tool) =>
-		_art.Tool(new(tool,0,_tints[(int)tool]));
+		_art.Tool(PresetFor(tool));
 
 	private void CloseColours()
 	{
@@ -66,7 +66,7 @@ internal partial class GardenStudio
 		}
 		_pressing=false;
 		_tip.Hide();
-		_paintTitle.Text="Farbkasten   ·   "+GardenPiece.Name(_tool);
+		_paintTitle.Text="Farbkasten   ·   "+Brush.Title;
 		for (int i=0;i<_samples.Length;i++)
 			_samples[i].Texture=_art.Picture(Brush with { Tint=i });
 		_shelf.Hide();
@@ -90,7 +90,7 @@ internal partial class GardenStudio
 		_tints[(int)_tool]=id;
 		CloseColours();
 		UpdatePalette();
-		Hint($"{GardenPiece.Name(_tool)}   ·   {GardenPaint.Names[id]}. Zum Auftragen ein Feld wählen.");
+		Hint($"{Brush.Title}   ·   {GardenPaint.Names[id]}. Zum Auftragen ein Feld wählen.");
 	}
 
 	private bool ChooseColour(InputEvent input)

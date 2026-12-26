@@ -72,6 +72,9 @@ internal sealed partial class MillJoinery
 			case "Lotus": LotusBed(); break;
 			case "Marigold": MarigoldBed(); break;
 			case "Windtower": TowerMill(); break;
+			case "SpanFlat": Drawbridge(GardenSpan.Flat); break;
+			case "SpanSide": Drawbridge(GardenSpan.Side); break;
+			case "SpanCorner": Drawbridge(GardenSpan.Corner); break;
 			case "Pier": Wharf(GardenTool.Pier); break;
 			case "Seabench": Wharf(GardenTool.Seabench); break;
 			case "Skiff": Wharf(GardenTool.Skiff); break;

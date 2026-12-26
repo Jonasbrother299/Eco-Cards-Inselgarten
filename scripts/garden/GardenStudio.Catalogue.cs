@@ -8,7 +8,7 @@ internal partial class GardenStudio
 	private bool InCatalogue=>_catalogue?.Visible==true;
 
 	private GardenPiece Preset(GardenPiece entry) => entry.Rim!=0 ? entry :
-		new GardenPiece(entry.Tool,_rotation,_tints[(int)entry.Tool]).Normalized();
+		(entry with { Turn=_rotation,Tint=_tints[(int)entry.Tool] }).Normalized();
 
 	private void Catalogue()
 	{
@@ -44,6 +44,7 @@ internal partial class GardenStudio
 		if (piece.Rim!=0) SelectRim(piece.Rim);
 		else
 		{
+			if (piece.Tool==GardenTool.Pier) SelectPier(piece.Drawbridge);
 			if (piece.Rotates) _rotation=piece.Turn;
 			_tints[(int)piece.Tool]=piece.Tint;
 			Choose(piece.Tool);

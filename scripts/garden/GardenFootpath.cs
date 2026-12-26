@@ -9,7 +9,7 @@ internal sealed class GardenFootpath
 	// The same anchors are used when baking the pavilion and pergola.
 	// Keep the posts between the six spokes, including diagonal paths.
 	internal const float PostX=.541f, PostZ=.769f;
-	internal readonly record struct Fixture(Vector2 Center,GardenTool Tool,Vector2 Forward,bool Link=false,float HalfLength=1.092f)
+	internal readonly record struct Fixture(Vector2 Center,GardenTool Tool,Vector2 Forward,bool Link=false,float HalfLength=1.092f, float Crossing=0)
 	{
 		public bool Blocks(Vector2 here)
 		{
@@ -85,6 +85,7 @@ internal sealed class GardenFootpath
 	private readonly float _span, _size;
 	private readonly List<Fixture> _fixtures = new();
 	private readonly List<Fixture> _docks=new();
+	private readonly List<Vector2> _crossings=new();
 	public Vector2 Forward { get; }
 	private static Vector2 Flat(Vector3 p) => new(p.X,p.Z);
 	public Vector2 Start => _bridge - Forward*Max(0,_span-.56f);
@@ -108,9 +109,14 @@ internal sealed class GardenFootpath
 			var o = Point(cell);
 			if (obj.Quay)
 			{
-				var dock=new Fixture(o,obj.Tool,GardenShore.Forward(cell));
+				var dock=Landing(cell,obj);
 				_docks.Add(dock);
-				if (obj.Tool is GardenTool.Seabench or GardenTool.Beacon)
+				if (dock.Crossing>0)
+				{
+					_crossings.Add(_origin+dock.Forward*GardenVoyage.Radius);
+					_fixtures.Add(dock with { Tool=GardenTool.Seabench, Center=o+dock.Forward*dock.Crossing, Forward=-dock.Forward });
+				}
+				else if (obj.Tool is GardenTool.Seabench or GardenTool.Beacon)
 					_fixtures.Add(dock with { Center=o+dock.Forward*GardenShore.Distance(obj.Tool) });
 				continue;
 			}
@@ -200,10 +206,13 @@ internal sealed class GardenFootpath
 		return _span>0 && z>=-_span+.12f && z<=_span+.62f && Abs(delta.Cross(Forward))<.754f;
 	}
 
+	private Fixture Landing(HexCoord p,GardenPiece piece) =>
+		new(Point(p),piece.Tool,GardenShore.Forward(p),Crossing:piece.Drawbridge?GardenSpan.At(p).Seat:0);
+
 	internal Fixture? Wharf(HexCoord p)
 	{
 		if (!GardenShore.Free(p) || !_plan.At(p).Quay) return null;
-		return new Fixture(Point(p),_plan.At(p).Tool,GardenShore.Forward(p));
+		return Landing(p,_plan.At(p));
 	}
 
 	// A slip has a narrow gangway to the left of the boat. Test in local
@@ -214,8 +223,14 @@ internal sealed class GardenFootpath
 		{
 			var delta=p-item.Center;
 			float z=delta.Dot(item.Forward);
-			if (z<0 || z>3.491f) continue;
+			if (z<0) continue;
 			float x=delta.Cross(item.Forward);
+			if (item.Crossing>0)
+			{
+				if (z<item.Crossing && Abs(x)<(z<2.64f?.346f:.421f)) return item;
+				continue;
+			}
+			if (z>3.491f) continue;
 			if (item.Tool is GardenTool.Skiff or GardenTool.Boathouse)
 			{
 				if (z<=1.2f ? x>-(z>.933f?.566f:.351f) && x<.341f :
@@ -228,6 +243,17 @@ internal sealed class GardenFootpath
 			}
 		}
 		return null;
+	}
+
+	// Look over a raised leaf even if the user orbits around the boat.
+	// Depend only on position, so scrubbing or restoring a photo gives
+	// exactly the same view. Close pairs hold the camera up between them.
+	internal float Lift(Vector2 boat)
+	{
+		float nearest=6.436f*6.436f;
+		foreach (var centre in _crossings)
+			nearest=Min(nearest,centre.DistanceSquaredTo(boat));
+		return nearest>=6.436f*6.436f ? 0f : 1f-SmoothStep(2.162f,6.436f,Sqrt(nearest));
 	}
 
 	private bool Island(Vector2 p)
@@ -257,6 +283,20 @@ internal sealed class GardenFootpath
 		{
 			var next = here+d;
 			if (Safe(next)) here=next;
+			else if (Dock(here) is { Crossing:>0 } span)
+			{
+				// Slide along these rails in bridge coordinates. A world
+				// axis would push the walker sideways at a diagonal seat.
+				Vector2 tangent=span.Forward.Orthogonal();
+				float side=(here-span.Center).Dot(tangent);
+				float advance=d.Dot(span.Forward);
+				var along=here+span.Forward*advance;
+				if (advance<0 && (along-span.Center).Dot(span.Forward)<2.64f)
+					along+=tangent*(Clamp(side,-.345f,.345f)-side);
+				if (Safe(along)) here=along;
+				var cross=here+tangent*d.Dot(tangent);
+				if (Safe(cross)) here=cross;
+			}
 			else if (Safe(new(next.X,here.Y))) here.X=next.X;
 			else if (Safe(new(here.X,next.Y))) here.Y=next.Y;
 		}

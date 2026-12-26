@@ -149,8 +149,11 @@ internal partial class GardenStudio
 		_wheel.TooltipText = "Das Wasserrad ein- oder ausschalten";
 		_undo.Disabled = !_history.CanUndo;
 		_redo.Disabled = !_history.CanRedo;
-		_rotate.Disabled = !Brush.Rotates;
-		_rotate.Text = Brush.Rotates ? $"R · {_rotation*60}°" : "Drehen R";
+		bool pier=Brush.Tool==GardenTool.Pier;
+		_rotate.Disabled = _origin.HasValue || (!pier && !Brush.Rotates);
+		_rotate.Text = pier ? (_longPier ? "R · Steg" : "R · Brücke") : Brush.Rotates ? $"R · {_rotation*60}°" : "Drehen R";
+		_rotate.TooltipText=pier ? "Steg oder Klappbrücke bauen   ·   R" : "Um 60° drehen   ·   R";
+		_rotate.AddThemeFontSizeOverride("font_size",pier?16:18);
 		ShowColour();
 		if (toolChanged) Hint(Edging ? RimAdvice(_rim) : Advice(Brush));
 		UpdatePreview();

@@ -134,30 +134,34 @@ internal sealed partial class MillJoinery
 
 	private void SeaSeat()
 	{
-		var o=Z*2.355f;
+		SeaSeat(Z*2.355f,Z);
+	}
+
+	private void SeaSeat(Vector3 o, Vector3 forward)
+	{
 		foreach (int side in new[]{-1,1})
 		{
 			var p=o+X*side*.612f;
-			Rail(p-Z*.224f,p-Z*.341f+Y*1.136f,.099f,.095f,SlateBlue,Z,Finish.Iron);
-			Rail(p+Z*.186f,p+Z*.204f+Y*.734f,.088f,.094f,SlateBlue,Z,Finish.Iron);
-			Rail(p-Z*.306f+Y*.491f,p+Z*.276f+Y*.491f,.114f,.126f,Beam,X);
-			Rail(p-Z*.324f+Y*.757f,p+Z*.265f+Y*.767f,.092f,.117f,OakGold,X);
+			Rail(p-forward*.224f,p-forward*.341f+Y*1.136f,.099f,.095f,SlateBlue,forward,Finish.Iron);
+			Rail(p+forward*.186f,p+forward*.204f+Y*.734f,.088f,.094f,SlateBlue,forward,Finish.Iron);
+			Rail(p-forward*.306f+Y*.491f,p+forward*.276f+Y*.491f,.114f,.126f,Beam,X);
+			Rail(p-forward*.324f+Y*.757f,p+forward*.265f+Y*.767f,.092f,.117f,OakGold,X);
 			if (far) continue;
-			Orb(p-Z*.341f+Y*1.135f,new(.071f,.086f,.071f),Brass,Finish.Brass);
+			Orb(p-forward*.341f+Y*1.135f,new(.071f,.086f,.071f),Brass,Finish.Brass);
 			foreach (float z in new[]{-.21f,.171f})
 			{
-				Block(p+Y*.132f+Z*z,new(.151f,.046f,.141f),Oxide,Finish.Iron);
-				Rod(p+Y*.579f+Z*z,p+Y*.618f+Z*z,.023f,Brass,Finish.Brass,6);
+				Block(p+Y*.132f+forward*z,new(.151f,.046f,.141f),Oxide,Finish.Iron);
+				Rod(p+Y*.579f+forward*z,p+Y*.618f+forward*z,.023f,Brass,Finish.Brass,6);
 			}
 		}
 		for (int i=-1;i<=1;i++)
 		{
-			var p=o+Z*i*.174f+Y*.567f;
+			var p=o+forward*i*.174f+Y*.567f;
 			Rail(p-X*.684f,p+X*.684f,.165f,.083f,Tint(Honey),Y);
 		}
 		for (int i=0;i<3;i++)
 		{
-			var p=o+Y*(.807f+i*.138f)-Z*(.267f+i*.018f);
+			var p=o+Y*(.807f+i*.138f)-forward*(.267f+i*.018f);
 			Rail(p-X*.607f,p+X*.607f,.123f,.071f,Tint(Pine));
 		}
 		if (!far)
@@ -165,7 +169,7 @@ internal sealed partial class MillJoinery
 				for (int j=0;j<4;j++)
 				{
 					var d=Radial(j*Pi*.5f).Rotated(X,Pi*.5f);
-					Blade(o-Z*.244f+Y*.941f+X*s*.245f,d*.139f,.037f,Z,Brass,Finish.Brass,.013f);
+					Blade(o-forward*.244f+Y*.941f+X*s*.245f,d*.139f,.037f,forward,Brass,Finish.Brass,.013f);
 				}
 	}
 }

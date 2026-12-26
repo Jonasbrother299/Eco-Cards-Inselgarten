@@ -16,13 +16,22 @@ internal partial class GardenStudio : CanvasLayer
 	private GardenProps _props;
 	private GardenTool _tool = GardenTool.Flower;
 	private int _rotation;
+	private bool _longPier;
 	private int _tab;
 	private GardenPattern _pattern;
 	private bool _saveFailed;
 	// The preview is never written to the slot or the editor's undo stack.
 	private GardenPlan _tour, _rendered;
 	internal GardenPlan Plan => _stroke ?? _scene ?? _tour ?? _history.Now;
-	private GardenPiece Brush => Edging ? new(GardenTool.Erase,0,0,_rim) : new(_tool,_rotation,_tints[(int)_tool]);
+	private GardenPiece Brush => Edging ? new(GardenTool.Erase,0,0,_rim) : PresetFor(_tool);
+	private GardenPiece PresetFor(GardenTool tool) =>
+		new(tool,_rotation,_tints[(int)tool],Drawbridge:tool==GardenTool.Pier && _longPier);
+	private void SelectPier(bool span)
+	{
+		if (_longPier==span) return;
+		_longPier=span;
+		_shownTab=-1;
+	}
 
 	internal void Start(GardenSlot slot, BoardManager board, WildlifeTrail trail, WaterMill mill,
 		CameraRigController rig, DroughtWorldEffect world)
@@ -159,7 +168,8 @@ internal partial class GardenStudio : CanvasLayer
 		}
 		if (!Brush.Fits(coord))
 		{
-			Hint(coord.Equals(GardenShore.Landing) ? "Lass die Mühlenbrücke frei. Wähle eine andere Stelle am Ufer." :
+			Hint(Brush.Drawbridge ? "Die Brücke braucht zwei freie Ufer. Wähle eine türkis markierte Stelle." :
+				coord.Equals(GardenShore.Landing) ? "Lass die Mühlenbrücke frei. Wähle eine andere Stelle am Ufer." :
 				"Hier ist es zu weit zum Wasser. Wähle eines der türkis markierten Uferfelder.");
 			return;
 		}
@@ -170,6 +180,20 @@ internal partial class GardenStudio : CanvasLayer
 
 	private void Turn()
 	{
+		if (Brush.Tool==GardenTool.Pier)
+		{
+			SelectPier(!_longPier);
+			if (_field?.Coord is { } p && Plan.At(p) is { Tool:GardenTool.Pier } pier &&
+				pier.Drawbridge!=_longPier && Brush.Fits(p))
+			{
+				_tints[(int)_tool]=pier.Tint;
+				Put(p);
+			}
+			UpdatePalette();
+			if (_longPier && _field!=null && !Brush.Fits(_field.Coord))
+				Hint("Die Brücke braucht zwei freie Ufer. Wähle eine türkis markierte Stelle.");
+			return;
+		}
 		if (!Brush.Rotates) return;
 		if (_field?.Data.Coord is { } coord && Plan.At(coord).Tool == _tool)
 		{

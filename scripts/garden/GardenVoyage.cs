@@ -7,7 +7,7 @@ using static Godot.Mathf;
 internal sealed class GardenVoyage
 {
 	internal const float Offset=.368f;
-	private const float Radius=14.038f;
+	internal const float Radius=14.038f;
 	private const float Turn=2.14f, Around=3.23f;
 	private readonly Vector2 _start,_outside;
 	private readonly float _azimuth,_first,_sign,_arc,_cast,_glide;

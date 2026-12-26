@@ -31,6 +31,7 @@ public partial class BakeGarden : Node
 			foreach (var rim in Enum.GetValues<GardenRim>())
 				if (rim!=GardenRim.None) pieces.Add(GardenEdging.Model(rim));
 		if (Section("court")) pieces.Add("WallLink");
+		if (Section("spans")) pieces.AddRange(new[]{ GardenSpan.Flat.Model,GardenSpan.Side.Model,GardenSpan.Corner.Model });
 		if (Section("water")) pieces.Add("WaterLink");
 		if (Section("harbour") || Section("wharf") || Section("voyage")) pieces.Add("Voyage");
 		foreach (bool far in new[] { false, true })

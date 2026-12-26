@@ -86,6 +86,8 @@ internal partial class GardenWalk
 			float y=_trail.Frame.Position.Y+_trail.Floor(z);
 			_floor=Lerp(y,.103f,SmoothStep(_trail.Span,_trail.Span+.48f,z));
 		}
+		else if (_atDock is { Crossing:>0 } span)
+			_floor=.146f+GardenSpan.Deck((here-span.Center).Dot(span.Forward));
 		else _floor=_surface switch { Footing.Rock=>.172f, Footing.Deck=>.253f, _=>.103f };
 	}
 

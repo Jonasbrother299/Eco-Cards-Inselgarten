@@ -27,8 +27,19 @@ internal partial class GardenProps
 		for (int i=0;i<_pools.Count;i++) _lights[i].LightEnergy=2.73f*amount*_pools[i].Amount;
 	}
 
-	private void AddLamp(Transform3D at,GardenPiece piece)
+	private void AddLamp(Transform3D at,GardenPiece piece,HexCoord field)
 	{
+		if (piece.Drawbridge)
+		{
+			var span=GardenSpan.At(field);
+			for (int direction=-1;direction<=1;direction+=2)
+			{
+				Vector3 lamp=at*span.Lamp(direction);
+				_lanterns.Add(lamp);
+				_halos.Add(lamp);
+			}
+			return;
+		}
 		Vector3 p=piece.Tool switch
 		{
 			GardenTool.Lantern => new(.23f,1.22f,0),
@@ -71,7 +82,7 @@ internal partial class GardenProps
 			Multimesh = new MultiMesh
 			{
 				TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-				Mesh = new QuadMesh { Size = new(1.68f,1.68f) }, InstanceCount = GardenPlan.Fields.Count
+				Mesh = new QuadMesh { Size = new(1.68f,1.68f) }, InstanceCount = GardenPlan.Fields.Count+GardenPlan.Radius*6
 			}
 		};
 		AddChild(_glows);

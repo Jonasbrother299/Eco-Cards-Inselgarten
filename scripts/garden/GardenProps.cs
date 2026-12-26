@@ -16,7 +16,7 @@ internal partial class GardenProps : Node3D
 	private BoardManager _board;
 	private Camera3D _camera;
 	private Vector3 _eye;
-	private int _moorings;
+	private int _moorings, _crossings;
 	private float _threshold;
 	internal float Clock { get; private set; } = 1;
 	private static readonly StringName DyeKey="preview_dye";
@@ -36,7 +36,7 @@ internal partial class GardenProps : Node3D
 	{
 		public readonly string Kind = kind;
 		public readonly Vector3 Centre = kind.EndsWith("Link") ? pose.Origin+pose.Basis.Z*(kind=="WaterLink"?.5f:1.08253f) :
-			paint==Coat.Harbour && kind!="Windtower" ? pose.Origin+pose.Basis.Z*1.737f : pose.Origin;
+			paint==Coat.Harbour && kind!="Windtower" ? pose.Origin+pose.Basis.Z*(kind.StartsWith("Span",System.StringComparison.Ordinal)?5.46f:1.737f) : pose.Origin;
 		public readonly Coat Paint = paint;
 		public bool Far = true;
 	}
@@ -139,7 +139,7 @@ internal partial class GardenProps : Node3D
 					AddChild(_preview[used]);
 				}
 				var ghost=_preview[used++];
-				ghost.Mesh=GD.Load<Mesh>(Asset(piece.Tool.ToString(),n>2));
+				ghost.Mesh=GD.Load<Mesh>(Asset(look.Model(at),n>2));
 				ghost.MaterialOverride=_paint[(int)Family(piece),n>2?1:0];
 				int exits=0;
 				if (look.Tool==GardenTool.Boardwalk && plan!=null)
@@ -205,7 +205,7 @@ internal partial class GardenProps : Node3D
 			}
 			var pose=Pose(tile,piece,path);
 			bool live=piece.Water ? Water.Flows(field) : Water.Irrigates(field);
-			if (!_motion.TryGetValue(field,out var state) || state.Tool!=piece.Tool)
+			if (!_motion.TryGetValue(field,out var state) || state.Tool!=piece.Tool || old.Drawbridge!=piece.Drawbridge)
 			{
 				float born=before!=null && animate && !Still ? Clock : 0;
 				state = new(piece.Tool,born,default);
@@ -232,7 +232,7 @@ internal partial class GardenProps : Node3D
 				piece.Tool==GardenTool.Market
 					? new(state.Harvest.Began,state.Born,GardenPaint.Ink(piece),state.Harvest.Packed)
 					: new(live?1f:0f,state.Born,GardenPaint.Ink(piece),0);
-			_writing.Include(piece.Tool.ToString(),pose,Family(piece),data);
+			_writing.Include(piece.Model(field),pose,Family(piece),data);
 		}
 		// Resolve both ends before scheduling the crest on a stretch of water.
 		for (ulong dirty=delta.Fields;dirty!=0;dirty&=dirty-1)

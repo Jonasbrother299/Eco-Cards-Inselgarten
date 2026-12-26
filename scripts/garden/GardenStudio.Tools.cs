@@ -109,13 +109,14 @@ internal partial class GardenStudio
 			var rim=(GardenRim)i;
 			var tool=Edging ? GardenTool.Erase : GardenPiece.Slot(_tab,i);
 			_tools[i].Name="Tool"+(Edging ? GardenEdging.Model(rim) : tool.ToString());
-			var label=Edging ? GardenEdging.Name(rim) : GardenPiece.Name(tool);
+			var preset=PresetFor(tool);
+			var label=Edging ? GardenEdging.Name(rim) : preset.Title;
 			_names[i].Text=label;
 			int size=19;
 			while (size>14 && Bold.GetStringSize(label,fontSize:size).X>106) size--;
 			_names[i].AddThemeFontSizeOverride("font_size",size);
 			_pictures[i].Texture=Edging ? _art.Tool(new(tool,0,0,rim)) : Painted(tool);
-			string advice=Edging ? RimAdvice(rim) : Advice(new(tool,0));
+			string advice=Edging ? RimAdvice(rim) : Advice(preset);
 			_tools[i].TooltipText=$"{label}   ·   {i}\n{advice}";
 		}
 	}
@@ -175,7 +176,8 @@ internal partial class GardenStudio
 		GardenTool.Skiff or GardenTool.Boathouse => "Am Ufer bauen und mit Tab zum Steg gehen. E startet die Bootsfahrt.",
 		GardenTool.Beacon => "Am Ufer setzen und mit Tab zum Turm gehen. E bringt dich zur Aussicht.",
 		GardenTool.Seabench => "Am äußeren Ufer setzen. Mit Tab zur Bank gehen und mit E den Blick genießen.",
-		_ when p.Quay => "Setze das Bauwerk am türkis markierten Ufer. Der Steg führt automatisch zum Fluss.",
+		GardenTool.Pier when p.Drawbridge => "Geh mit Tab zur Brücke und weiter zur Waldbank. Für Boote klappt die Brücke hoch.",
+		GardenTool.Pier => "Am türkis markierten Ufer bauen. Mit R wird der Steg zur Klappbrücke.",
 		GardenTool.Windmill => "R richtet das Windrad aus. Es dreht sich auch ohne Wasser.",
 		GardenTool.Gate => "Mit R zum Weg drehen. Das Tor öffnet sich, wenn du hindurchgehst.",
 		GardenTool.Wall or GardenTool.Fence => "Ziehe mit Umschalt eine Reihe. Ein Gartentor verbindet die Enden.",

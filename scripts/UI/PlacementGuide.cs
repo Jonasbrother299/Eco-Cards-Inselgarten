@@ -65,12 +65,12 @@ public partial class PlacementGuide : Control
 
 	private readonly HashSet<HexCoord> _mirrors=new();
 
-	private bool _quay;
+	private GardenPiece _bank;
 
 	internal void Pattern(HexCoord at,GardenPattern mode,HexCoord? origin,GardenPiece brush)
 	{
-		bool changed=_quay!=brush.Quay;
-		_quay=brush.Quay;
+		bool changed=_bank.Quay!=brush.Quay || _bank.Drawbridge!=brush.Drawbridge;
+		_bank=brush;
 		if (!changed && _mirrors.Count==0 && mode==GardenPattern.Single && origin==null) return;
 		_mirrors.Clear();
 		if (origin is { } first) _mirrors.Add(first);
@@ -149,9 +149,9 @@ public partial class PlacementGuide : Control
 			if (camera.IsPositionBehind(position))
 				continue;
 			bool selected = target.Tile == _selected || _mirrors.Contains(target.Tile.Coord);
-			bool shore=_quay && GardenShore.Free(target.Tile.Coord);
+			bool shore=_bank.Quay && _bank.Fits(target.Tile.Coord);
 			if (OnlySelection && !selected && !shore) continue;
-			Color accent = _quay ? (shore ? ForestUI.Water : ForestUI.Danger) : target.Helpful ? ForestUI.Gold : new Color("f6ffb5");
+			Color accent = _bank.Quay ? (shore ? ForestUI.Water : ForestUI.Danger) : target.Helpful ? ForestUI.Gold : new Color("f6ffb5");
 			Vector2 center = canvas * camera.UnprojectPosition(position);
 			for (int i = 0; i < 6; i++)
 				_outline[i] = canvas * camera.UnprojectPosition(position + _corners[i]);

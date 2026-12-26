@@ -11,8 +11,8 @@ public partial class WoodlandTests
 			.Place(new(1,0),new(Bench,2,6)).Place(new(2,0),new(Cherry,0,0,GardenRim.Crocus));
 		var book=new GardenIndex(example);
 		var all=book.Find("");
-		Check(all.Count==72 && all.All(x=>!x.Piece.Empty) &&
-			all.Select(x=>x.Piece).Distinct().Count()==72,"Jede Pflanze, jeder Bau und jeder Rand steht einmal im Katalog");
+		Check(all.Count==73 && all.All(x=>!x.Piece.Empty) &&
+			all.Select(x=>x.Piece).Distinct().Count()==73,"Jede Pflanze, jeder Bau und jeder Rand steht einmal im Katalog");
 		foreach (var row in all)
 		{
 			Check(book.Find("  "+row.Name.ToUpperInvariant()+" ").First().Piece==row.Piece,
@@ -33,7 +33,7 @@ public partial class WoodlandTests
 			book.Find("licht",GardenFilter.Rims).Single().Piece.Rim==GardenRim.Light &&
 			book.Find("birke",GardenFilter.Lights).Count==0 && book.Find("Holz",GardenFilter.Paths).Any(x=>x.Piece.Tool==Boardwalk),
 			"Licht, Baumaterial, Ränder und Wege finden");
-		Check(book.Find("",GardenFilter.Paint).Count==GardenPaint.Models.Length &&
+		Check(book.Find("",GardenFilter.Paint).Count==GardenPaint.Models.Length+1 &&
 			book.Find("leerxyz").Count==0,"Farbige Varianten filtern und unbekannte Namen melden");
 
 		string[] boxes={"Petunie","Lobelie","Hornveilchen","Goldmarie","Hängegeranie"};

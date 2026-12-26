@@ -37,6 +37,7 @@ public partial class WoodlandTests : Node
 			CheckGarden();
 			CheckGardenChanges();
 			CheckHarbour();
+			CheckBridges();
 			CheckWharves();
 			CheckVoyage();
 			CheckCatalogue();

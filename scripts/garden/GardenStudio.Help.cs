@@ -110,8 +110,8 @@ internal partial class GardenStudio
 			"Setze Schwertlilien, Lotus und Dotterblumen nebeneinander. Sie teilen sich das Wasser. Mit F schließt der Lotus seine Blüten.");
 		Tip(0,1,GardenTool.Windtower,"Setze die Segel",
 			"Die Windmühle passt auch mitten in den Garten. R dreht das Gebäude, mit C färbst du die Flügel.");
-		Tip(0,2,GardenTool.Pier,"Baue am Fluss",
-			"Wähle einen Steg und suche ein türkis markiertes Feld. Der Steg zeigt von selbst nach außen. Die Mühlenbrücke bleibt frei.");
+		Tip(0,2,GardenTool.Pier,"Baue eine Klappbrücke",
+			"Wähle den Steg, drücke R und baue am türkis markierten Ufer. Geh mit Tab zur Brücke. Für Ruderboote klappt sie hoch.");
 		Tip(1,0,GardenTool.Seabench,"Nimm am Wasser Platz",
 			"Zeige auf die Seebank und drücke Tab. Geh mit W ein Stück vor und setz dich mit E. Mit P hältst du die Aussicht fest.");
 		Tip(1,1,GardenTool.Skiff,"Lege einen Hafen an",

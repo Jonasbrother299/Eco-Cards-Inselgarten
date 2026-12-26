@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 // Shared between stationary craft. An outing replaces exactly one
 // moored hull by an independently culled mesh with moving oars.
 uniform vec3 departure=vec3(0.);
+uniform vec2 ferry=vec2(0.);
 instance uniform vec4 rowing=vec4(0.);
 
 void vertex() {
@@ -17,7 +18,20 @@ void vertex() {
 	int ink=preview_dye>0?preview_dye:int(round(INSTANCE_CUSTOM.z));
 	pigment=stain(pow(max(COLOR.rgb,vec3(.001)),vec3(2.2)),finish,ink);
 	float t=garden_clock;
-	if (!gallery && (finish==29 || finish==30)) {
+	if (abs(course)>3. && departure.z>.5 && !gallery) {
+		// Independent leaf meshes would multiply the number of draws.
+		// The sign identifies the bank. Include all bolts, balusters and
+		// exposed gears in the same rigid rotation around their axle.
+		float hinge=abs(course);
+		float side=sign(course);
+		vec2 centre=MODEL_MATRIX[3].xz+MODEL_MATRIX[2].xz*(hinge+side*1.94);
+		float open=1.-smoothstep(2.249,5.368,distance(ferry,centre));
+		vec2 pivot=vec2(.456,hinge);
+		mat2 lift=bend(-side*1.465*open);
+		VERTEX.yz=pivot+lift*(point.yz-pivot);
+		NORMAL.yz=lift*NORMAL.yz;
+		slope=NORMAL.y;
+	} else if (!gallery && (finish==29 || finish==30)) {
 		// All four sails share one angular velocity, including the hub.
 		// The phase offsets neighbouring mills without a separate timer.
 		float angle=t*.763+phase+.219*sin(.671*t+phase)+.083*sin(1.37*t);
@@ -94,7 +108,7 @@ void fragment() {
 	if (finish==55 || finish==56) {
 		shine=.219;
 		glow=base*(.301+.14*DUSK);
-	} else if (finish==1 || finish==30 || finish==52 || finish==54) {
+	} else if (finish==1 || finish==19 || finish==30 || finish==52 || finish==54) {
 		float lines=distant?.5:texture(brush,UV*vec2(.445,5.1)+grain*.116).r;
 		base=mix(base,base*vec3(1.141,.982,.812),lines)*(.798+.435*lines);
 		float wet_line=1.-smoothstep(-.216,-.04,point.y+grain*.021);

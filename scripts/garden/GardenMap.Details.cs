@@ -131,7 +131,7 @@ internal partial class GardenMap
 				_counts[i].Text=(edging?_rims[i]:_numbers[(int)tool]).ToString();
 				if (_tab==tab) continue;
 				var rim=edging ? (GardenRim)i : GardenRim.None;
-				_titles[i].Text=edging?GardenEdging.Name(rim):GardenPiece.Name(tool);
+				_titles[i].Text=edging?GardenEdging.Name(rim):tool==GardenTool.Pier?"Steg & Brücke":GardenPiece.Name(tool);
 				_thumbs[i].Texture=_art.Tool(new(tool,0,0,rim));
 			}
 			_tab=tab;
@@ -163,10 +163,11 @@ internal partial class GardenMap
 		bool blocked=!_brush.Fits(active) || origin is { } from && !piece.Fits(from);
 		_set.Disabled=oak || same || blocked;
 		_set.Text=oak ? "Die Eiche bleibt" : blocked ? active.Equals(_landing) ? "Brücke freihalten" :
-			"Nur am Ufer" : same ? "Schon gesetzt" :
+			_brush.Drawbridge ? "Kein Übergang" : "Nur am Ufer" : same ? "Schon gesetzt" :
 			edging ? brush.Rim==0 ? "Rand weg   ·   Enter" : "Säumen   ·   Enter" :
 			brush.Tool==GardenTool.Erase ? "Entfernen   ·   Enter" :
 			count>1 ? $"{count} Felder   ·   Enter" : piece.Tool==GardenTool.Erase ? "Setzen   ·   Enter" :
+			piece.Tool==brush.Tool && piece.Drawbridge!=brush.Drawbridge ? "Umbauen  ·  Enter" :
 			piece.Tool==brush.Tool && piece.Tint!=brush.Tint ? "Färben  ·  Enter" :
 			piece.Tool==brush.Tool ? "Ausrichten  ·  Enter" : "Ersetzen   ·   Enter";
 		_move.Disabled=origin==null && (oak || empty);
@@ -175,8 +176,10 @@ internal partial class GardenMap
 		{
 			if (origin!=null && !blocked && !oak && !same)
 				_set.Text=empty?"Versetzen   ·   Enter":"Tauschen   ·   Enter";
-			_pathCount.Text="Am Ufer";
-			_pathTip.Text=_brush.Quay ? "Türkis zeigt die Bauplätze. Die Mühlenbrücke bleibt frei." :
+			_pathCount.Text=_brush.Drawbridge ? "Zum Waldufer" : "Am Ufer";
+			_pathTip.Text=_brush.Drawbridge ? "Türkis zeigt freie Übergänge. Mit R zurück zum Steg." :
+				_brush.Tool==GardenTool.Pier ? "Türkis zeigt Bauplätze. R verlängert den Steg zur Brücke." :
+				_brush.Quay ? "Türkis zeigt die Bauplätze. Die Mühlenbrücke bleibt frei." :
 				"Beim Tausch muss der Steg am Wasser bleiben.";
 		}
 		else if (origin!=null)
@@ -245,7 +248,7 @@ internal partial class GardenMap
 	private static string Describe(GardenPiece p)
 	{
 		if (p.Tool==GardenTool.Erase && p.Rim!=0) return GardenEdging.Name(p.Rim);
-		string name=GardenPiece.Name(p.Tool);
+		string name=p.Title;
 		if (p.Rotates) name+=$"\n{p.Turn*60}°";
 		if (p.Tint!=0) name+=(p.Rotates ? " · " : "\n")+GardenPaint.Names[p.Tint];
 		if (p.Rim!=0) name+="\n+ "+GardenEdging.Name(p.Rim);

@@ -38,12 +38,16 @@ internal partial class GardenProps
 
 	private void UpdateShore(GardenPlan plan)
 	{
-		var (decks,boats)=GardenShore.Occupied(plan);
+		var (decks,boats,spans)=GardenShore.Occupied(plan);
 		_board.OpenShore(decks);
-		if (_moorings==boats) return;
+		if (_moorings==boats && _crossings==spans) return;
 		if (_board.GetNodeOrNull<MeshInstance3D>("Ufergarten")?.Mesh?.SurfaceGetMaterial(0) is ShaderMaterial waterPlants)
+		{
 			waterPlants.SetShaderParameter("moorings",boats);
+			waterPlants.SetShaderParameter("crossings",spans);
+		}
 		_moorings=boats;
+		_crossings=spans;
 	}
 
 	private void GatherLamps(GardenPlan plan)
@@ -53,7 +57,7 @@ internal partial class GardenProps
 		foreach (var field in GardenPlan.Fields)
 		{
 			var piece=plan.At(field);
-			if (piece.Lights) AddLamp(Pose(_board.GetTileView(field),piece),piece);
+			if (piece.Lights) AddLamp(Pose(_board.GetTileView(field),piece),piece,field);
 		}
 		PlaceGlows();
 	}

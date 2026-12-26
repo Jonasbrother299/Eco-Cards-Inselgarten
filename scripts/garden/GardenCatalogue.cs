@@ -49,7 +49,7 @@ internal partial class GardenCatalogue : Control
 	private void Search(GardenPiece? preferred=null)
 	{
 		_results=_index.Find(_search.Text,_mode);
-		_cursor=preferred is { } p ? Mathf.Max(0,_results.FindIndex(x=>x.Piece.Tool==p.Tool && x.Piece.Rim==p.Rim)) : 0;
+		_cursor=preferred is { } p ? Mathf.Max(0,_results.FindIndex(x=>x.Piece.Tool==p.Tool && x.Piece.Rim==p.Rim && x.Piece.Drawbridge==p.Drawbridge)) : 0;
 		PageCards();
 	}
 

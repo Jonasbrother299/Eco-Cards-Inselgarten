@@ -9,6 +9,7 @@ const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Be
 const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
 const HARBOUR := ["Iris","Lotus","Marigold","Windtower","Pier","Seabench","Skiff","Boathouse","Beacon"]
 const RIMS := ["RimChickweed","RimStar","RimCrocus","RimFeather","RimClover","RimPebble","RimWicker","RimTimber","RimLight"]
+const SPANS := ["SpanFlat","SpanSide","SpanCorner"]
 const BOXES := ["BoxPetunia","BoxLobelia","BoxViola","BoxBidens","BoxGeranium"]
 const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink","WallLink","DeckJoint"]
 # Row order of the icon sheet. IDs select the petal, roof, canvas or
@@ -20,7 +21,7 @@ const PAINT := {
 	"Lily":46,"Footbridge":1,
 	"Cottage":4,"Market":48,"Pergola":49,"Gate":47,"Rose":18,"Parasol":48,
 	"Iris":46,"Lotus":46,"Marigold":46,"Windtower":29,"Pier":1,
-	"Seabench":1,"Skiff":48,"Boathouse":4,"Beacon":48
+	"Seabench":1,"Skiff":48,"Boathouse":4,"Beacon":48,"SpanSide":1
 }
 var bad := 0
 var checks := 0
@@ -38,17 +39,18 @@ func colour_sheet():
 		check(false,"Keine Farbvarianten im Werkzeugkasten")
 		return
 	var sheet=load(ASSET+"Farben.png").get_image()
-	check(sheet.get_data_size()<=6*1024*1024+64,"Die Werkzeugpalette braucht mit allen Verkleinerungsstufen rund 6 MiB")
+	# Last rows at 25, 12, 6, 3 and 1 pixels round to complete BC7 blocks.
+	check(sheet.get_data_size()<=6400*1024+256,"Die Werkzeugpalette braucht mit allen Verkleinerungsstufen rund 6,25 MiB")
 	if sheet.is_compressed():sheet.decompress()
-	check(sheet.get_size()==Vector2i(12*128,24*128),"Eine Palette für Farben und alle normalen Werkzeuge")
+	check(sheet.get_size()==Vector2i(12*128,25*128),"Eine Palette für Farben und alle normalen Werkzeuge")
 	check(sheet.has_mipmaps(),"Eigene Verkleinerungsstufen für den Plan")
-	if sheet.get_height()!=24*128:return
+	if sheet.get_height()!=25*128:return
 	# Verify silhouettes against the bake. A fully transparent BC7
 	# block can decode with one 8-bit step of alpha in its padding.
 	var source=Image.new()
 	check(source.load_png_from_buffer(FileAccess.get_file_as_bytes(ASSET+"Farben.png"))==OK and
 		source.get_size()==sheet.get_size(),"Verlustfreier Entwurf mit unveränderten Maßen")
-	var tray=BASICS+BOTANY+BUILD+WATER+COURT+HARBOUR+RIMS
+	var tray=BASICS+BOTANY+BUILD+WATER+COURT+HARBOUR+RIMS+["SpanSide"]
 	var icons={}
 	for i in tray.size():
 		var idx=PAINT.size()*6+i
@@ -57,7 +59,7 @@ func colour_sheet():
 		var area=card.get_used_rect()
 		check(maxi(area.size.x,area.size.y)>=61,"Bild im Plan für "+tray[i])
 		icons[hash(card.get_data())]=true
-	check(icons.size()==73,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
+	check(icons.size()==74,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
 	var row=0
 	for kind in PAINT:
 		var swatches={}
@@ -155,6 +157,59 @@ func freed_boat():
 	check(foam>72 and walls>450 and glow>250 and beam<.453 and deep<-.103,
 		"Offener Rumpf am Wasser mit Anstrich, schmal genug für die Pfosten "+str(beam))
 
+# Hinges are signed local distances. Sweep the leaves around their
+# physical pins and verify the clear channel against the moving oars.
+func span_mesh(kind,file,arrays,bounds):
+	var pts=arrays[Mesh.ARRAY_VERTEX]
+	var tags=arrays[Mesh.ARRAY_TEX_UV2]
+	var base=[7.5,sqrt(39.)*1.25,sqrt(48.)*1.25][SPANS.find(kind)]
+	var mid=14.038-base
+	var left=0
+	var right=0
+	var fixtures=0
+	var seats=0
+	var low=10.
+	var high=0.
+	var clearance=100.
+	var valid=true
+	for i in pts.size():
+		var a=pts[i]
+		var hinge=tags[i].y
+		if absf(hinge)<.001:
+			if roundi(tags[i].x)==14:fixtures+=1
+			if a.z>1.25*base+.3 and a.y>1.19:seats+=1
+			if a.y<2.1:clearance=minf(clearance,absf(a.z-mid))
+			continue
+		if absf(absf(hinge)+signf(hinge)*1.94-mid)>.003:valid=false
+		if hinge>0:left+=1
+		else:right+=1
+		var pivot=Vector3(0,.456,absf(hinge))
+		var p=pivot+(a-pivot).rotated(Vector3.RIGHT,-signf(hinge)*1.465)
+		if p.y<2.1:clearance=minf(clearance,absf(p.z-mid))
+		low=minf(low,p.y)
+		high=maxf(high,p.y)
+	check(valid and left>170 and right>170,file+" mit zwei Klappen um eigene Achsen")
+	check(high>2.32 and low>-.015 and clearance>1.423,file+" freier Fluss bei geöffneten Klappen "+str([high,low,clearance]))
+	check(fixtures>=38 and seats>14,file+" Laternen und Bank")
+	check(bounds.position.z<-.42 and absf(bounds.end.z-1.25*base-1.085)<.16 and
+		bounds.position.y<-.34 and bounds.size.x<2.37,file+" reicht genau zum Gegenüber "+str(bounds))
+	# Probe the centre line from the garden to the foot of the seat.
+	var faces=arrays[Mesh.ARRAY_INDEX]
+	var holes=0
+	for k in range(5,roundi((base*1.25-.09)*10)):
+		var h=-5.
+		var z=k*.1
+		for dz in [-.028,0.,.028]:
+			var p=Vector3(.108,1.35,z+dz)
+			for i in range(0,faces.size(),3):
+				var a=pts[faces[i]]
+				if absf(a.z-z)>1.8:continue
+				var hit=Geometry3D.ray_intersects_triangle(p,Vector3.DOWN,a,pts[faces[i+1]],pts[faces[i+2]])
+				if hit!=null:h=maxf(h,hit.y)
+		var deck=.107+.399*clampf((z-.58)/2.05,0.,1.)
+		if absf(h-deck)>.067:holes+=1
+	check(holes==0,file+" durchgehende Lauffläche, Lücken "+str(holes))
+
 func _initialize():
 	verify.call_deferred()
 
@@ -169,8 +224,9 @@ func verify():
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
 	if flags.is_empty() or "voyage" in flags:freed_boat()
-	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+LINKS+RIMS+BOXES
+	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+LINKS+RIMS+BOXES+SPANS
 	if "boxes" in flags: tests=BOXES
+	if "spans" in flags: tests=SPANS
 	if "voyage" in flags: tests=[]
 	if "harbour" in flags: tests=HARBOUR
 	if "marsh" in flags: tests=HARBOUR.slice(0,3)
@@ -197,7 +253,7 @@ func verify():
 			var bounds=mesh.get_aabb()
 			check(bounds.position.is_finite() and bounds.size.is_finite() and bounds.size.y>.015 and bounds.size.x>.12 and bounds.size.z>.11,file+" ohne Ausdehnung")
 			check(bounds.position.y<.30 or kind=="GarlandLink",file+" schwebt")
-			check(bounds.size.y<5.3 and bounds.size.x<3.8 and bounds.size.z<(4.94 if kind in HARBOUR else 3.9),file+" zu groß")
+			check(bounds.size.y<5.3 and bounds.size.x<3.8 and bounds.size.z<(12.68 if kind in SPANS else 4.94 if kind in HARBOUR else 3.9),file+" zu groß")
 			check(arrays[Mesh.ARRAY_NORMAL].size()==arrays[Mesh.ARRAY_VERTEX].size() and
 				arrays[Mesh.ARRAY_COLOR].size()==arrays[Mesh.ARRAY_VERTEX].size(),file+" mit Licht und Farben")
 			var invalid=0
@@ -206,6 +262,7 @@ func verify():
 				var v=arrays[Mesh.ARRAY_VERTEX][i]
 				if not v.is_finite() or not n.is_finite() or n.length_squared()<.9: invalid+=1
 			check(invalid==0,file+" mit "+str(invalid)+" ungültigen Normalen oder Positionen")
+			if kind in SPANS:span_mesh(kind,file,arrays,bounds)
 			if kind in MOTION:seasonal_shape(kind,file,arrays)
 			if kind in HARBOUR:
 				var styles={}
@@ -355,7 +412,7 @@ func verify():
 				check(faces<=1450 and faces<=whole,file+" bleibt unter 1.450 Dreiecken")
 				check(abs(shape.y-bounds.size.y)<maxf(.27,shape.y*.25),file+" wechselt die Höhe zu stark")
 			if "verbose" in flags: print("TEST ",kind,lod," ",faces," · ",bounds.size)
-		if kind not in LINKS and kind not in BOXES and "mesh" not in flags:
+		if kind not in LINKS and (kind not in SPANS or kind=="SpanSide") and kind not in BOXES and "mesh" not in flags:
 			var icon=ASSET+kind+".png"
 			if not ResourceLoader.exists(icon):
 				check(false,"Werkzeug ohne Vorschau "+kind)

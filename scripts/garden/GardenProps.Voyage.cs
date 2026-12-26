@@ -2,7 +2,7 @@ using Godot;
 
 internal partial class GardenProps
 {
-	private static readonly StringName Departure="departure", Rowing="rowing";
+	private static readonly StringName Departure="departure", Ferry="ferry", Rowing="rowing";
 	private MeshInstance3D _boat;
 
 	// Only the craft which leaves its berth needs an independent bounds
@@ -30,12 +30,21 @@ internal partial class GardenProps
 	{
 		_boat.Transform=new(new Basis(Vector3.Up,pose.Yaw),new(pose.Position.X,water,pose.Position.Y));
 		_boat.SetInstanceShaderParameter(Rowing,new Vector4(time,pose.Speed,pose.Reach,1));
+		if (_crossings==0) return;
+		var at=_boat.GlobalPosition;
+		for (int i=0;i<2;i++)
+			_paint[(int)Coat.Harbour,i].SetShaderParameter(Ferry,new Vector2(at.X,at.Z));
 	}
 
 	internal void Moor()
 	{
 		if (_boat==null || !_boat.Visible) return;
 		_boat.Hide();
-		for (int i=0;i<2;i++) _paint[(int)Coat.Harbour,i].SetShaderParameter(Departure,Vector3.Zero);
+		for (int i=0;i<2;i++)
+		{
+			var material=_paint[(int)Coat.Harbour,i];
+			material.SetShaderParameter(Departure,Vector3.Zero);
+			if (_crossings!=0) material.SetShaderParameter(Ferry,Vector2.Zero);
+		}
 	}
 }

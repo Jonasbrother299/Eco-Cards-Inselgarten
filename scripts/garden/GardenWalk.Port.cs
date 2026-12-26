@@ -152,8 +152,9 @@ internal partial class GardenWalk
 		{
 			// Look in from the bank. The hull can turn through 180 degrees
 			// independently of the observer at either end of the voyage.
-			var look=Look(Atan2(-p.X,-p.Y)+_yaw,_pitch);
-			Position=new Vector3(p.X,.247f,p.Y)-look*3.93f;
+			float lift=_space.Lift(p);
+			var look=Look(Atan2(-p.X,-p.Y)+_yaw,Lerp(_pitch,Min(_pitch,-1.082f),lift));
+			Position=new Vector3(p.X,.247f,p.Y)-look*(3.93f+lift*1.093f);
 			Basis=Basis.LookingAt(look,Vector3.Up);
 		}
 	}

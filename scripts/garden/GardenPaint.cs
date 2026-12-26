@@ -62,8 +62,11 @@ internal sealed class GardenPaint
 	// Keep the sheet and its small regions alive only for the lifetime of
 	// this studio. The map can draw straight from the same texture.
 	private const int Columns=12, Cell=128;
-	private static int FirstPlain => Models.Length*6;
-	private readonly Texture2D[] _images = new Texture2D[FirstPlain+GardenPiece.Count+GardenEdging.Names.Length-1];
+	// The bridge has its own six images after the painted tools and a
+	// plain icon after the borders. It uses the same oak stain as a pier.
+	private static int FirstPlain => (Models.Length+1)*6;
+	private static int Bridge => FirstPlain+GardenPiece.Count+GardenEdging.Names.Length-1;
+	private readonly Texture2D[] _images = new Texture2D[Bridge+1];
 	private readonly Texture2D _spade=GD.Load<Texture2D>("res://assets/garden/Spaten.svg");
 	internal readonly Texture2D Sheet=LoadSheet();
 
@@ -85,6 +88,7 @@ internal sealed class GardenPaint
 	}
 
 	internal static int Index(GardenPiece piece) =>
+		piece.Drawbridge ? (piece.Tint>0 ? Models.Length*6+piece.Tint-1 : Bridge) :
 		piece.Tool==GardenTool.Erase && piece.Rim!=0 ? FirstPlain+GardenPiece.Count+(int)piece.Rim-1 :
 		piece.Tint>0 && Allows(piece.Tool) ? Rows[(int)piece.Tool]*6+piece.Tint-1 : FirstPlain+(int)piece.Tool;
 	internal static Rect2 Region(int index) => new(index%Columns*Cell,index/Columns*Cell,Cell,Cell);

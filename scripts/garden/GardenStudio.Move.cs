@@ -32,7 +32,7 @@ internal partial class GardenStudio
 		_pressing=false;
 		_tip.Hide();
 		ShowStatus();
-		_rotate.Disabled=!Brush.Rotates;
+		_rotate.Disabled=!Brush.Rotates && Brush.Tool!=GardenTool.Pier;
 		ShowColour();
 		UpdatePreview();
 	}
@@ -44,7 +44,9 @@ internal partial class GardenStudio
 		CancelMove();
 		if (!Plan.At(from).Fits(to) || !Plan.At(to).Fits(from))
 		{
-			Hint("Die Uferbauten brauchen ein Feld am Wasser. Die Mühlenbrücke bleibt frei.");
+			Hint(Plan.At(from).Drawbridge || Plan.At(to).Drawbridge ?
+				"Die Brücke braucht zwei freie Ufer. Wähle eine passende Stelle am Wasser." :
+				"Die Uferbauten brauchen ein Feld am Wasser. Die Mühlenbrücke bleibt frei.");
 			return;
 		}
 		if (next==Plan) return;

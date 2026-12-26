@@ -119,7 +119,7 @@ internal static partial class GardenIdeas
 		else if (index==15)
 		{
 			plan=plan with { Season=Season.Summer };
-			Set(Pier,0,0,(-4,1));
+			plan=plan.Place(new(-4,1),new(Pier,0,Drawbridge:true));
 			Set(Seabench,0,0,(-4,3));
 			Set(Boathouse,0,0,(-3,4));
 			Set(Skiff,0,1,(-1,4));

@@ -24,7 +24,7 @@ internal partial class GardenMap : Control
 	private static readonly Color Lagoon = new("24585c"), Wet = new("388485"), Slate = new("224343");
 
 	private Vector2 Center => new(Size.X*.5f,Size.Y*.5f-51);
-	private float Unit => Clamp(Min((Size.Y-335)/16.5f,(Size.X-798)/19.35f),1f,43f);
+	private float Unit => Clamp(Min((Size.Y-335)/17.04f,(Size.X-798)/19.35f),1f,43f);
 	private static Vector2 Flat(HexCoord p) => new(1.5f*p.Q,Sqrt(3f)*(p.R+.5f*p.Q));
 	private Vector2 Point(HexCoord p) => Center+Flat(p)*Unit;
 
@@ -116,12 +116,24 @@ internal partial class GardenMap : Control
 		Bridge();
 		foreach (var cell in GardenPlan.Fields)
 		{
-			if (!_plan.At(cell).Quay) continue;
+			var quay=_plan.At(cell);
+			if (!quay.Quay) continue;
 			Vector2 p=Point(cell), d=GardenShore.Forward(cell);
-			Vector2 end=p+d*r*1.332f;
+			// The two vertical points face the toolbars. Keep their bank
+			// caps inside the paper at all supported aspect ratios.
+			float reach=quay.Drawbridge ? (cell.Q==0?1.448f:1.866f) : 1.332f;
+			Vector2 end=p+d*r*reach;
 			_shapes.Strip(p,end,r*.433f,Ink);
 			_shapes.Strip(p,end,r*.299f,new("d99a58"));
-			_shapes.Strip(end-d.Orthogonal()*r*.304f,end+d.Orthogonal()*r*.304f,r*.218f,Gold);
+			if (quay.Drawbridge)
+			{
+				var mid=p+d*r*(reach-.387f);
+				var side=d.Orthogonal()*r*.223f;
+				_shapes.Strip(mid-side,mid+side,r*.146f,Slate);
+				_shapes.Hex(end,r*.314f,Ink);
+				_shapes.Hex(end,r*.244f,new("b9d490"));
+			}
+			else _shapes.Strip(end-d.Orthogonal()*r*.304f,end+d.Orthogonal()*r*.304f,r*.218f,Gold);
 		}
 		_shapes.Hex(Center,r*.967f,MarkGroup(default)??new Color("edca76"));
 		System.Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
@@ -144,7 +156,7 @@ internal partial class GardenMap : Control
 				else if (market && _flow.Supply(_plan,_active,cell)!=0) fill=Gold;
 				else fill=_flow.Irrigates(cell) ? new("aadb81") : fill.Lerp(Slate,.55f);
 			}
-			bool shore=_brush.Quay && GardenShore.Free(cell);
+			bool shore=_brush.Quay && _brush.Fits(cell);
 			if (_brush.Quay) fill=shore ? fill.Lerp(Water,.74f) : fill.Lerp(Slate,.568f);
 			bool hovered=_hovered?.Equals(cell)==true;
 			if (_origin?.Equals(cell)==true && !selected)
@@ -190,7 +202,7 @@ internal partial class GardenMap : Control
 			bool selected=cell.Equals(_active);
 			var piece=selected && _brush.Rotates ? _brush : _plan.At(cell);
 			if (!selected && ((_paths && !piece.Path) || (_water && !piece.Water))) continue;
-			if ((piece.Quay || selected && _brush.Quay) && GardenShore.Free(cell))
+			if (piece.Quay || selected && _brush.Quay && _brush.Fits(cell))
 				Arrow(Point(cell),GardenShore.Forward(cell),selected);
 			else if (piece.Rotates)
 			{

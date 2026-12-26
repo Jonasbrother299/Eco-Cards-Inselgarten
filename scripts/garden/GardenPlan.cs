@@ -80,11 +80,17 @@ internal sealed record GardenPlan
 		return i<0 ? default : AtIndex(i);
 	}
 
-	internal GardenPiece AtIndex(int i)
+	// A quay faces the bank automatically. Reserve orientation 1 of
+	// the pier for its long form, without rotating it in groups or
+	// changing any existing code. Invalid angles still fail validation.
+	private static GardenPiece Decode(int n)
 	{
-		int n = Beds[i];
-		return new((GardenTool)(n&63),(n>>6)&7,(n>>9)&7,(GardenRim)(n>>12));
+		var tool=(GardenTool)(n&63);
+		int angle=(n>>6)&7;
+		bool span=tool==GardenTool.Pier && angle==1;
+		return new(tool,span ? 0 : angle,(n>>9)&7,(GardenRim)(n>>12),span);
 	}
+	internal GardenPiece AtIndex(int i) => Decode(Beds[i]);
 
 	public int Exits(HexCoord coord) => PathMask(coord,false);
 	internal int Paving(HexCoord coord) => PathMask(coord,true);
@@ -221,7 +227,7 @@ internal sealed record GardenPlan
 		int i=IndexOf(coord);
 		if (i<0 || !Enum.IsDefined(piece.Tool) || (!relative && !piece.Fits(coord))) return this;
 		piece=piece.Normalized();
-		char symbol = (char)((int)piece.Tool | (piece.Turn<<6) | (piece.Tint<<9) | ((int)piece.Rim<<12));
+		char symbol = (char)((int)piece.Tool | ((piece.Drawbridge?1:piece.Turn)<<6) | (piece.Tint<<9) | ((int)piece.Rim<<12));
 		if (Beds[i] == symbol) return this;
 		var result = Beds.ToCharArray();
 		result[i] = symbol;
@@ -247,9 +253,9 @@ internal sealed record GardenPlan
 			int style=compact ? n/10 : Symbols.IndexOf(code[offset++]);
 			int rim=layered ? Symbols.IndexOf(code[offset++]) : 0;
 			if (type>=GardenPiece.Count || style<0 || (uint)rim>=GardenEdging.Names.Length) return null;
-			var piece=new GardenPiece((GardenTool)type,style&7,style>>3,(GardenRim)rim);
-			if (piece.Normalized()!=piece || (!relative && !piece.Fits(Fields[i]))) return null;
 			beds[i]=(char)(type | (style<<6) | (rim<<12));
+			var piece=Decode(beds[i]);
+			if (piece.Normalized()!=piece || (!relative && !piece.Fits(Fields[i]))) return null;
 		}
 		return new GardenPlan
 		{
