@@ -54,6 +54,7 @@ internal partial class GardenProps
 	{
 		_lanterns.Clear();
 		_halos.Clear();
+		_moved=true;
 		foreach (var field in GardenPlan.Fields)
 		{
 			var piece=plan.At(field);

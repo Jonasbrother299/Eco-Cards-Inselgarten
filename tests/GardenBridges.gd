@@ -20,6 +20,29 @@ func batches():
 				check(absf(radial.length()*1.25+1.085-bounds.end.z)<.151,"Passender Abstand zum Gegenüber")
 	check(counts=={"Pier":1,"SpanCorner":2,"SpanSide":1,"SpanFlat":1},"Drei Längen und ein Steg "+str(counts))
 
+func mirror_lamps():
+	var halo=control("Lampenschein")
+	await key(KEY_V)
+	await key(KEY_F)
+	var mm=halo.multimesh
+	check(halo.visible and mm.visible_instance_count==18,"Spiegelbild für acht Brückenlaternen und ein Steglicht im selben Puffer")
+	if DisplayServer.get_name()!="headless":
+		var level=current_scene.get_node("StylizedWater").global_position.y
+		var lights=[]
+		var reflections=[]
+		for i in mm.visible_instance_count:
+			var at=(halo.global_transform*mm.get_instance_transform(i)).origin
+			if at.y>=level:lights.append(at)
+			else:reflections.append(at)
+		for p in lights:
+			var expected=Vector3(p.x,2.*level-p.y,p.z)
+			check(reflections.any(func(q):return q.is_equal_approx(expected)),"Licht genau am Fluss gespiegelt")
+		check(absf(halo.material_override.get_shader_parameter("river")-level)<.0001,
+			"Shader und Fluss teilen sich die Höhe")
+	await key(KEY_F)
+	check(not halo.visible,"Bei Tag keine Laternenreflexe")
+	await key(KEY_V)
+
 func walk_to_bank():
 	var camera=root.get_camera_3d()
 	camera.set_process(false)
@@ -165,6 +188,7 @@ func run():
 	await load_garden(1)
 	check(design()==design1,"Brücken mit normalem Steg nach dem Laden")
 	batches()
+	await mirror_lamps()
 	await key(KEY_B)
 	for r in 3:
 		await tap(-4,r,true)

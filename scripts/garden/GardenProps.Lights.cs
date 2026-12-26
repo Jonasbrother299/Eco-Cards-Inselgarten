@@ -6,6 +6,8 @@ internal partial class GardenProps
 	private GardenLights _pools;
 	private MultiMeshInstance3D _glows;
 	private float _night;
+	private float _river;
+	private bool _moved;
 	private bool Lit => _night>.001f;
 
 	// Use the very same twilight factor for the glass, pools of light and
@@ -27,6 +29,15 @@ internal partial class GardenProps
 		for (int i=0;i<_pools.Count;i++) _lights[i].LightEnergy=2.73f*amount*_pools[i].Amount;
 	}
 
+	// Only lamps over the river get a virtual twin. Its position below
+	// the water is independent of the camera. The two quads share the
+	// existing halo draw call and the shader projects it at draw time.
+	private void Halo(Vector3 position,bool river)
+	{
+		_halos.Add(position);
+		if (river) _halos.Add(position with { Y=2*_river-position.Y });
+	}
+
 	private void AddLamp(Transform3D at,GardenPiece piece,HexCoord field)
 	{
 		if (piece.Drawbridge)
@@ -36,7 +47,7 @@ internal partial class GardenProps
 			{
 				Vector3 lamp=at*span.Lamp(direction);
 				_lanterns.Add(lamp);
-				_halos.Add(lamp);
+				Halo(lamp,true);
 			}
 			return;
 		}
@@ -55,7 +66,7 @@ internal partial class GardenProps
 			_ => new(0,.691f,0)
 		};
 		_lanterns.Add(at*p);
-		if (piece.Glows) _halos.Add(at*p);
+		if (piece.Glows) Halo(at*p,piece.Quay);
 	}
 
 	private void BuildLights(GraphicsDetail detail)
@@ -74,15 +85,22 @@ internal partial class GardenProps
 			};
 			AddChild(_lights[i]);
 		}
+		var water=_board.GetNodeOrNull<Node3D>("../StylizedWater");
+		float level=water?.GlobalPosition.Y??-.048f;
+		_river=level-GlobalPosition.Y;
+		var light=new ShaderMaterial { Shader=GD.Load<Shader>("res://shaders/lantern_halo.gdshader"), RenderPriority=3 };
+		light.SetShaderParameter("river",level);
 		_glows = new MultiMeshInstance3D
 		{
 			Name = "Lampenschein",
 			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-			MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/lantern_halo.gdshader") },
+			MaterialOverride = light, ExtraCullMargin=6.9f,
 			Multimesh = new MultiMesh
 			{
 				TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-				Mesh = new QuadMesh { Size = new(1.68f,1.68f) }, InstanceCount = GardenPlan.Fields.Count+GardenPlan.Radius*6
+				Mesh = new QuadMesh { Size = new(1.68f,1.68f) },
+				// One per bed plus three extra for each potential drawbridge.
+				InstanceCount = GardenPlan.Fields.Count+3*GardenPlan.Radius*6
 			}
 		};
 		AddChild(_glows);
@@ -91,7 +109,8 @@ internal partial class GardenProps
 	private void PlaceGlows()
 	{
 		_glows.Visible = Lit && _halos.Count>0;
-		if (!_glows.Visible) return;
+		if (!_glows.Visible || !_moved) return;
+		_moved=false;
 		var mesh = _glows.Multimesh;
 		for (int i=0;i<_halos.Count;i++)
 			mesh.SetInstanceTransform(i,new(Basis.Identity,_halos[i]));
