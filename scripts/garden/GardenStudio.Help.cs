@@ -4,24 +4,38 @@ using static ForestUI;
 internal partial class GardenStudio
 {
 	private Panel _help;
-	private Control _keys, _waterHelp, _courtHelp, _edgingHelp, _harbourHelp;
+	private readonly Button[] _helpTabs=new Button[6];
+	private readonly Control[] _helpSheets=new Control[6];
+	private int _chapter;
 	private Button _closeHelp, _helpNext;
 
 	private void BuildHelp(Control frame)
 	{
-		_help = Panel(frame,40,36,1370,784,Ink,24,2);
-		_help.Name = "GardenHelp";
+		_help=Panel(frame,40,36,1370,784,Ink,24,2);
+		_help.Name="GardenHelp";
 		_help.Hide();
-		_keys = Add(_help,new Control { Name="Shortcuts", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
-		Text(_keys,"Gartenwerkzeuge",51,24,1110,93,55,Paper).AddThemeFontOverride("font",Display);
+		string[] topics={"Tasten","Wasser","Hof","Ränder","Ufer","Dorf"};
+		Control Sheet(int id,string name,string heading)
+		{
+			var panel=Add(_help,new Control { Name=name, MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
+			_helpSheets[id]=panel;
+			var display=Display;
+			int size=51;
+			while (size>34 && display.GetStringSize(heading,fontSize:size).X>584) size--;
+			Text(panel,heading,51,24,590,93,size,Paper).AddThemeFontOverride("font",display);
+			_helpTabs[id]=Action(_help,"HelpTab"+id,topics[id],655+112*id,42,103,54,21,()=>HelpPage(id));
+			_helpTabs[id].TooltipText=heading+"   ·   "+(id+1);
+			return panel;
+		}
+		var shortcuts=Sheet(0,"Shortcuts","Gartenwerkzeuge");
 		void Column(int x,string title,(string Keys,string Action)[] items)
 		{
-			Text(_keys,title,x,126,595,53,31,Gold,true);
+			Text(shortcuts,title,x,126,595,53,31,Gold,true);
 			int y = 189;
 			foreach (var (keys,description) in items)
 			{
-				Text(_keys,keys,x,y,244,48,21,Mint,true);
-				Text(_keys,description,x+250,y,364,48,21,Paper,wrap:true);
+				Text(shortcuts,keys,x,y,244,48,21,Mint,true);
+				Text(shortcuts,description,x+250,y,364,48,21,Paper,wrap:true);
 				y+=53;
 			}
 		}
@@ -49,12 +63,12 @@ internal partial class GardenStudio
 			("P  /  H  /  N","Postkarte, Tipps, Gartenalbum"),
 			("Tab  /  E  /  O","Spazieren / benutzen / Rundflug")
 		});
-		_waterHelp = Add(_help,new Control { Name="WaterHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
-		Text(_waterHelp,"Wasser und Verbindungen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
-		var page=_waterHelp;
+		var page=Sheet(1,"WaterHelp","Wasser im Garten");
 		void Tip(int column,int row,GardenTool tool,string title,string hint,GardenRim rim=0)
 		{
-			var panel=Panel(page,51+646*column,136+178*row,621,162,Spruce,16);
+			var name=rim==0?tool.ToString():"Rim"+rim;
+			var panel=Action(page,"Example"+name,"",51+646*column,136+178*row,621,162,20,()=>FromTip(tool,rim));
+			panel.TooltipText=(rim==0?GardenPiece.Name(tool):GardenEdging.Name(rim))+" als Werkzeug wählen";
 			Add(panel,new TextureRect
 			{
 				Texture=rim==0 ? Art(tool) : _art.Tool(new(GardenTool.Erase,0,0,rim)), TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps,
@@ -76,8 +90,7 @@ internal partial class GardenStudio
 			"Setze zwei Pfosten oder einen Pfosten und eine Laterne nebeneinander. Mit F schaltest du das Abendlicht ein.");
 		Tip(1,2,GardenTool.Hedge,"Fasse ein Beet ein",
 			"Benachbarte Hecken wachsen zusammen. Das klappt auch mit Zaunpfählen. Lass eine Lücke für deinen Spaziergang.");
-		page=_courtHelp=Add(_help,new Control { Name="CourtHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
-		Text(page,"Hof und Wochenmarkt",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		page=Sheet(2,"CourtHelp","Hof und Wochenmarkt");
 		Tip(0,0,GardenTool.Gate,"Öffne den Hof",
 			"Setze ein Tor in die Mauer. Drehe es mit R in Wegrichtung. Mit Tab spazierst du hindurch.");
 		Tip(0,1,GardenTool.Pergola,"Folge dem Blütengang",
@@ -90,8 +103,7 @@ internal partial class GardenStudio
 			"Rebe, Apfel, Zitrone oder Beeren füllen den Obstkorb. Möhren, Tomate oder Kürbis liefern Gemüse.");
 		Tip(1,2,GardenTool.Mint,"Pflanze frische Kräuter",
 			"Minze oder ein Hochbeet am Wasser füllen den dritten Korb. K und ein Rechtsklick auf den Stand zeigen alle Lieferanten.");
-		page=_edgingHelp=Add(_help,new Control { Name="EdgingHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
-		Text(page,"Beetränder und Gruppen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		page=Sheet(3,"EdgingHelp","Beetränder und Gruppen");
 		Tip(0,0,default,"Pflanze bis ans Fenster",
 			"U öffnet die Ränder. Wähle 1 bis 5 und klicke auf ein Gartenhaus. Am Boden wächst ein Saum, am Fenster blühen Kästen.",GardenRim.Crocus);
 		Tip(0,1,default,"Ziehe einen Flechtzaun",
@@ -104,8 +116,7 @@ internal partial class GardenStudio
 			"R dreht, X spiegelt. Die Leertaste erlaubt das Ersetzen belegter Felder. Wähle ein Ziel und setze die Gruppe mit Enter.");
 		Tip(1,2,GardenTool.Rose,"Behalte deine Lieblingsbeete",
 			"Umschalt + 1 bis 3 speichert deine Gruppe für alle drei Gärten. Hole sie im Gruppenplan mit 1 bis 3 wieder hervor.");
-		page=_harbourHelp=Add(_help,new Control { Name="HarbourHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
-		Text(page,"Am Ufer",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		page=Sheet(4,"HarbourHelp","Am Ufer");
 		Tip(0,0,GardenTool.Lotus,"Lass den Teich wachsen",
 			"Setze Schwertlilien, Lotus und Dotterblumen nebeneinander. Sie teilen sich das Wasser. Mit F schließt der Lotus seine Blüten.");
 		Tip(0,1,GardenTool.Windtower,"Setze die Segel",
@@ -118,19 +129,57 @@ internal partial class GardenStudio
 			"Gehe mit Tab zum Boot oder Bootshaus und lege mit E ab. 1 und 2 wechseln die Ansicht. Die Leertaste hält die Fahrt an.");
 		Tip(1,2,GardenTool.Beacon,"Steig auf den Leuchtturm",
 			"Gehe mit Tab zum Turm und drücke E für die Aussicht. F schaltet das Leuchtfeuer ein. P hält den Ausblick fest.");
-		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:_courtHelp.Visible?3:_edgingHelp.Visible?4:0));
-		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
-		Text(_help,"I öffnet den Katalog. Strg+1 bis 9 merkt dort ein Werkzeug und wählt es im Garten aus. Strg+V holt die letzte Gruppe.",345,678,562,92,19,Fog,wrap:true);
+		page=Sheet(5,"VillageHelp","Vom Garten ins Dorf");
+		Tip(0,0,GardenTool.Plaza,"Pflastere den Dorfplatz",
+			"Ziehe mit W und 8 eine Gasse. Das Pflaster verbindet sich mit den Eingängen. Drehe Häuser und Arkaden mit R.");
+		Tip(0,1,GardenTool.Wheat,"Mahle das Korn",
+			"Pflanze Weizen am Wasser. Setze eine Windmühle höchstens drei Felder weiter. Jede Lieferung reicht drei Felder weit.");
+		Tip(0,2,GardenTool.Bakery,"Heize den Backofen an",
+			"Die Windmühle liefert dem Backhaus Mehl. Stell ein Café in die Nähe der Bäckerei, dann gibt es dort Kuchen.");
+		Tip(1,0,GardenTool.Bistro,"Bestelle am Bistrotisch",
+			"Zitronen und Minze am Wasser liefern Limo und Tee. Das Café deckt Tische in der Nähe. Setz dich mit Tab und E.");
+		Tip(1,1,GardenTool.FlowerCart,"Bringe Blüten auf den Markt",
+			"Der Laden bindet bis zu drei bewässerte Blumensorten und beliefert die Wagen. Färbe die Beete, um die Sträuße zu ändern.");
+		Tip(1,2,GardenTool.Cafe,"Verfolge die Lieferungen",
+			"Drücke K und klicke mit rechts auf ein Geschäft. Gold zeigt seine Lieferanten, hellblau die Stationen davor.");
+		_helpNext=Action(_help,"HelpNext","",935,693,385,65,21,()=>HelpPage(_chapter+1));
+		_closeHelp=Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
+		Text(_help,"Klicke auf einen Tipp, um das Werkzeug zu wählen. Mit 1 bis 6 oder Bild auf und Bild ab blätterst du. I öffnet im Garten den Katalog.",345,678,562,92,19,Fog,wrap:true);
+	}
+
+	private void FromTip(GardenTool tool,GardenRim rim)
+	{
+		_help.Hide();
+		_page.Show();
+		ClosePage();
+		if (rim!=0) SelectRim(rim);
+		else
+		{
+			if (tool==GardenTool.Pier) SelectPier(true);
+			Choose(tool);
+		}
+		if (_field==null) Select(NextField(Vector2.Zero));
+	}
+
+	private bool HelpNavigation(Key key)
+	{
+		if (!_help.Visible) return false;
+		if (key is Key.Pageup or Key.Pagedown) HelpPage(_chapter+(key==Key.Pageup?-1:1));
+		else if (key is >=Key.Key1 and <=Key.Key6) HelpPage((int)key-(int)Key.Key1);
+		else return false;
+		_helpTabs[_chapter].GrabFocus();
+		return true;
 	}
 
 	private void HelpPage(int page)
 	{
-		_waterHelp.Visible=page==1;
-		_courtHelp.Visible=page==2;
-		_edgingHelp.Visible=page==3;
-		_harbourHelp.Visible=page==4;
-		_keys.Visible=page==0;
-		_helpNext.Text=page switch { 0=>"Wasser und Verbindungen", 1=>"Hof und Wochenmarkt", 2=>"Beetränder und Gruppen", 3=>"Am Ufer", _=>"Tasten und Steuerung" };
+		_chapter=Mathf.PosMod(page,_helpTabs.Length);
+		for(int i=0;i<_helpTabs.Length;i++)
+		{
+			_helpSheets[i].Visible=i==_chapter;
+			Style(_helpTabs[i],21,i==_chapter,true);
+		}
+		_helpNext.Text=_chapter switch { 0=>"Wasser im Garten", 1=>"Hof und Wochenmarkt", 2=>"Beetränder und Gruppen", 3=>"Am Ufer", 4=>"Vom Garten ins Dorf", _=>"Tasten und Steuerung" };
 	}
 
 	private void Help()

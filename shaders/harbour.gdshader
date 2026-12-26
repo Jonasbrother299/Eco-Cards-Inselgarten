@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 #include "atelier.gdshaderinc"
+#include "delivery.gdshaderinc"
 
 // Shared between stationary craft. An outing replaces exactly one
 // moored hull by an independently culled mesh with moving oars.
@@ -89,6 +90,8 @@ void vertex() {
 		VERTEX.y+=(.023*cos(wave)+.011*sin(cross_wave))*storm;
 		if (!trip && departure.z>.5 && distance(MODEL_MATRIX[3].xz,departure.xy)<.104)
 			VERTEX=keel;
+	} else if (finish==50 && !gallery) {
+		VERTEX=mix(tray_centre(UV,course),point,delivered(0,INSTANCE_CUSTOM,t));
 	} else if (finish==53) {
 		mat2 spin=bend(gallery?.97:1.027*t+phase);
 		vec2 pivot=vec2(0.,2.794);

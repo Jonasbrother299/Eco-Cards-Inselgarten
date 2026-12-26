@@ -31,7 +31,7 @@ internal partial class GardenProps : Node3D
 	}
 
 	internal GardenWater Water { get; private set; }
-	private enum Coat { Old, Leaf, Wood, Water, Crown, Court, Harbour, Edge }
+	private enum Coat { Old, Leaf, Wood, Water, Crown, Court, Harbour, Village, Edge }
 	private sealed class Item(string kind,Transform3D pose,Coat paint,Color data) : DetailBatch.Part(pose,data)
 	{
 		public readonly string Kind = kind;
@@ -53,7 +53,7 @@ internal partial class GardenProps : Node3D
 		_camera = camera;
 		var detail = _board.GetTileView(default).GraphicsDetailLevel;
 		_threshold = detail == GraphicsDetail.Full ? 17f : detail == GraphicsDetail.Balanced ? 14f : 11f;
-		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard","harbour","edging" };
+		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard","harbour","village","edging" };
 		var brush = GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres");
 		for (int group=0;group<shaders.Length;group++)
 		{
@@ -89,7 +89,7 @@ internal partial class GardenProps : Node3D
 	private static Coat Family(GardenPiece piece) => piece.Tool<=GardenTool.Well ? Coat.Old :
 		piece.Tool is GardenTool.Cherry or GardenTool.Apple or GardenTool.Willow or GardenTool.Maple
 			? Coat.Crown : piece.Botanical ? Coat.Leaf : piece.Water ? Coat.Water :
-			piece.Tool>=GardenTool.Windtower ? Coat.Harbour : piece.Tool>=GardenTool.Cottage ? Coat.Court : Coat.Wood;
+			piece.Tool>=GardenTool.Plaza ? Coat.Village : piece.Tool>=GardenTool.Windtower ? Coat.Harbour : piece.Tool>=GardenTool.Cottage ? Coat.Court : Coat.Wood;
 
 	internal Node3D DisplayPlant(PlantType kind)
 	{
@@ -214,9 +214,11 @@ internal partial class GardenProps : Node3D
 			{
 				Drive=state.Drive.Supply(live,Clock,Water.Depth(field),animate && before!=null && !Still)
 			};
-			if (piece.Tool==GardenTool.Market) state=state with
+			bool stall=piece.Tool==GardenTool.Market;
+			var order=piece.Orders?Water.Delivery(field):default;
+			if (stall || piece.Orders) state=state with
 			{
-				Harvest=state.Harvest.Supply(Water.Stock(field),Clock,animate && before!=null && !Still)
+				Harvest=state.Harvest.Supply(stall?Water.Stock(field):order.Contents,Clock,animate && before!=null && !Still)
 			};
 			if (GardenBoxes.Grows(piece))
 			{
@@ -229,9 +231,9 @@ internal partial class GardenProps : Node3D
 			// and a three-bit tint share the integer portion of the last one.
 			Color data=piece.Water ? state.Drive.Pack(state.Born,
 				LocalMask(piece,water) | (LocalMask(piece,banks)<<6) | (piece.Tint<<12)) :
-				piece.Tool==GardenTool.Market
-					? new(state.Harvest.Began,state.Born,GardenPaint.Ink(piece),state.Harvest.Packed)
-					: new(live?1f:0f,state.Born,GardenPaint.Ink(piece),0);
+				stall || piece.Orders
+					? new(state.Harvest.Began,state.Born,GardenPaint.Ink(piece)|(order.Hues<<9),state.Harvest.Packed)
+					: new(live?1f:0f,state.Born,GardenPaint.Ink(piece),piece.Square?plan.SquareMask(field):0);
 			_writing.Include(piece.Model(field),pose,Family(piece),data);
 		}
 		// Resolve both ends before scheduling the crest on a stretch of water.

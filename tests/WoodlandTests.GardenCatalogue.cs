@@ -11,8 +11,8 @@ public partial class WoodlandTests
 			.Place(new(1,0),new(Bench,2,6)).Place(new(2,0),new(Cherry,0,0,GardenRim.Crocus));
 		var book=new GardenIndex(example);
 		var all=book.Find("");
-		Check(all.Count==82 && all.All(x=>!x.Piece.Empty) &&
-			all.Select(x=>x.Piece).Distinct().Count()==82,"Jede Pflanze, jeder Bau und jeder Rand steht einmal im Katalog");
+		Check(all.Count==91 && all.All(x=>!x.Piece.Empty) &&
+			all.Select(x=>x.Piece).Distinct().Count()==91,"Jede Pflanze, jeder Bau und jeder Rand steht einmal im Katalog");
 		foreach (var row in all)
 		{
 			Check(book.Find("  "+row.Name.ToUpperInvariant()+" ").First().Piece==row.Piece,
@@ -43,8 +43,9 @@ public partial class WoodlandTests
 			Check(hits.Count==1 && (int)hits[0].Piece.Rim==i+1,boxes[i]+" führt zum passenden Beetrand");
 		}
 		Check(book.Find("Blumenkasten",GardenFilter.Buildings).Select(x=>x.Piece.Tool).ToHashSet()
-			.SetEquals(new[]{Cottage,Greenhouse,Market,Boathouse,Windtower,Beacon}),
-			"Alle sechs Gebäude mit Platz für einen Blumenkasten im Katalog finden");
+			.SetEquals(new[]{Cottage,Greenhouse,Market,Boathouse,Windtower,Beacon,
+				Townhouse,Clocktower,Bakery,Cafe,Florist}),
+			"Alle elf Gebäude mit Platz für einen Blumenkasten im Katalog finden");
 
 		var dir=Directory.CreateTempSubdirectory("wald-katalog-");
 		try

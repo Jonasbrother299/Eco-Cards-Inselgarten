@@ -6,7 +6,7 @@ const Plants=["Narzisse","Kornblume","Fingerhut","Pfingstrose","Magnolie","Zitro
 func shelf():
 	var others=[control("PrevTray"),control("NextTray"),control("Pattern"),control("Catalogue"),
 		control("Weather"),control("Flow"),control("Motion")]
-	for id in 9:others.append(control("Tray"+str(id)))
+	for id in 10:others.append(control("Tray"+str(id)))
 	others.sort_custom(func(a,b):return a.position.x<b.position.x)
 	var edge=0.
 	for label in others:
@@ -63,6 +63,8 @@ func run():
 	await load_garden(1)
 	check(control("Tray8")!=null,"Eigene Gruppe für das Landbeet")
 	if not control("Tray8"):return
+	check(control("Tray9")!=null,"Dorf als zehnte Seite")
+	if not control("Tray9"):return
 	press("Tray8")
 	shelf()
 	await key(KEY_B)

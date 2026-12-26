@@ -43,11 +43,11 @@ internal partial class GardenStudio
 		{
 			int id=i;
 			var tool=GardenRoute.Materials[i];
-			var item=_materials[i]=Tool(_routeLeft,"RouteMaterial"+(i+1),"",22,68+56*i,280,50,
+			var item=_materials[i]=Tool(_routeLeft,"RouteMaterial"+(i+1),"",22,63+51*i,280,45,
 				()=>RouteMaterial(id));
-			_routeKeys[i]=Text(item,(i+1).ToString(),5,2,43,45,19,Gold,true,center:true);
-			_materialImages[i]=RouteIcon(item,46,2,46);
-			_routeLabels[i]=Text(item,GardenPiece.Name(tool),101,2,172,46,21,Paper,true);
+			_routeKeys[i]=Text(item,(i+1).ToString(),5,0,43,45,19,Gold,true,center:true);
+			_materialImages[i]=RouteIcon(item,46,1,43);
+			_routeLabels[i]=Text(item,GardenPiece.Name(tool),101,0,172,45,21,Paper,true);
 		}
 		_routeDye=Tool(_routeLeft,"RouteDye","",22,475,280,53,RouteColour,19);
 		_routeDye.TooltipText="C   ·   Andere Farbe für neu gebaute Teile wählen";

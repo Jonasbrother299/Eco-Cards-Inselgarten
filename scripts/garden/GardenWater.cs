@@ -9,6 +9,9 @@ internal sealed class GardenWater
 	private readonly byte[] _depth=new byte[GardenPlan.Fields.Count];
 	private readonly byte[] _stock;
 	private readonly ulong _wet, _beds;
+	private readonly GardenDeliveries _village;
+	internal bool HasFlorist => _village?.HasFlorist==true;
+	internal GardenDelivery Delivery(HexCoord p) => _village?.At(p)??default;
 
 	internal int Stock(HexCoord p)
 	{
@@ -29,7 +32,7 @@ internal sealed class GardenWater
 
 	internal GardenWater(GardenPlan plan)
 	{
-		ulong conduits=0, frontier=0, devices=0, plants=0, markets=0;
+		ulong conduits=0, frontier=0, devices=0, plants=0, markets=0, orders=0;
 		for (int i=0;i<_depth.Length;i++)
 		{
 			var piece=plan.AtIndex(i);
@@ -42,6 +45,7 @@ internal sealed class GardenWater
 			}
 			else if (piece.Botanical || piece.Plant!=PlantType.None) plants|=field;
 			else if (piece.Tool==GardenTool.Market) markets|=field;
+			else if (piece.Orders) orders|=field;
 		}
 		Total=BitOperations.PopCount(conduits);
 		// Traverse whole breadth-first layers at once. A tile is visited
@@ -56,6 +60,7 @@ internal sealed class GardenWater
 			frontier=next&conduits&~_wet;
 		}
 		Running=BitOperations.PopCount(devices&_wet);
+		if (orders!=0) _village=new GardenDeliveries(plan,_beds,orders);
 		if (_beds==0 || markets==0) return;
 		_stock=new byte[_depth.Length];
 		for (;markets!=0;markets&=markets-1)
@@ -79,6 +84,7 @@ internal sealed class GardenWater
 		if (_stock!=null || previous._stock!=null)
 			for (int i=0;i<_depth.Length;i++)
 				if ((_stock?[i]??0)!=(previous._stock?[i]??0)) changed|=1UL<<i;
+		if (_village!=null || previous._village!=null) changed|=GardenDeliveries.Changed(_village,previous._village);
 		return changed|flow|GardenReach.Around(flow);
 	}
 

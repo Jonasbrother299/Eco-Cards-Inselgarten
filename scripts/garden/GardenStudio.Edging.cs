@@ -48,6 +48,6 @@ internal partial class GardenStudio
 		GardenRim.Light => "Am Abend leuchten die Windlichter auf. Mit F schaltest du das Licht um.",
 		GardenRim.Pebble or GardenRim.Wicker or GardenRim.Timber =>
 			"Zieht einen gemeinsamen Rand. Wege, Türen und Bäche bleiben offen.",
-		_ => $"Am Gartenhaus blüht zusätzlich eine {GardenBoxes.Name(rim)} im Fensterkasten."
+		_ => $"An passenden Gebäuden blüht auch eine {GardenBoxes.Name(rim)} im Fensterkasten."
 	};
 }

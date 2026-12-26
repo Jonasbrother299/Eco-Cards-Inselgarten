@@ -34,6 +34,15 @@ internal sealed partial class MillJoinery
 			case "Wheat": Wheat(); break;
 			case "Carrot": Carrots(); break;
 			case "Mint": Mint(); break;
+			case "Townhouse": TownHouse(); break;
+			case "Clocktower": ClockTower(); break;
+			case "Florist": Florist(); break;
+			case "FlowerCart": FlowerCart(); break;
+			case "Bakery": Bakery(); break;
+			case "Cafe": CoffeeHouse(); break;
+			case "Bistro": BistroTable(); break;
+			case "Plaza": Paving(); break;
+			case "Arcade": Portico(); break;
 			case "Cherry": Orchard(Finish.Cherry); break;
 			case "Apple": Orchard(Finish.Leaves); break;
 			case "Maple": Orchard(Finish.Maple); break;

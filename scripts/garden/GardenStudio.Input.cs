@@ -62,7 +62,7 @@ internal partial class GardenStudio
 		if (_menu.Visible)
 		{
 			if (e is InputEventKey { Pressed:true, Echo:false, CtrlPressed:false, MetaPressed:false } pageKey &&
-				IdeaNavigation(pageKey.Keycode))
+				(HelpNavigation(pageKey.Keycode) || IdeaNavigation(pageKey.Keycode)))
 			{
 				GetViewport().SetInputAsHandled();
 				return;

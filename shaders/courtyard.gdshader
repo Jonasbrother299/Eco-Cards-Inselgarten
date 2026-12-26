@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 #include "atelier.gdshaderinc"
+#include "delivery.gdshaderinc"
 
 // The walk camera opens the paired gates. The editor and gallery leave
 // them closed, even when the user zooms all the way into a hinge.
@@ -42,22 +43,11 @@ void vertex() {
 		// See GardenHarvest. A single time stamp and the three start
 		// sizes keep all the vegetables of one basket together.
 		int n=int(round(course));
-		int cargo=int(round(INSTANCE_CUSTOM.w));
-		float size=float((cargo>>n)&1);
-		if (INSTANCE_CUSTOM.x>0. && t-INSTANCE_CUSTOM.x<.696) {
-			float start=float((cargo>>(3+6*n))&63)/63.;
-			size=mix(start,size,smoothstep(0.,.492,t-INSTANCE_CUSTOM.x-.102*course));
-		}
+		float size=delivered(n,INSTANCE_CUSTOM,t);
 		vec3 bed=vec3(.477*(course-1.),.703,.346);
 		VERTEX=mix(bed,point,size);
 	} else if (finish==51 && !gallery) {
-		// Each puff has its own phase. Shrink to zero before wrapping
-		// back to the chimney, without translucent particle passes.
-		float life=fract(t*.321+phase+course);
-		vec3 chimney=vec3(-.469,2.70,-.288);
-		vec3 centre=chimney+vec3(.221*course,course*.788,0.);
-		float scale=(.57+life)*smoothstep(0.,.16,life)*(1.-smoothstep(.72,1.,life));
-		VERTEX=chimney+scale*(point-centre)+life*vec3(.455+.142*sin(t*2.25+life*3.+phase),.943,.107*cos(t*1.47+phase+life*2.4));
+		VERTEX=chimney_puff(point,vec3(-.469,2.7,-.288),course,t,phase,1.);
 	} else if (finish==7 || finish==16) {
 		VERTEX.xz+=vec2(.016,.01)*sin(t*1.8+phase+dot(point,vec3(3.2,.6,1.9)));
 	}

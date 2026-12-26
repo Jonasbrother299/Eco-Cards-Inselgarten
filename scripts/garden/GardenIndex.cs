@@ -68,9 +68,18 @@ internal sealed class GardenIndex
 			Peony=>"Päonie",
 			Tomato or Pumpkin or Raised=>"Ernte Gemüse Küchengarten",
 			Vine or Currant or Strawberry=>"Ernte Obst Beeren Küchengarten",
+			Plaza=>"Dorfplatz Weg Steine Markt Terrakotta",
+			Arcade=>"Dach Durchgang Säule Bogen Tor",
+			Townhouse=>"Dach Gebäude Wohnen Fachwerk Balkon",
+			Bakery=>"Dach Bäckerei Brot Ofen Mehl Gebäck Kuchen Ernte",
+			Cafe=>"Dach Kaffeehaus Konditorei Gebäck Gebäcktheke Limonade Minztee",
+			Bistro=>"Gartenmöbel Tisch Kaffee Tee Getränke",
+			Florist=>"Dach Blumen Blüten Strauß Florist Gärtnerei",
+			FlowerCart=>"Blumen Blüten Strauß Markt Händler",
+			Clocktower=>"Dach Glocke Zeit Kirche Turm Uhr Zeiger",
 			Market=>"Ernte Obst Gemüse Wochenmarkt Kisten",
 			Greenhouse=>"Gewächshaus Dach Glas",
-			Windtower=>"Segel Dach Flügel Wind",
+			Windtower=>"Segel Dach Flügel Wind Mehl Weizen",
 			Cottage=>"Dach Hütte Gebäude",
 			Pavilion or Pergola or Arbor=>"Dach Laube Durchgang",
 			Iris=>"Iris Blüte",
@@ -85,7 +94,7 @@ internal sealed class GardenIndex
 			Parasol=>"Schatten Gartenmöbel",
 			_=>""
 		};
-		if (p.Tool is Flower or >=Lavender and <=Lupin or Rose or >=Daffodil and <=Peony || p.Aquatic ||
+		if (p.CutFlower || p.Aquatic ||
 			p.Rim is GardenRim.Crocus or GardenRim.Chickweed or GardenRim.Star)
 			tags+=" Blumen Blüten";
 		if (p.Tool is Cherry or Apple or Lemon) tags+=" Obst Ernte Früchte";
@@ -108,7 +117,7 @@ internal sealed class GardenIndex
 	}
 
 	private static string Fold(string text)=>text.ToLowerInvariant()
-		.Replace("ä","a").Replace("ö","o").Replace("ü","u").Replace("ß","ss")
+		.Replace("é","e").Replace("ä","a").Replace("ö","o").Replace("ü","u").Replace("ß","ss")
 		.Replace("ae","a").Replace("oe","o").Replace("ue","u");
 
 	internal List<Entry> Find(string query,GardenFilter filter=GardenFilter.All)

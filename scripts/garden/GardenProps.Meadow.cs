@@ -41,6 +41,7 @@ internal partial class GardenProps
 				}
 			}
 			if (prop.Tool<GardenTool.Stones) return false;
+			if (prop.Square) return true;
 			var local = turn*v;
 			float x = Abs(local.X), z = Abs(local.Z);
 			float rr=v.LengthSquared();
@@ -64,7 +65,11 @@ internal partial class GardenProps
 				GardenTool.Arbor => Abs(x-.766f)<.14f && z<.322f || rr<.22f,
 				GardenTool.Hedge => rr<.211f,
 				GardenTool.Garland or GardenTool.Fence or GardenTool.Windmill => rr<.055f,
-				GardenTool.Cottage or GardenTool.Market => x<.94f && z<.81f,
+				GardenTool.Clocktower => x<.755f && z<.755f,
+				GardenTool.FlowerCart => x<.917f && z<.651f,
+				GardenTool.Bistro => rr<.413f || x<.368f && z<.943f,
+				GardenTool.Cottage or GardenTool.Market or GardenTool.Townhouse or
+					GardenTool.Cafe or GardenTool.Bakery or GardenTool.Florist => x<.94f && z<.81f,
 				GardenTool.Parasol => rr<.482f,
 				GardenTool.Wall => rr<.098f,
 				GardenTool.Gate => x<.928f && z<.33f,
@@ -74,7 +79,7 @@ internal partial class GardenProps
 				GardenTool.Boardwalk => rr<.484f,
 				GardenTool.Footbridge => x<.631f && z<.89f,
 				GardenTool.Channel => rr<.171f,
-				GardenTool.Windtower => rr<.702f,
+				GardenTool.Windtower => rr<.702f || local.X>.674f && local.X<1.017f && Abs(local.Z-.16f)<.317f,
 				_ when prop.Quay => rr<.484f || local.Z>.314f && x<.591f,
 				_ when prop.Pool => rr<.874f,
 				_ when prop.Water => rr<.594f,

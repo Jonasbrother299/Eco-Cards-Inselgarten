@@ -75,7 +75,7 @@ internal sealed class GardenSound
 		_lastPlant = Time.GetTicksMsec();
 		if (what>=GardenTool.Stones && !new GardenPiece(what,0).Botanical)
 		{
-			Step(what is GardenTool.Stones or GardenTool.Well or GardenTool.Wall or >=GardenTool.Spring and <=GardenTool.Spout and not GardenTool.Footbridge ? Footing.Rock : Footing.Deck);
+			Step(what is GardenTool.Stones or GardenTool.Plaza or GardenTool.Arcade or GardenTool.Clocktower or GardenTool.Well or GardenTool.Wall or >=GardenTool.Spring and <=GardenTool.Spout and not GardenTool.Footbridge ? Footing.Rock : Footing.Deck);
 			return;
 		}
 		_place.PitchScale = .9f+_random.NextSingle()*.16f;
@@ -88,6 +88,64 @@ internal sealed class GardenSound
 		if (player == null) return;
 		player.PitchScale = .88f+_random.NextSingle()*.218f;
 		player.Play();
+	}
+
+	private AudioStreamPlayer _bell;
+
+	// First contact between clapper and rim on each quarter swing in
+	// village.gdshader. Seeking through a camera cut must stay silent.
+	internal static bool Strikes(float before,float now) => now>before && now-before<.85f &&
+		FloorToInt((now+9.788f)/15)>FloorToInt((before+9.788f)/15);
+
+	internal void Strike(float level)
+	{
+		if (_river==null || level<.022f) return;
+		if (_bell==null)
+		{
+			_bell=new AudioStreamPlayer { Name="Turmglocke",Bus="Effects",Stream=BellSound() };
+			_river.GetParent().AddChild(_bell);
+		}
+		_bell.VolumeDb=LinearToDb(level)-17.5f;
+		_bell.Play();
+	}
+
+	// A single bronze impact. Independent, inharmonic modes decay at
+	// different rates. Recurrence avoids doing trigonometry per sample.
+	internal static AudioStreamWav BellSound()
+	{
+		const int rate=22050;
+		var pcm=new byte[rate*5];
+		Span<(double A,double B,double Current,double Previous)> modes=
+			stackalloc (double,double,double,double)[7];
+		void Tune(Span<(double,double,double,double)> bank,int i,double hz,double level,double loss)
+		{
+			double phase=Math.Tau*hz/rate;
+			double decay=Math.Exp(-loss/rate);
+			bank[i]=(2*decay*Math.Cos(phase),-decay*decay,0,-level*Math.Sin(phase)/decay);
+		}
+		Tune(modes,0,234.7,.156,1.617);
+		Tune(modes,1,478.27,.298,1.84);
+		Tune(modes,2,481.43,.103,2.079);
+		Tune(modes,3,565.89,.137,2.93);
+		Tune(modes,4,974.12,.177,3.54);
+		Tune(modes,5,1617.92,.096,6.42);
+		Tune(modes,6,2294.11,.087,12.41);
+		var noise=new Random(710);
+		for (int i=0;i<pcm.Length/2;i++)
+		{
+			float t=i/(float)rate;
+			double pressure=i<1340?(noise.NextDouble()-.5)*.212*Exp(-t*97):0;
+			foreach (ref var m in modes)
+			{
+				double next=m.A*m.Current+m.B*m.Previous;
+				m.Previous=m.Current;
+				m.Current=next;
+				pressure+=next;
+			}
+			double envelope=SmoothStep(0,.0044f,t)*(1-SmoothStep(1.916f,2.492f,t));
+			BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(2*i,2),(short)(Math.Clamp(pressure*envelope,-1,1)*27673));
+		}
+		return new AudioStreamWav { MixRate=rate,Format=AudioStreamWav.FormatEnum.Format16Bits,Data=pcm };
 	}
 
 	private AudioStreamPlayer _stroke;

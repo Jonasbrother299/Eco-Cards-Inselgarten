@@ -162,6 +162,11 @@ internal sealed partial class MillJoinery
 		}
 		Rock(top-Y*.071f,new(.319f,.123f,.323f),WarmStone);
 		Block(top-Y*.005f,new(.183f,.036f,.19f),Shade,Finish.Dark);
+		FlueSmoke(top);
+	}
+
+	private void FlueSmoke(Vector3 top)
+	{
 		int puffs=far?4:7;
 		for (int i=0;i<puffs;i++)
 		{

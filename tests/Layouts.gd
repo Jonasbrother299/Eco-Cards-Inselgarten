@@ -112,6 +112,8 @@ func run():
 	await key(KEY_E)
 	await review("Bauten",studio)
 	await key(KEY_E)
+	await review("Dorf",studio)
+	await key(KEY_E)
 	await review("Beetränder",studio)
 	await key(KEY_E)
 	await review("Ufer",studio)

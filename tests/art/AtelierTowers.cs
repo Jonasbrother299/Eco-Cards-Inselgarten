@@ -86,6 +86,47 @@ internal sealed partial class MillJoinery
 		}
 	}
 
+	private void MillFlour()
+	{
+		var board=new Vector3(.82f,.324f,.161f);
+		Block(board-Y*.065f,new(.327f,.118f,.622f),OakGold);
+		Block(board-Y*.204f,new(.273f,.263f,.546f),Chestnut);
+		if (!far)
+		{
+			for(int i=-1;i<=1;i++)
+			{
+				Block(board-Y*.049f+Z*(i*.202f),new(.373f,.092f,.193f),Tint(Honey));
+				Block(board-Y*(.183f+i*.093f)+X*.137f,new(.038f,.085f,.561f),Tint(Beam));
+			}
+		}
+		DisplayItem(0,board);
+		const Finish flour=Finish.Goods;
+		var canvas=new Color("d0955d");
+		foreach(int s in new[]{-1,1})
+		{
+			var basePoint=board+Z*(s*.144f);
+			var centre=basePoint+Y*.136f;
+			var neck=basePoint+Y*(s<0?.36f:.319f)+X*.036f;
+			Orb(centre,new(.157f,.169f,.145f),canvas,flour,far?6:11,far?3:6,.052f);
+			Twig(centre,neck,.143f,.053f,canvas,flour,far?6:11);
+			Twig(neck,neck+Y*.072f,.051f,.087f,CanvasWhite,flour,far?5:12);
+			if (far) continue;
+			Rod(neck-Y*.021f,neck+Y*.012f,.064f,Deep,flour,9);
+			Orb(neck+Y*.069f,new(.089f,.024f,.088f),Cream,flour,12,3,.14f);
+			var label=centre+X*.149f;
+			Rod(label-X*.015f,label+X*.014f,.079f,Petals,flour,12);
+			// A sprig of grain on the mill's red seal.
+			var stem=label+X*.018f;
+			Rod(stem-Y*.056f,stem+Y*.049f,.006f,Cream,flour,4);
+			for (int i=0;i<5;i++)
+			{
+				var foot=stem+Y*(i*.017f-.031f);
+				Blade(foot,Z*(i%2==0?.032f:-.032f)+Y*.027f,.013f,X,Lemon,flour,.006f,true);
+			}
+		}
+		EndItem();
+	}
+
 	private void TowerMill()
 	{
 		var o=Vector3.Zero;
@@ -95,6 +136,7 @@ internal sealed partial class MillJoinery
 		Course(o,1.255f,.66f,1.329f,.66f,Honey,Finish.Oak);
 		Course(o,2.305f,.552f,2.487f,.572f,Beam,Finish.Oak);
 		TowerDoor(Z*.697f,1);
+		MillFlour();
 		Port(new(0,1.843f,-.574f),-Z,.172f);
 		foreach (int s in new[]{-1,1})
 		{

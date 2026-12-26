@@ -6,7 +6,7 @@ using static GardenTool;
 // the garden. While planning, all edits live in this small immutable copy.
 internal sealed class GardenRoute
 {
-	internal static readonly GardenTool[] Materials={Stones,Boardwalk,Channel,Fence,Wall,Hedge,Garland};
+	internal static readonly GardenTool[] Materials={Stones,Boardwalk,Channel,Fence,Wall,Hedge,Garland,Plaza};
 	internal GardenPlan Plan { get; private set; }
 	internal readonly List<HexCoord> Cells=new();
 	internal int Bridges { get; private set; }
@@ -70,7 +70,7 @@ internal sealed class GardenRoute
 		if (old.Tool==Erase) return old.Rim==0 ? brush : brush with { Rim=old.Rim };
 		bool reuse=brush.Tool switch
 		{
-			Stones or Boardwalk=>old.Path,
+			Stones or Boardwalk or Plaza=>old.Path,
 			Channel=>old.Water,
 			Fence or Wall=>old.Tool==brush.Tool || old.Tool==Gate,
 			Garland=>old.Lamp,
@@ -82,7 +82,7 @@ internal sealed class GardenRoute
 
 	private static bool Link(GardenPiece brush,GardenPiece a,GardenPiece b,int edge) => brush.Tool switch
 	{
-		Stones or Boardwalk=>a.Road(b,edge),
+		Stones or Boardwalk or Plaza=>a.Road(b,edge),
 		Channel=>GardenWater.Linked(a,b) && !a.Open(edge) && !b.Open((edge+3)%6),
 		Garland=>a.Cord(b),
 		_=>a.Railing(b,edge)
@@ -110,7 +110,7 @@ internal sealed class GardenRoute
 		}
 		// A stream or a fence may only cross a complete, straight road.
 		// Reuse its exact axis, so all old exits still lead somewhere.
-		if (old.Tool is not (Stones or Boardwalk) || brush.Tool is not (Channel or Fence or Wall))
+		if (old.Tool is not (Stones or Boardwalk or Plaza) || brush.Tool is not (Channel or Fence or Wall))
 			return default;
 		int deck=Plan.Paving(p) switch {9=>0,18=>1,36=>2,_=>-1};
 		if (deck<0 || axis==deck) return default;

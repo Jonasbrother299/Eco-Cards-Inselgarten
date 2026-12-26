@@ -5,9 +5,9 @@ internal partial class GardenStudio
 {
 	// The old page indices double as save codes. The shelf can lay them out
 	// independently, keeping Q for water and E for flowers at the start.
-	private static readonly int[] Order={0,1,2,7,3,GardenEdging.Tab,6,5,4};
+	private static readonly int[] Order={0,1,2,7,3,8,GardenEdging.Tab,6,5,4};
 	private readonly GardenTool[] _lastTool =
-		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage,GardenTool.Iris,GardenTool.Daffodil };
+		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage,GardenTool.Iris,GardenTool.Daffodil,GardenTool.Plaza };
 	private readonly Button[] _tabs = new Button[Order.Length];
 	private readonly TextureRect[] _pictures = new TextureRect[10];
 	private Button _patternButton, _weatherButton, _waterButton, _motionButton;
@@ -16,10 +16,10 @@ internal partial class GardenStudio
 
 	private void Tabs()
 	{
-		float x=13;
-		Tool(_shelf,"PrevTray","Q",x,11,42,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
-		x+=46;
-		int[] widths={61,72,125,94,77,79,56,48,75};
+		float x=9;
+		Tool(_shelf,"PrevTray","Q",x,11,40,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
+		x+=43;
+		int[] widths={59,70,121,94,76,55,78,54,47,73};
 		for (int i=0;i<widths.Length;i++)
 		{
 			int id=Order[i];
@@ -30,18 +30,18 @@ internal partial class GardenStudio
 			_tabs[id]=Tool(_shelf,"Tray"+tray,label,x,11,widths[i],43,() => PickTray(id),18);
 			_tabs[id].TooltipText=rim ? "Um Häuser und Pflanzen einen Rand ziehen   ·   U" :
 				label+"   ·   Q und E blättern";
-			x+=widths[i]+4;
+			x+=widths[i]+3;
 		}
-		Tool(_shelf,"NextTray","E",x,11,42,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
-		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",830,11,124,43,NextPattern,18);
+		Tool(_shelf,"NextTray","E",x,11,40,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
+		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",854,11,120,43,NextPattern,18);
 		_patternButton.TooltipText="Mit einem Strich ein, zwei, drei oder sechs Felder gestalten.";
-		_weatherButton=Tool(_shelf,"Weather","",960,11,108,43,NextWeather,18);
+		_weatherButton=Tool(_shelf,"Weather","",980,11,104,43,NextWeather,18);
 		_weatherButton.TooltipText="Zwischen klarem Himmel, Niederschlag und Nebel wechseln.";
-		_waterButton=Tool(_shelf,"Flow","Wasser · K",1074,11,119,43,WaterMap,18);
-		_waterButton.TooltipText="Zuläufe, versorgte Anlagen und bewässerte Pflanzen ansehen.";
-		_motionButton=Tool(_shelf,"Motion","Ruhe  ·  V",1199,11,102,43,Motion,18);
+		_waterButton=Tool(_shelf,"Flow","Wasser · K",1090,11,113,43,WaterMap,18);
+		_waterButton.TooltipText="Zuläufe und Ernte ansehen. Rechtsklick auf ein Gebäude zeigt seine Lieferanten.";
+		_motionButton=Tool(_shelf,"Motion","Ruhe  ·  V",1209,11,98,43,Motion,18);
 		_motionButton.TooltipText="Garten, Mühle, Fluss und Schaukelkamera anhalten oder weiterbewegen.";
-		Tool(_shelf,"Catalogue","Katalog · I",1307,11,119,43,Catalogue,18).TooltipText=
+		Tool(_shelf,"Catalogue","Katalog · I",1313,11,115,43,Catalogue,18).TooltipText=
 			"Alle Pflanzen und Bauten suchen und auf neun Schnellplätzen merken.";
 	}
 
@@ -153,6 +153,15 @@ internal partial class GardenStudio
 
 	private static string Advice(GardenPiece p) => p.Tool switch
 	{
+		GardenTool.Plaza => "Die Steine bilden einen Platz. W und 8 pflastern ganze Wege bis zur Haustür.",
+		GardenTool.Arcade => "Mit R den Durchgang zum Weg drehen. Abends leuchtet eine Laterne im Bogen.",
+		GardenTool.Townhouse => "R richtet den Eingang zum Platz aus. C färbt die Dachziegel.",
+		GardenTool.Bakery => "Eine Windmühle in der Nähe liefert Mehl. Sie braucht bewässerten Weizen.",
+		GardenTool.Cafe => "Ein Backhaus, bewässerte Zitronen und Minze beliefern das Café. K zeigt den Weg.",
+		GardenTool.Bistro => "Ein Café in höchstens drei Feldern Entfernung deckt den Tisch. Mit E Platz nehmen.",
+		GardenTool.Florist => "Sträuße übernehmen die Farben bewässerter Blumen im Umkreis von drei Feldern.",
+		GardenTool.FlowerCart => "Ein Blumenladen in höchstens drei Feldern Entfernung liefert seine Sträuße hierher.",
+		GardenTool.Clocktower => "R dreht den Eingang. Die vier Zifferblätter zeigen dieselbe Zeit.",
 		GardenTool.Flower => "Die Spinnenlilie wächst in Büscheln. Mit X legst du einen Kranz um die Eiche an.",
 		GardenTool.Birch => "Birken wiegen sich im Wind. Pflanze eine Allee zu beiden Seiten eines Weges.",
 		GardenTool.Moss or GardenTool.Mushroom => "Passt an den Fuß der Eiche. U öffnet die Ränder für eine zweite Pflanzschicht.",
@@ -164,7 +173,7 @@ internal partial class GardenStudio
 		GardenTool.Cornflower or GardenTool.Peony => "Mit C eine Blütenfarbe wählen. Am Abend schließen sich die Blüten.",
 		GardenTool.Magnolia => "Vor den Blättern erscheinen die Blüten. J zeigt die Krone im Sommer.",
 		GardenTool.Lemon => "C färbt den Kübel. Am Wasser liefert der Baum Zitronen an den Markt.",
-		GardenTool.Wheat => "Setze mehrere Felder nebeneinander und sieh mit J die Ähren reifen.",
+		GardenTool.Wheat => "Weizen am Bach liefert Korn an Windmühlen im Umkreis von drei Feldern.",
 		GardenTool.Carrot => "R dreht die Pflanzreihen. Bewässerte Möhren füllen den Gemüsekorb am Markt.",
 		GardenTool.Mint => "Pflanze Minze an einem Bach. Sie füllt den Kräuterkorb am Markt.",
 		GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Tomato or GardenTool.Pumpkin =>
@@ -181,7 +190,7 @@ internal partial class GardenStudio
 		GardenTool.Firepit => "Mit F zum Abend wechseln und den warmen Lichtschein ansehen.",
 		GardenTool.Iris or GardenTool.Marigold => "Pflanze sie neben einem Teich. Die Ufer gehen im Wasser ineinander über.",
 		GardenTool.Lotus => "Wächst im Teich und schließt bei Einbruch der Nacht die Blüten. F wechselt zum Abend.",
-		GardenTool.Windtower => "R dreht die Mühle, C färbt die Segel. U und 1 bis 5 pflanzen am Fenster.",
+		GardenTool.Windtower => "R dreht die Mühle. Bewässerter Weizen liefert Korn, die Mühle Mehl ans Backhaus.",
 		GardenTool.Skiff or GardenTool.Boathouse => "Am Ufer bauen und mit Tab zum Steg gehen. E startet die Bootsfahrt.",
 		GardenTool.Beacon => "Am Ufer setzen und mit Tab zum Turm gehen. E bringt dich zur Aussicht.",
 		GardenTool.Seabench => "Am äußeren Ufer setzen. Mit Tab zur Bank gehen und mit E den Blick genießen.",

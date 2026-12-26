@@ -7,7 +7,8 @@ internal static partial class GardenIdeas
 		"Rosenhof", "Markttag", "Weinlaube",
 		"Küchengarten", "Lichtersee", "Frühlingshain",
 		"Windhafen", "Lotusgarten", "Leuchtbucht",
-		"Magnolienweg", "Zitronenhof", "Ährenmeer" };
+		"Magnolienweg", "Zitronenhof", "Ährenmeer",
+		"Uhrplatz", "Backgasse", "Blütenmarkt" };
 
 	// The first album predates dedicated examples. Two of its projects
 	// are small, playable variations on the original designs.
@@ -40,6 +41,7 @@ internal static partial class GardenIdeas
 	// Positions are defined on the same axial board as the player brushes.
 	public static GardenPlan Make(int index)
 	{
+		if (index>=21) return Village(index);
 		if (index>=18) return Country(index);
 		if (index>=12) return Edged(index);
 		if (index>=9) return Courtyard(index);

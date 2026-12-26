@@ -31,6 +31,12 @@ internal sealed class GardenFootpath
 				GardenTool.Hedge => d.LengthSquared()<.52f*.52f,
 				GardenTool.Garland or GardenTool.Fence => d.LengthSquared()<.26f*.26f,
 				GardenTool.Windmill => d.LengthSquared()<.44f*.44f,
+				GardenTool.Arcade => Abs(Abs(side)-.821f)<.296f && Abs(depth)<.559f,
+				GardenTool.Townhouse or GardenTool.Cafe or GardenTool.Bakery or GardenTool.Florist =>
+					Abs(side)<1.001f && Abs(depth)<.941f,
+				GardenTool.Clocktower => Abs(side)<.851f && Abs(depth)<.837f,
+				GardenTool.FlowerCart => Abs(side)<1.056f && Abs(depth)<.773f,
+				GardenTool.Bistro => Abs(side)<.815f && Abs(depth)<1.029f,
 				GardenTool.Windtower => d.LengthSquared()<.925f*.925f ||
 					Abs(side)<1.296f && depth>.63f && depth<1.097f,
 				GardenTool.Beacon => d.LengthSquared()<.805f*.805f,
@@ -102,7 +108,7 @@ internal sealed class GardenFootpath
 		{
 			var obj = plan.At(cell);
 			if (obj.Terrace && plan.DeckJoints(cell) is >0 and var joints) _joints[cell]=joints;
-			if (obj.Tool is <=GardenTool.Mushroom or GardenTool.Stones or GardenTool.Boardwalk or
+			if (obj.Tool is <=GardenTool.Mushroom or GardenTool.Stones or GardenTool.Boardwalk or GardenTool.Plaza or
 				GardenTool.Channel or GardenTool.Pumpkin or GardenTool.Strawberry or
 				>=GardenTool.Lavender and <=GardenTool.Daisy or GardenTool.Lupin or GardenTool.Fern or
 				>=GardenTool.Daffodil and <=GardenTool.Peony or >=GardenTool.Wheat and <=GardenTool.Mint) continue;
@@ -304,13 +310,23 @@ internal sealed class GardenFootpath
 		return here;
 	}
 
+	// Evaluate once on a clock strike. A row of towers shares one
+	// sound source and the nearest bell determines its volume.
+	internal float BellLevel(Vector2 here)
+	{
+		float distance=8.21f;
+		foreach (var item in _fixtures)
+			if (item.Tool==GardenTool.Clocktower) distance=Min(distance,item.Center.DistanceTo(here));
+		return 1-SmoothStep(1.353f,8.21f,distance);
+	}
+
 	public Fixture? Bench(Vector2 here)
 	{
 		float best = 2.084f*2.084f;
 		Fixture? seat = null;
 		foreach (var item in _fixtures)
 		{
-			if (item.Tool is not (GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol or GardenTool.Seabench)) continue;
+			if (item.Tool is not (GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol or GardenTool.Bistro or GardenTool.Seabench)) continue;
 			float d = item.Center.DistanceSquaredTo(here);
 			if (d>=best) continue;
 			seat = item;
@@ -325,6 +341,7 @@ internal sealed class GardenFootpath
 		if (OnDeck(here,out var z) && z<=_span || dock) return Footing.Deck;
 		var cell = Nearest(here);
 		var piece = _plan.At(cell);
+		if (piece.Square) return Footing.Rock;
 		if (!piece.Path && !piece.HasDoor) return Footing.Grass;
 		var surface = piece.Timber ? Footing.Deck : Footing.Rock;
 		var offset = here-Point(cell);

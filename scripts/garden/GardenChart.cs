@@ -24,7 +24,9 @@ internal partial class GardenChart : Control
 		new("8476de"),new("f297bf"),new("ffbc27"),new("ed9954"),new("c38b51"),
 		new("deb383"),new("2c86be"),new("369086"),new("e84e37"),
 		new("f6dd51"),new("476fd6"),new("c34483"),new("f1848d"),new("ffd6db"),
-		new("f8cb23"),new("d89732"),new("ef7739"),new("579b69")
+		new("f8cb23"),new("d89732"),new("ef7739"),new("579b69"),
+		new("d58558"),new("edc596"),new("ed975e"),new("b85429"),new("65bbc3"),
+		new("e6c095"),new("c3749e"),new("e083a3"),new("479294")
 	};
 
 	public override void _Ready() => MouseFilter = MouseFilterEnum.Ignore;

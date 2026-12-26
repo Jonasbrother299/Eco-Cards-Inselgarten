@@ -16,15 +16,23 @@ public partial class BakeGarden : Node
 			if (tool<GardenTool.Lavender) continue;
 			if (Section(tool<=GardenTool.Tomato ? "flora" : tool<=GardenTool.Garland ? "build" :
 				tool<=GardenTool.Spout ? "water" : tool<=GardenTool.Parasol ? "court" :
-				tool<=GardenTool.Beacon ? "harbour" : "country") ||
+				tool<=GardenTool.Beacon ? "harbour" : tool<=GardenTool.Mint ? "country" : "village") ||
 				(tool>=GardenTool.Iris && tool<=GardenTool.Marigold && Section("marsh")) ||
 				(tool>=GardenTool.Windtower && tool<=GardenTool.Beacon && Section("wharf")) ||
 				(tool>=GardenTool.Daffodil && tool<=GardenTool.Peony && Section("fresh")) ||
 				(tool>=GardenTool.Magnolia && tool<=GardenTool.Lemon && Section("orchard")) ||
 				(tool>=GardenTool.Wheat && tool<=GardenTool.Mint && Section("harvest")) ||
+				(tool is GardenTool.Plaza or GardenTool.Arcade && Section("square")) ||
+				(tool is GardenTool.Townhouse or GardenTool.Clocktower && Section("row")) ||
+				(tool is GardenTool.Bakery or GardenTool.Cafe or GardenTool.Bistro && Section("bread")) ||
+				(tool is GardenTool.Florist or GardenTool.FlowerCart && Section("flowercart")) ||
 				(tool<=GardenTool.Fern && Section("flowers")) || (tool>=GardenTool.Cherry && tool<=GardenTool.Tomato && Section("trees")))
 				pieces.Add(tool.ToString());
 		}
+		if (args.Length>0 && Section("bistro") && !Section("bread")) pieces.Add("Bistro");
+		if (args.Length>0 && Section("oven") && !Section("bread")) pieces.Add("Bakery");
+		if (args.Length>0 && Section("cafe") && !Section("bread")) pieces.Add("Cafe");
+		if (args.Length>0 && Section("clock") && !Section("row")) pieces.Add("Clocktower");
 		if (args.Length>0 && Section("tower") && !Section("wharf")) pieces.Add("Windtower");
 		if (Section("build") || Section("joint")) pieces.Add("DeckJoint");
 		if (Section("build")) pieces.AddRange(new[]{"DeckLink","FenceLink","HedgeLink","GarlandLink"});

@@ -62,6 +62,12 @@ internal partial class GardenProps
 			GardenTool.Beacon => new(0,3.59f,2.794f),
 			GardenTool.Greenhouse => new(0,1.076f,.928f),
 			GardenTool.Pavilion => new(0,1.791f,0),
+			GardenTool.Arcade => new(0,1.98f,0),
+			GardenTool.Townhouse => new(.371f,1.162f,.984f),
+			GardenTool.Bakery => new(.398f,.927f,.979f),
+			GardenTool.Cafe => new(0,1.409f,.924f),
+			GardenTool.Florist => new(0,1.128f,.927f),
+			GardenTool.Clocktower => new(0,1.397f,1.031f),
 			GardenTool.Cottage => new(.345f,1.24f,.958f),
 			_ => new(0,.691f,0)
 		};

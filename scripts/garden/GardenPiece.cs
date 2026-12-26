@@ -11,7 +11,8 @@ internal enum GardenTool
 	Spring, Channel, Pond, Lily, Reeds, Footbridge, Jet, Waterwheel, Spout,
 	Cottage, Market, Pergola, Wall, Gate, Vine, Raised, Rose, Parasol,
 	Iris, Lotus, Marigold, Windtower, Pier, Seabench, Skiff, Boathouse, Beacon,
-	Daffodil, Cornflower, Foxglove, Peony, Magnolia, Lemon, Wheat, Carrot, Mint
+	Daffodil, Cornflower, Foxglove, Peony, Magnolia, Lemon, Wheat, Carrot, Mint,
+	Plaza, Arcade, Townhouse, Bakery, Cafe, Bistro, Florist, FlowerCart, Clocktower
 }
 
 internal enum GardenPattern { Single, Mirror, Triple, Wreath }
@@ -20,8 +21,8 @@ internal enum GardenWeather { Clear, Shower, Mist }
 internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=0, GardenRim Rim=GardenRim.None, bool Drawbridge=false)
 {
 	internal const int PerPage = 9;
-	internal const int Count = (int)GardenTool.Mint+1;
-	internal static readonly string[] Pages = { "Grundset","Blüten","Baum & Beet","Bauten","Wasser","Hof","Ufer","Landbeet" };
+	internal const int Count = (int)GardenTool.Clocktower+1;
+	internal static readonly string[] Pages = { "Grundset","Blüten","Baum & Beet","Bauten","Wasser","Hof","Ufer","Landbeet","Dorf" };
 	internal static int Page(GardenTool tool) => ((int)tool-1)/PerPage;
 	internal static GardenTool Slot(int page,int number) =>
 		number==0 ? GardenTool.Erase : (GardenTool)(page*PerPage+number);
@@ -45,7 +46,8 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 		"Quelle", "Bachlauf", "Teich", "Seerose", "Schilf", "Bachbrücke", "Fontäne", "Wasserrad", "Kippbrunnen",
 		"Gartenhaus", "Marktstand", "Pergola", "Steinmauer", "Gartentor", "Weinrebe", "Hochbeet", "Rosenbusch", "Sonnenschirm",
 		"Schwertlilie", "Lotus", "Dotterblume", "Windmühle", "Steg", "Seebank", "Ruderboot", "Bootshaus", "Leuchtturm",
-		"Narzisse", "Kornblume", "Fingerhut", "Pfingstrose", "Magnolie", "Zitronenbaum", "Weizen", "Möhren", "Minze"
+		"Narzisse", "Kornblume", "Fingerhut", "Pfingstrose", "Magnolie", "Zitronenbaum", "Weizen", "Möhren", "Minze",
+		"Pflaster", "Arkade", "Stadthaus", "Backhaus", "Café", "Bistrotisch", "Blumenladen", "Blumenwagen", "Uhrturm"
 	};
 
 	public static string Name(GardenTool tool) => Names[(int)tool];
@@ -55,11 +57,16 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	internal string Model(HexCoord p) => Drawbridge ? GardenSpan.At(p).Model : Tool.ToString();
 	internal bool Fits(HexCoord p) => !Quay || (Drawbridge ? GardenShore.Crossing(p) : GardenShore.Free(p));
 	public bool Path => Quay || Tool is GardenTool.Stones or GardenTool.Arbor or GardenTool.Boardwalk or GardenTool.Gate
-		or GardenTool.Pavilion or GardenTool.Footbridge or GardenTool.Pergola;
+		or GardenTool.Pavilion or GardenTool.Footbridge or GardenTool.Pergola or GardenTool.Plaza or GardenTool.Arcade;
 	// Edge 5 faces +Z. Walkers can only leave a bridge along its deck.
-	internal bool Open(int edge) => Path && (Tool is not (GardenTool.Footbridge or GardenTool.Gate) || (Turn+2)%3==edge%3);
+	internal bool Open(int edge) => Path && (Tool is not (GardenTool.Footbridge or GardenTool.Gate or GardenTool.Arcade) || (Turn+2)%3==edge%3);
 	internal bool Road(GardenPiece other,int edge) => Open(edge) && other.Open((edge+3)%6);
-	internal bool HasDoor => Tool is GardenTool.Cottage or GardenTool.Market or GardenTool.Greenhouse or GardenTool.Windtower;
+	internal bool HasDoor => Tool is GardenTool.Cottage or GardenTool.Market or GardenTool.Greenhouse or GardenTool.Windtower
+		or GardenTool.Townhouse or GardenTool.Bakery or GardenTool.Cafe or GardenTool.Florist or GardenTool.Clocktower;
+	internal bool Orders => Tool is GardenTool.Windtower or GardenTool.Bakery or GardenTool.Cafe or GardenTool.Bistro
+		or GardenTool.Florist or GardenTool.FlowerCart;
+	internal bool CutFlower => Tool is GardenTool.Flower or >=GardenTool.Lavender and <=GardenTool.Lupin
+		or GardenTool.Rose or >=GardenTool.Daffodil and <=GardenTool.Peony;
 	internal int Front => (Turn+5)%6;
 	private bool Threshold(int edge) => HasDoor && edge==Front;
 	// Continue the surface up to the door without turning the house
@@ -67,16 +74,18 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	internal bool Paved(GardenPiece other,int edge) =>
 		Open(edge) ? other.Open((edge+3)%6) || other.Threshold((edge+3)%6) :
 		Threshold(edge) && other.Open((edge+3)%6);
+	internal bool Square => Tool is GardenTool.Plaza or GardenTool.Arcade;
 	internal bool Terrace => Quay || Tool is GardenTool.Boardwalk or GardenTool.Pavilion or GardenTool.Pergola;
 	public bool Timber => Terrace || Tool==GardenTool.Footbridge;
-	public bool Seat => Tool is GardenTool.Seabench or GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol;
+	public bool Seat => Tool is GardenTool.Seabench or GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol or GardenTool.Bistro;
 	public bool Rotates => Tool is GardenTool.Bench or GardenTool.Lantern or GardenTool.Arbor or GardenTool.Well
 		or GardenTool.Sunflower or GardenTool.Willow or GardenTool.Pavilion or GardenTool.Swing
 		or GardenTool.Greenhouse or GardenTool.Windmill or GardenTool.Spring or GardenTool.Reeds
 		or GardenTool.Footbridge or GardenTool.Waterwheel or GardenTool.Spout
 		or GardenTool.Cottage or GardenTool.Market or GardenTool.Pergola or GardenTool.Gate
 		or GardenTool.Vine or GardenTool.Raised or GardenTool.Parasol or GardenTool.Windtower
-		or GardenTool.Daffodil or GardenTool.Foxglove or GardenTool.Carrot;
+		or GardenTool.Daffodil or GardenTool.Foxglove or GardenTool.Carrot
+		or >=GardenTool.Arcade and <=GardenTool.Clocktower;
 	public bool Botanical => Tool is >=GardenTool.Lavender and <=GardenTool.Tomato
 		or GardenTool.Vine or GardenTool.Raised or GardenTool.Rose or >=GardenTool.Daffodil and <=GardenTool.Mint;
 	internal bool Aquatic => Tool is >=GardenTool.Iris and <=GardenTool.Marigold;
@@ -86,8 +95,9 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	public bool Border => Tool is GardenTool.Hedge or GardenTool.Fence or GardenTool.Wall or GardenTool.Gate;
 	public bool Lamp => Tool is GardenTool.Lantern or GardenTool.Garland;
 	public bool Lights => Lamp || Tool is GardenTool.Firepit or GardenTool.Greenhouse or GardenTool.Pavilion or GardenTool.Cottage
-		or GardenTool.Windtower or GardenTool.Pier or GardenTool.Skiff or GardenTool.Boathouse or GardenTool.Beacon;
-	public bool Glows => Lamp || Tool is GardenTool.Firepit or GardenTool.Pier or GardenTool.Skiff
+		or GardenTool.Windtower or GardenTool.Pier or GardenTool.Skiff or GardenTool.Boathouse or GardenTool.Beacon
+		or GardenTool.Townhouse or GardenTool.Bakery or GardenTool.Cafe or GardenTool.Florist or GardenTool.Clocktower or GardenTool.Arcade;
+	public bool Glows => Lamp || Tool is GardenTool.Arcade or GardenTool.Firepit or GardenTool.Pier or GardenTool.Skiff
 		or GardenTool.Boathouse or GardenTool.Beacon;
 	public bool Powered => Tool is GardenTool.Jet or GardenTool.Waterwheel or GardenTool.Spout;
 

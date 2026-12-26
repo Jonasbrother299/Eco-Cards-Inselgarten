@@ -20,10 +20,14 @@ internal readonly record struct GardenDelta(ulong Fields,GardenWater Water,bool 
 			if (linked) affected|=GardenReach.Ring[i];
 			lamps|=moved && (a.Lights || b.Lights);
 			shore|=moved && (a.Quay || b.Quay);
-			if (a.Tool==b.Tool) continue;
+			if (a.Tool==b.Tool)
+			{
+				flow|=supply.HasFlorist && a.CutFlower && a.Tint!=b.Tint;
+				continue;
+			}
 			flow|=a.Water || b.Water || a.Botanical || b.Botanical ||
 				a.Plant!=PlantType.None || b.Plant!=PlantType.None ||
-				a.Tool==GardenTool.Market || b.Tool==GardenTool.Market;
+				a.Tool==GardenTool.Market || b.Tool==GardenTool.Market || a.Orders || b.Orders;
 		}
 		if (!flow) return new(affected,supply,lamps,shore);
 

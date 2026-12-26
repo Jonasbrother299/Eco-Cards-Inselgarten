@@ -26,6 +26,21 @@ internal static class GardenBoxes
 	private static readonly Transform3D[] Market={
 		Bracket(.873f,.804f,.128f,Pi/2,.936f),Bracket(-.873f,.804f,.128f,-Pi/2,.936f)
 	};
+	private static readonly Transform3D[] Balcony={
+		Bracket(.365f,1.701f,.988f,0,.752f),Bracket(-.365f,1.701f,.988f,0,.752f)
+	};
+	private static readonly Transform3D[] Belfry={
+		Bracket(.714f,1.086f,0,Pi/2,.872f),Bracket(-.714f,1.086f,0,-Pi/2,.872f)
+	};
+	private static readonly Transform3D[] Shop={
+		Bracket(.365f,1.96f,.837f,0,.757f),Bracket(-.365f,1.96f,.837f,0,.757f)
+	};
+	private static readonly Transform3D[] Oven={
+		Bracket(.928f,.625f,-.069f,Pi/2,.887f),Bracket(-.928f,.625f,-.069f,-Pi/2,.887f)
+	};
+	private static readonly Transform3D[] Nursery={
+		Bracket(.898f,.776f,-.062f,Pi/2,.899f),Bracket(-.898f,.776f,-.062f,-Pi/2,.899f)
+	};
 	private static readonly Transform3D[] Mill={
 		Bracket(.689f,1.544f,0,Pi/2,.819f),Bracket(-.689f,1.544f,0,-Pi/2,.819f),
 		Bracket(0,1.537f,-.69f,Pi,.845f)
@@ -40,6 +55,8 @@ internal static class GardenBoxes
 	internal static ReadOnlySpan<Transform3D> Mounts(GardenTool host) => host switch
 	{
 		GardenTool.Cottage=>Cottage, GardenTool.Market=>Market, GardenTool.Greenhouse=>Glass,
+		GardenTool.Townhouse=>Balcony, GardenTool.Clocktower=>Belfry, GardenTool.Cafe=>Shop,
+		GardenTool.Bakery=>Oven, GardenTool.Florist=>Nursery,
 		GardenTool.Windtower=>Mill, GardenTool.Boathouse=>Shed, GardenTool.Beacon=>Gallery,
 		_=>default
 	};

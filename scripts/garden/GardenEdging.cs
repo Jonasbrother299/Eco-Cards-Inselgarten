@@ -19,7 +19,7 @@ internal static class GardenEdging
 		return piece.Tool switch
 		{
 			_ when piece.HasDoor => face==0,
-			GardenTool.Arbor or GardenTool.Gate or GardenTool.Footbridge or GardenTool.Pergola => face%3==0,
+			GardenTool.Arbor or GardenTool.Gate or GardenTool.Footbridge or GardenTool.Pergola or GardenTool.Arcade => face%3==0,
 			_ => false
 		};
 	}

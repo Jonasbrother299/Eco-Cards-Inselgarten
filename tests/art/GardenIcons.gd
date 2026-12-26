@@ -81,6 +81,11 @@ func capture():
     if "harbour" in args: pieces+=Pieces.HARBOUR
     if "marsh" in args: pieces+=Pieces.HARBOUR.slice(0,3)
     if "wharf" in args: pieces+=Pieces.HARBOUR.slice(3)
+    if "village" in args: pieces+=Pieces.VILLAGE
+    if "square" in args: pieces+=Pieces.VILLAGE.slice(0,2)
+    if "row" in args: pieces+=["Townhouse","Clocktower"]
+    if "bread" in args: pieces+=Pieces.VILLAGE.slice(3,6)
+    if "flowercart" in args: pieces+=Pieces.VILLAGE.slice(6,8)
     if "country" in args: pieces+=Pieces.COUNTRY
     if "fresh" in args: pieces+=Pieces.COUNTRY.slice(0,4)
     if "orchard" in args: pieces+=Pieces.COUNTRY.slice(4,6)
@@ -96,8 +101,9 @@ func capture():
     RenderingServer.global_shader_parameter_set("mill_season",Vector4(1,0,0,0))
     for name in pieces:
         if "only" in args and name not in args: continue
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS or name in Pieces.COUNTRY:
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS or name in Pieces.COUNTRY or name in Pieces.VILLAGE:
             var shader="botany" if name in Pieces.BOTANY or name in Pieces.COUNTRY else ("joinery" if name in Pieces.BUILD else "waterworks")
+            if name in Pieces.VILLAGE: shader="village"
             if name in Pieces.SPANS: shader="harbour"
             if name in Pieces.HARBOUR: shader="waterworks" if Pieces.HARBOUR.find(name)<3 else "harbour"
             if name in Pieces.RIMS: shader="edging"
@@ -136,11 +142,14 @@ func capture():
             "Lantern":
                 camera.size = 2.5
                 eye = Vector3(-1.61,.38,6.4)
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS or name in Pieces.COUNTRY:
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS or name in Pieces.COUNTRY or name in Pieces.VILLAGE:
             if name in ["Daisy","Fern","Poppy","Pumpkin","Strawberry","Pond","Lily","Reeds","Firepit","Footbridge","Boardwalk","Channel","Raised","Lotus","Marigold"]:
                 eye=Vector3(3.,5.25,4.2)
             elif name in ["Tulip","Lupin","Lavender","Sunflower","Waterwheel","Jet","Swing","Bellflower","Windmill","Fence","Garland","Gate","Market","Vine","Pergola","Parasol"]:
                 eye=Vector3(1.7,1.891,6.8)
+            if name=="Plaza":eye=Vector3(0.,6.78,4.2)
+            if name in ["Arcade","Cafe","Florist","Clocktower","Bakery","Townhouse"]:eye=Vector3(2.48,1.881,6.8)
+            if name=="Bistro":eye=Vector3(6.,5.,4.61)
             if name=="Peony" or name=="Carrot": eye=Vector3(3.83,6.422,5.25)
             if name=="Lemon" or name=="Magnolia": eye=Vector3(1.724,1.226,6.27)
             if name in ["Daffodil","Foxglove","Wheat","Mint"]:eye=Vector3(1.7,1.9,6.8)

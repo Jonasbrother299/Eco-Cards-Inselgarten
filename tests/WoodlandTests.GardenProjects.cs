@@ -10,8 +10,8 @@ public partial class WoodlandTests
 	{
 		var empty=new GardenPlan();
 		var blank=GardenProjects.Survey(empty);
-		Check(blank.Length==21 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"21 freie Vorhaben, ein leeres Blatt");
-		Check(blank.Select(p=>p.Title).Distinct().Count()==21,"Eigene Ziele und Titel");
+		Check(blank.Length==24 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"24 freie Vorhaben, ein leeres Blatt");
+		Check(blank.Select(p=>p.Title).Distinct().Count()==24,"Eigene Ziele und Titel");
 		int[] examples={8,3,3,4,5,7,6};
 		for (int i=0;i<examples.Length;i++)
 		{
@@ -49,7 +49,7 @@ public partial class WoodlandTests
 		Check(!GardenProjects.Survey(village.Place(new(0,1),default))[8].Finished,
 			"Ein Rad ohne Wasser reicht für das Mühlendorf nicht");
 
-		if (blank.Length==21 && GardenIdeas.Titles.Length==21)
+		if (blank.Length==24 && GardenIdeas.Titles.Length==24)
 		{
 			for (int id=12;id<15;id++)
 			{
@@ -71,12 +71,12 @@ public partial class WoodlandTests
 					idea.Code.StartsWith("Garten3-"),"Beispiel mit Ufer und drei erreichten Zielen in "+project.Title+
 					" · "+string.Join(" | ",project.Steps.Select(t=>t.Label+" "+t.Value)));
 			}
-			for (int id=18;id<21;id++)
+			for (int id=18;id<24;id++)
 			{
 				var idea=GardenIdeas.Make(id);
 				var project=GardenProjects.Survey(idea)[id];
 				Check(project.Title==GardenIdeas.Titles[id] && project.Finished && idea.Count>=46 &&
-					idea.Code.StartsWith("Garten4-"),"Beispiel mit Landbeet und allen drei Zielen in "+project.Title+
+					idea.Code.StartsWith("Garten4-"),"Beispiel mit Landbeet oder Dorf und allen drei Zielen in "+project.Title+
 					" · "+string.Join(" | ",project.Steps.Select(t=>t.Label+" "+t.Value)));
 			}
 			var spring=GardenIdeas.Make(18);
@@ -109,6 +109,16 @@ public partial class WoodlandTests
 				Check(GardenProjects.Survey(sample)[id].Finished && GardenPlan.Parse(sample.Code)==sample,
 					"Vom Album zu einem passenden Rundgang für "+blank[id].Title);
 			}
+			var square=GardenIdeas.Make(21).Place(new(-2,2),default);
+			Check(GardenProjects.Survey(square)[21].Progress==2,"Häuser ohne Turm bilden keinen Uhrplatz");
+			var cafe=GardenIdeas.Make(22);
+			foreach (var cell in GardenPlan.Fields)
+				if (cafe.At(cell).Tool==Bakery) cafe=cafe.Place(cell,default);
+			Check(GardenProjects.Survey(cafe)[22].Progress==1,"Ohne Backhaus fehlen Gebäck im Café und Kuchen am Tisch");
+			var flowers=GardenIdeas.Make(23);
+			foreach (var cell in GardenPlan.Fields)
+				if (flowers.At(cell).Tool==Florist) flowers=flowers.Place(cell,default);
+			Check(GardenProjects.Survey(flowers)[23].Progress==1,"Kein Strauß ohne Blumenladen");
 			var port=GardenIdeas.Make(15);
 			Check(!GardenProjects.Survey(port.Place(new(4,-3),default))[15].Finished &&
 				!GardenProjects.Survey(port.Place(new(-3,0),default))[15].Finished,

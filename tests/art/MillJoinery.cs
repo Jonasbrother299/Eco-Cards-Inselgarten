@@ -25,10 +25,29 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 		// 54–56 · port and starboard oars, wake streaks, droplets
 		Oar, Wake, Spindrift,
 		// 57–59 · large petals on wood, wind in fields, ripening ears
-		Saucer, Culm, Grain
+		Saucer, Culm, Grain,
+		// 60–66 · village paving, hands, swinging lamp, bouquets and bell
+		Paver, Minute, Hour, LanternFrame, LanternGlass, Bouquet, Bell,
+		// 67–69 · tea steam, oven coals and stems bound in a bouquet
+		Steam, Embers, Binding
 	}
 	private bool _atelier;
 	private float _part;
+	private Vector2? _displayAnchor;
+
+	// All vertices of an order grow around the same point on the tray.
+	// Store its horizontal coordinates in UV, height in the fractional
+	// part of the shelf index. Leave regular wood and tiles untouched.
+	private void DisplayItem(int shelf,Vector3 centre)
+	{
+		_displayAnchor=new(centre.X,centre.Z);
+		_part=shelf+centre.Y*.25f;
+	}
+	private void EndItem()
+	{
+		_displayAnchor=null;
+		_part=0;
+	}
 	private readonly SurfaceTool _surface = new();
 	private readonly System.Random _random = new(14405);
 	private static readonly Vector3 X = Vector3.Right, Y = Vector3.Up, Z = Vector3.Back;
@@ -69,7 +88,7 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 		var side = normal.Cross(right);
 		void Add(int n)
 		{
-			_surface.SetUV(new(v[n].Dot(right),v[n].Dot(side)));
+			_surface.SetUV(_displayAnchor??new Vector2(v[n].Dot(right),v[n].Dot(side)));
 			_surface.AddVertex(v[n]);
 		}
 		if (_atelier)

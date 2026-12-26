@@ -45,6 +45,7 @@ internal partial class GardenWalk : Camera3D
 	private float _yaw, _pitch, _travel, _pace, _tilt, _elevation, _river;
 	private bool _drag;
 	private GardenFootpath.Fixture? _seat;
+	private float _lastBell;
 	private float _sit, _standAngle, _standPitch, _fromAngle, _fromPitch, _blend;
 	private Vector2 _benchPoint;
 	private Vector2 _speed;
@@ -59,6 +60,7 @@ internal partial class GardenWalk : Camera3D
 		_trail = trail;
 		_sounds = sounds;
 		_props = props;
+		_lastBell=props.Clock;
 		Fov = 63f;
 		Near = .049f;
 		Far = 142f;
@@ -143,7 +145,7 @@ internal partial class GardenWalk : Camera3D
 			_standAngle = _yaw;
 			_standPitch = _pitch;
 			_yaw = Atan2(seat.Forward.X,seat.Forward.Y);
-			_pitch = -.036f;
+			_pitch = seat.Tool==GardenTool.Bistro ? -.337f : -.036f;
 		}
 		Release();
 	}
@@ -220,6 +222,9 @@ internal partial class GardenWalk : Camera3D
 	public override void _Process(double delta)
 	{
 		if (_space==null) return;
+		if (!_props.Still && !Outing && GardenSound.Strikes(_lastBell,_props.Clock))
+			_sounds.Strike(_space.BellLevel(_here));
+		_lastBell=_props.Clock;
 		float remaining=Min((float)delta,.28f);
 		Zoom(remaining);
 		if (!Outing && (_down|_pulses)==0 && _speed==Vector2.Zero && _pace<=0 &&
@@ -271,7 +276,7 @@ internal partial class GardenWalk : Camera3D
 		float rise=0;
 		if (_seat is { } seat)
 		{
-			float offset=seat.Tool==GardenTool.Parasol ? -.618f : .061f;
+			float offset=seat.Tool switch { GardenTool.Bistro=>-.702f,GardenTool.Parasol=>-.618f,_=>.061f };
 			if (seat.Tool==GardenTool.Seabench) rise=.172f+(seat.Crossing>0?GardenSpan.Rise:0);
 			if (seat.Tool==GardenTool.Swing)
 			{

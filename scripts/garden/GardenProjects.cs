@@ -20,7 +20,7 @@ internal sealed record GardenProject(string Title, GardenTool Icon, string Hint,
 // gives the same answer as placing the pieces in a different order.
 internal static class GardenProjects
 {
-	internal const int Count=21;
+	internal const int Count=24;
 	private static readonly HexCoord Landing=GardenShore.Landing;
 
 	internal static GardenProject[] Survey(GardenPlan plan)
@@ -32,6 +32,9 @@ internal static class GardenProjects
 		var crops=new HashSet<GardenTool>();
 		var powered=new HashSet<GardenTool>();
 		var flora=new HashSet<GardenRim>();
+		int paved=0, arcades=0, flour=0, cafes=0, trays=0, displays=0, carts=0;
+		ulong clocks=0, houses=0;
+		var wateredFlowers=new HashSet<GardenTool>();
 		int blossoms=0, avenue=0, hues=0, lemons=0, harvest=0;
 		int orchard=0, kitchen=0, shore=0;
 		int slips=0, boats=0, beacons=0, blooms=0, lakeside=0;
@@ -52,9 +55,10 @@ internal static class GardenProjects
 			if (Kitchen(p,piece)) kitchen++;
 			if (piece.Tool is Lily or Reeds && water.Flows(p)) shore++;
 			counts[(int)piece.Tool]++;
-			if (piece.Tool is Flower or >=Lavender and <=Lupin or >=Daffodil and <=Peony)
+			if (piece.CutFlower)
 			{
 				kinds.Add(piece.Tool);
+				if (water.Irrigates(p)) wateredFlowers.Add(piece.Tool);
 				if (Distance(default,p)==1) crown++;
 			}
 			if (piece.Tool is Apple or >=Currant and <=Tomato)
@@ -82,6 +86,23 @@ internal static class GardenProjects
 					harvest=Math.Max(harvest,System.Numerics.BitOperations.PopCount((uint)variety));
 				}
 			}
+			if (piece.Orders)
+			{
+				int stock=water.Delivery(p).Contents;
+				switch (piece.Tool)
+				{
+					case Windtower when stock!=0: flour++; break;
+					case Cafe when stock==7: cafes++; break;
+					case Bistro when stock==7: trays++; break;
+					case Florist when stock==7: displays++; break;
+					case FlowerCart when stock==7: carts++; break;
+				}
+			}
+			if (piece.Tool is Townhouse or Clocktower && plan.Paving(p)!=0 &&
+				paths.Contains(HexDirections.GetNeighbor(p,piece.Front)))
+			{
+				if (piece.Tool==Townhouse) houses|=GardenReach.At(p); else clocks|=GardenReach.At(p);
+			}
 			if (water.Flows(p))
 			{
 				longest=Math.Max(longest,water.Depth(p));
@@ -91,6 +112,8 @@ internal static class GardenProjects
 			}
 			if (paths.Contains(p))
 			{
+				if (piece.Tool==Plaza) paved++;
+				if (piece.Tool==Arcade && System.Numerics.BitOperations.PopCount((uint)plan.Exits(p))==2) arcades++;
 				if (piece.Tool==Boathouse) slips++;
 				if (piece.Tool==Skiff) boats++;
 				if (piece.Tool==Beacon) beacons++;
@@ -124,6 +147,12 @@ internal static class GardenProjects
 		int lake=blooms!=0 || shore>0 || counts[(int)Pond]>0 ?
 			Chain(plan,(p,a)=>a.Pool && water.Flows(p),(_,_,_)=>true) : 0;
 		int Of(GardenTool type) => counts[(int)type];
+		int row=0;
+		for (;clocks!=0;clocks&=clocks-1)
+		{
+			ulong near=GardenReach.Near[System.Numerics.BitOperations.TrailingZeroCount(clocks)];
+			row=Math.Max(row,System.Numerics.BitOperations.PopCount(near&houses));
+		}
 		var field=Of(Wheat)>0?Cornfield(plan):default;
 		return new GardenProject[]
 		{
@@ -210,7 +239,19 @@ internal static class GardenProjects
 			new("Ährenmeer",Wheat,"Lege ein großes Weizenfeld an. Pflanze Kornblumen und baue zwei Windmühlen direkt an den Rand desselben Feldes.",
 				new("Weizenfelder am Stück",field.Size,9),
 				new("Kornblumen am Feldrand",field.Flowers,4),
-				new("Windmühlen am Feldrand",field.Mills,2))
+				new("Windmühlen am Feldrand",field.Mills,2)),
+			new("Uhrplatz",Clocktower,"Führe den Weg vom Steg durch zwei Arkaden. Der Turm und drei Stadthäuser im Umkreis von drei Feldern brauchen eine Tür zum Weg.",
+				new("Pflaster ab dem Steg",paved,9),
+				new("Durchgänge unter Arkaden",arcades,2),
+				new("Stadthäuser am Uhrturm",row,3)),
+			new("Backgasse",Bakery,"Bewässere Weizen, Zitronen und Minze. Die Windmühle beliefert das Backhaus, das Café die Tische. K zeigt die Lieferanten.",
+				new("Windmühlen mit Weizen",flour,1),
+				new("Café mit Gebäck und Getränken",cafes,1),
+				new("Reich gedeckte Bistrotische",trays,2)),
+			new("Blütenmarkt",FlowerCart,"Bewässere verschiedene Blumen. Der Laden bindet Sträuße aus drei Sorten und liefert sie an Wagen bis zu drei Felder weit.",
+				new("Bewässerte Blumensorten",wateredFlowers.Count,5),
+				new("Blumenladen mit drei Sorten",displays,1),
+				new("Wagen mit drei Sträußen",carts,2))
 		};
 	}
 

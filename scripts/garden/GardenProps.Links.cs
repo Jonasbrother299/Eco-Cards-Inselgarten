@@ -53,6 +53,9 @@ internal partial class GardenProps
 			var b=next.Origin;
 			if ((path & (1<<edge))!=0)
 			{
+				// The terracotta slabs meet edge to edge. Avoid drawing a
+				// buried trail of extra stepping stones across every plaza.
+				if (piece.Square && other.Square) continue;
 				bool wood=piece.Timber || other.Timber;
 				Linear(wood?"DeckLink":Link,a,b,wood?Coat.Wood:Coat.Old,
 					pigment:wood ? SpanInk(piece,other,1) : default);

@@ -252,7 +252,7 @@ internal partial class GardenStudio
 				if (Waiting) MarkStop();
 				else BuildRoute();
 				break;
-			case >=Key.Key1 and <=Key.Key7: RouteMaterial((int)key.Keycode-(int)Key.Key1); break;
+			case >=Key.Key1 and <=Key.Key8: RouteMaterial((int)key.Keycode-(int)Key.Key1); break;
 			case Key.Home or Key.Up or Key.Down or Key.Left or Key.Right:
 				if (!Waiting) RemoveStop();
 				var step=key.Keycode switch

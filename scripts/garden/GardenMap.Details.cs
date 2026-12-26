@@ -60,6 +60,7 @@ internal partial class GardenMap
 		_pathCount = Text(_detail,"",24,416,282,41,23,Gold,true);
 		_pathCount.Name="MapInfo";
 		_pathTip = Text(_detail,"",24,461,282,62,19,Paper,wrap:true);
+		_pathTip.Name="MapTip";
 		Resized += Arrange;
 		Arrange();
 	}
@@ -189,6 +190,13 @@ internal partial class GardenMap
 			_pathCount.Text="Versetzen";
 			_pathTip.Text="Freies Feld anklicken oder zwei Plätze tauschen.";
 		}
+		else if (_water && piece.Orders)
+		{
+			var order=_flow.Delivery(active);
+			var (title,hint)=OrderInfo(piece.Tool,order);
+			_pathCount.Text=title;
+			_pathTip.Text=hint;
+		}
 		else if (_water && piece.Tool==GardenTool.Market)
 		{
 			int stock=_flow.Stock(active);
@@ -209,6 +217,8 @@ internal partial class GardenMap
 			_pathTip.Text=!GardenBoxes.Bloom(rim) ? "Mit Rand 1 bis 5 blüht auch das Gebäude." :
 				piece.Tool switch
 				{
+					GardenTool.Townhouse=>"Zwei Blumenkästen am Balkongeländer.",
+					GardenTool.Cafe=>"Zwei Kästen über der Markise.",
 					GardenTool.Beacon=>"Vier Kästen an der Galerie über dem Fluss.",
 					GardenTool.Windtower=>"Drei Kästen unter den runden Fenstern.",
 					GardenTool.Market=>"Zwei Kästen an den Seiten des Marktstands.",
@@ -216,6 +226,12 @@ internal partial class GardenMap
 					GardenTool.Greenhouse=>"Zwei Kästen am hinteren Fenster.",
 					_=>"Zwei Kästen unter den Seitenfenstern."
 				};
+		}
+		else if (!_paths && !edging && piece.Orders && project==null)
+		{
+			var order=_flow.Delivery(active);
+			_pathCount.Text=OrderInfo(piece.Tool,order).Title;
+			_pathTip.Text="K zeigt die Lieferanten und was hier noch fehlt.";
 		}
 		else if (edging && !_paths)
 		{
@@ -238,6 +254,40 @@ internal partial class GardenMap
 		}
 		QueueRedraw();
 	}
+
+	private static (string Title,string Hint) OrderInfo(GardenTool tool,GardenDelivery order)
+	{
+		int total=order.Amount;
+		const string range="Bis zu drei Felder weit.";
+		return tool switch
+		{
+			GardenTool.Windtower=>($"Mehl   ·   {total}/1", total==0?"Weizen am Wasser pflanzen.\n"+range:
+				"Der Weizen ist gemahlen.\nGold zeigt die Felder."),
+			GardenTool.Bakery=>($"Brot   ·   {total}/1", total==0?"Windmühle mit Mehl fehlt.\n"+range:
+				"Die Windmühle liefert Mehl.\nBlau zeigt den Weizen."),
+			GardenTool.Cafe=>($"Café   ·   {total}/3", total==3?"Kuchen · Limo · Minztee\nGold zeigt die Lieferanten.":
+				"Es fehlt noch\n"+Ingredients[order.Contents]),
+			GardenTool.Bistro=>($"Tisch   ·   {total}/3", total==0?"Ein Café mit Angebot fehlt.\n"+range:
+				total==3?"Kuchen · Limo · Minztee\nGold zeigt das Café.":"Im Café fehlt noch\n"+Dishes[order.Contents]),
+			GardenTool.Florist=>($"Sträuße   ·   {total}/3", total==3?"Drei Sorten frisch gebunden.\nGold zeigt die Beete.":
+				"Verschiedene Blumen direkt am Wasser pflanzen."),
+			_=>($"Wagen   ·   {total}/3",total==0?"Blumenladen mit Ware fehlt.\n"+range:
+				total==3?"Der Blumenladen liefert.\nBlau zeigt die Beete.":"Im Blumenladen fehlen noch weitere Blumensorten.")
+		};
+	}
+
+	// Indexed by the baked goods, lemonade and tea bits of a café order.
+	private static readonly string[] Ingredients=
+	{
+		"Brot · Zitrone · Minze","Zitrone · Minze","Brot · Minze","Minze",
+		"Brot · Zitrone","Zitrone","Brot"
+	};
+
+	private static readonly string[] Dishes=
+	{
+		"Kuchen · Limo · Minztee","Limo · Minztee","Kuchen · Minztee","Minztee",
+		"Kuchen · Limo","Limo","Kuchen"
+	};
 
 	private static readonly string[] Missing=
 	{

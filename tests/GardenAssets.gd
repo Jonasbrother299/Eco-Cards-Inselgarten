@@ -8,6 +8,7 @@ const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Wat
 const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
 const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
 const HARBOUR := ["Iris","Lotus","Marigold","Windtower","Pier","Seabench","Skiff","Boathouse","Beacon"]
+const VILLAGE := ["Plaza","Arcade","Townhouse","Bakery","Cafe","Bistro","Florist","FlowerCart","Clocktower"]
 const COUNTRY := ["Daffodil","Cornflower","Foxglove","Peony","Magnolia","Lemon","Wheat","Carrot","Mint"]
 const RIMS := ["RimChickweed","RimStar","RimCrocus","RimFeather","RimClover","RimPebble","RimWicker","RimTimber","RimLight"]
 const SPANS := ["SpanFlat","SpanSide","SpanCorner"]
@@ -24,10 +25,12 @@ const PAINT := {
 	"Iris":46,"Lotus":46,"Marigold":46,"Windtower":29,"Pier":1,
 	"Seabench":1,"Skiff":48,"Boathouse":4,"Beacon":48,
 	"Daffodil":18,"Cornflower":18,"Foxglove":18,"Peony":18,"Magnolia":57,"Lemon":4,
+	"Plaza":60,"Arcade":4,"Townhouse":4,"Bakery":4,"Cafe":48,"Bistro":48,
+	"Florist":48,"FlowerCart":1,"Clocktower":4,
 	"SpanSide":1
 }
 static func symbols():
-	return BASICS+BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+RIMS+["SpanSide"]
+	return BASICS+BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+VILLAGE+RIMS+["SpanSide"]
 const COLUMNS=16
 static func dimensions():
 	var count=PAINT.size()*6+symbols().size()
@@ -73,7 +76,7 @@ func colour_sheet():
 		var area=card.get_used_rect()
 		check(maxi(area.size.x,area.size.y)>=61,"Bild im Plan für "+tray[i])
 		icons[hash(card.get_data())]=true
-	check(icons.size()==83,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
+	check(tray.size()==92 and icons.size()==tray.size(),"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
 	var row=0
 	for kind in PAINT:
 		var swatches={}
@@ -97,6 +100,52 @@ func colour_sheet():
 const MOTION = {"Sunflower":2,"Poppy":1,"Bellflower":1,"Tulip":1,"Daisy":1,
 	"Daffodil":2,"Cornflower":1,"Foxglove":2,"Peony":1,"Magnolia":5,"Lemon":3,"Carrot":3,
 	"Cherry":5,"Apple":3,"Currant":3,"Pumpkin":4,"Strawberry":3,"Tomato":3}
+
+func village_shape(kind,file,arrays,bounds,faces,detail):
+	var styles={}
+	var racks={}
+	var centres={}
+	var clocks={}
+	var pads={}
+	var sides={}
+	for i in arrays[Mesh.ARRAY_VERTEX].size():
+		var vertex=arrays[Mesh.ARRAY_VERTEX][i]
+		var uv=arrays[Mesh.ARRAY_TEX_UV2][i]
+		var paint=roundi(uv.x)
+		styles[paint]=true
+		if paint in [50,65,67,69]:
+			var id=roundi(uv.y)
+			var origin=arrays[Mesh.ARRAY_TEX_UV][i]
+			var anchor=Vector3(origin.x,(uv.y-id)*4,origin.y)
+			racks[id]=true
+			if not centres.has(id):centres[id]=anchor
+			if anchor.distance_to(centres[id])>.0035 or anchor.y<.31 or anchor.y>1.512 or absf(anchor.x)>1. or absf(anchor.z)>1.11:
+				check(false,file+" unterbrochene Lieferanimation "+str(id)+" ab "+str(anchor))
+				return
+		if paint==61 or paint==62:clocks[Vector2i(paint,roundi(uv.y))]=true
+		if kind=="Plaza" or kind=="Arcade":
+			if paint==60 and uv.y>=1. and uv.y<=6.:sides[roundi(uv.y)]=true
+			if vertex.y<.14:
+				for side in 6:
+					if Vector2(vertex.x,vertex.z).dot(Vector2.from_angle(PI/6+PI*side/3))>1.063:pads[side]=true
+			if kind=="Arcade" and vertex.y>.15 and vertex.y<1.78 and absf(vertex.x)<.49:
+				check(false,file+" Pfeiler versperrt den Weg "+str(vertex))
+				return
+	if kind=="Plaza" or kind=="Arcade":
+		check(styles.has(60) and pads.size()==6 and sides.size()==6,file+" bis an alle sechs Kanten gepflastert")
+	if kind=="Plaza":
+		check(bounds.end.y>.101 and bounds.end.y<.15 and faces<=(1350 if detail else 270),file+" über den Steinen ohne zusätzliche Wegverbindungen")
+	elif kind=="Arcade":
+		check(styles.has(63) and styles.has(64) and bounds.end.y>2.66 and bounds.size.x>1.92,file+" mit Laterne unter dem Bogen")
+	elif kind=="Clocktower":
+		check(clocks.size()==8 and styles.has(6) and styles.has(66) and bounds.end.y>4.06,file+" vier Zifferblätter mit Zeigern und Glocke")
+	elif kind in ["Bakery","Cafe","Townhouse","Florist"]:
+		check(styles.has(1) and styles.has(3) and styles.has(6) and bounds.end.y>2.28,file+" mit Gebälk, Putz und Abendlicht")
+	if kind=="Bakery": check(racks.has(0) and styles.has(51) and styles.has(68),file+" mit Broten, Feuer und rauchendem Kamin")
+	if kind in ["Cafe","Bistro","Florist","FlowerCart"]:
+		check(racks.has(0) and racks.has(1) and racks.has(2),file+" mit drei Lieferungen")
+	if kind in ["Florist","FlowerCart"]: check(styles.has(65) and styles.has(69),file+" mit Blütenfarben aus dem Garten")
+	if kind=="Bistro": check(bounds.size.y>1.04 and bounds.size.z>1.53,file+" mit zwei Stühlen")
 
 func seasonal_shape(kind,file,arrays):
 	var points=arrays[Mesh.ARRAY_VERTEX]
@@ -236,20 +285,28 @@ func verify():
 	var sky=ProjectSettings.get_setting("shader_globals/garden_sky",{})
 	check(sky.get("type","")=="vec2" and sky.get("value",null)==Vector2.ZERO,
 		"Eine gemeinsame Dämmerung und Niederschlagsstärke für alle Gartengruppen")
-	for name in ["garden","botany","canopy","joinery","waterworks","courtyard","harbour","edging"]:
+	for name in ["garden","botany","canopy","joinery","waterworks","courtyard","harbour","village","edging"]:
 		var shader=load("res://shaders/"+name+".gdshader")
 		var separate=shader.get_shader_uniform_list().filter(func(x):return x.name in ["dusk","shower"])
 		check(separate.is_empty(),name+" braucht beim Wetterwechsel keine eigenen Aktualisierungen")
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
 	if flags.is_empty() or "voyage" in flags:freed_boat()
-	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+LINKS+RIMS+BOXES+SPANS
+	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+VILLAGE+LINKS+RIMS+BOXES+SPANS
 	if "boxes" in flags: tests=BOXES
 	if "spans" in flags: tests=SPANS
 	if "voyage" in flags: tests=[]
 	if "harbour" in flags: tests=HARBOUR
 	if "marsh" in flags: tests=HARBOUR.slice(0,3)
 	if "wharf" in flags: tests=HARBOUR.slice(3)
+	if "village" in flags: tests=VILLAGE
+	if "square" in flags: tests=VILLAGE.slice(0,2)
+	if "row" in flags: tests=["Townhouse","Clocktower"]
+	if "bread" in flags: tests=VILLAGE.slice(3,6)
+	if "bistro" in flags: tests=["Bistro"]
+	if "oven" in flags: tests=["Bakery"]
+	if "cafe" in flags: tests=["Cafe"]
+	if "flowercart" in flags: tests=VILLAGE.slice(6,8)
 	if "country" in flags: tests=COUNTRY
 	if "fresh" in flags: tests=COUNTRY.slice(0,4)
 	if "orchard" in flags: tests=COUNTRY.slice(4,6)
@@ -287,6 +344,7 @@ func verify():
 			check(invalid==0,file+" mit "+str(invalid)+" ungültigen Normalen oder Positionen")
 			if kind in SPANS:span_mesh(kind,file,arrays,bounds)
 			if kind in MOTION:seasonal_shape(kind,file,arrays)
+			if kind in VILLAGE: village_shape(kind,file,arrays,bounds,faces,lod=="")
 			if kind in COUNTRY:
 				var styles={}
 				var mobile={}
@@ -343,6 +401,7 @@ func verify():
 					check(styles.has(46) and styles.has(17) and styles.has(45),file+" mit Blüten, Stängeln und Blütenstaub")
 					check(bounds.end.y>.5 and bounds.end.y<1.91,file+" über der Wasserfläche")
 				elif kind=="Windtower":
+					check(styles.has(50),file+" mit Mehl aus bewässerten Weizenfeldern")
 					check(styles.has(29) and styles.has(30) and styles.has(4) and bounds.end.y>=3.55,
 						file+" vier Tuchflügel, ein Drehkreuz und ein eigenes Dach")
 				else:

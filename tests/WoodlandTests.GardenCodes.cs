@@ -32,8 +32,8 @@ public partial class WoodlandTests
 			GardenPlan.Parse(terrace.Replace("Vr","Vu"))==null,
 			"Keine Farbe für Moos, keine unbekannte Farbe und keine Drehung für Tulpen");
 
-		Check(GardenPaint.Models.Length==41 && GardenPaint.Models.Select(x=>x.Tool).Distinct().Count()==41,
-			"41 Werkzeuge mit eigenem Farbauftrag");
+		Check(GardenPaint.Models.Length==50 && GardenPaint.Models.Select(x=>x.Tool).Distinct().Count()==50,
+			"50 Werkzeuge mit eigenem Farbauftrag");
 		foreach (var (tool,target) in GardenPaint.Models)
 		for (int shade=1;shade<=6;shade++)
 		{

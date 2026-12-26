@@ -132,6 +132,20 @@ internal sealed record GardenPlan
 		return mask;
 	}
 
+	// Six bits suppress the light perimeter course where slabs meet.
+	// Keep the compass at path ends and under arches. Across a wide
+	// square leave two paving stones between matching motifs.
+	internal int SquareMask(HexCoord at)
+	{
+		var piece=At(at);
+		if (!piece.Square) return 0;
+		int mask=0;
+		for (int edge=0;edge<6;edge++)
+			if (At(HexDirections.GetNeighbor(at,edge)).Square) mask|=1<<((edge-piece.Turn+6)%6);
+		if (piece.Tool==GardenTool.Plaza && (mask&(mask-1))!=0 && (at.Q-at.R)%3!=0) mask|=64;
+		return mask;
+	}
+
 	// A bit refers to the vertex between two consecutive edges. An open
 	// footbridge has handrails and cannot form a triangular junction.
 	internal int DeckJoints(HexCoord at)

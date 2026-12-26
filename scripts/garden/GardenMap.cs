@@ -138,7 +138,10 @@ internal partial class GardenMap : Control
 		_shapes.Hex(Center,r*.967f,MarkGroup(default)??new Color("edca76"));
 		System.Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
 		var at=_hovered??_active;
-		bool market=_water && _plan.At(_active).Tool==GardenTool.Market;
+		var shop=_water?_plan.At(_active):default;
+		bool market=shop.Tool==GardenTool.Market;
+		var order=shop.Orders?_flow.Delivery(_active):default;
+		ulong tradingArea=(shop.Orders || market)?GardenReach.Near[GardenPlan.IndexOf(_active)]:0;
 		int copies=at.Equals(default) ? 0 : GardenPlan.Copies(at,_brush,_pattern,points);
 		foreach (var cell in GardenPlan.Fields)
 		{
@@ -153,8 +156,17 @@ internal partial class GardenMap : Control
 			{
 				if (piece.Water)
 					fill=_flow.Flows(cell) ? piece.Source ? new("89e9f2") : new("3996b2") : new("b77953");
-				else if (market && _flow.Supply(_plan,_active,cell)!=0) fill=Gold;
-				else fill=_flow.Irrigates(cell) ? new("aadb81") : fill.Lerp(Slate,.55f);
+				else
+				{
+					ulong bit=GardenReach.At(cell);
+					if ((order.Direct&bit)!=0 || market && _flow.Supply(_plan,_active,cell)!=0) fill=Gold;
+					else if ((order.Sources&bit)!=0) fill=new("94cefe");
+					else
+					{
+						fill=_flow.Irrigates(cell) ? new("aadb81") : fill.Lerp(Slate,.55f);
+						if (tradingArea!=0 && (tradingArea&bit)==0) fill=fill.Lerp(Ink,.41f);
+					}
+				}
 			}
 			bool shore=_brush.Quay && _brush.Fits(cell);
 			if (_brush.Quay) fill=shore ? fill.Lerp(Water,.74f) : fill.Lerp(Slate,.568f);
@@ -194,7 +206,8 @@ internal partial class GardenMap : Control
 			if (piece.Empty) continue;
 			bool selected=cell.Equals(_active);
 			if (_paths && piece.Tool==GardenTool.Stones && !selected) continue;
-			bool dim=(_paths && !piece.Path || _water && !piece.Water && !_flow.Irrigates(cell)) && !selected;
+			bool dim=(_paths && !piece.Path || _water && !piece.Water && !_flow.Irrigates(cell) &&
+				(order.Sources&GardenReach.At(cell))==0) && !selected;
 			Picture(Point(cell),piece,r*(piece.Rim!=0?1.211f:piece.Rotates?1.38f:1.55f),new(1f,1f,1f,dim?.304f:1));
 		}
 		foreach (var cell in GardenPlan.Fields)
