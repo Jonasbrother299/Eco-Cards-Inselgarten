@@ -70,7 +70,7 @@ internal partial class GardenExhibit : Control
 
 	internal void Present(GardenPiece piece,bool box)
 	{
-		bool change=_object==null || piece.Tool!=_shown.Tool || piece.Drawbridge!=_shown.Drawbridge || piece.Rim!=_shown.Rim || _box!=box;
+		bool change=_object==null || piece.Tool!=_shown.Tool || piece.Second.Tool!=_shown.Second.Tool || piece.Drawbridge!=_shown.Drawbridge || piece.Rim!=_shown.Rim || _box!=box;
 		_box=box;
 		int turn=piece.Turn-_shown.Turn;
 		_shown=piece;
@@ -84,6 +84,11 @@ internal partial class GardenExhibit : Control
 				var plant=_garden.DisplayPlant(piece.Plant);
 				Trim(plant);
 				_object.AddChild(plant);
+			}
+			else if (piece.Mixed)
+			{
+				AddModel(GardenSeed.Model(piece.Tool));
+				AddModel(GardenSeed.Model(piece.Second.Tool),rotation:Pi);
 			}
 			else
 			{
@@ -104,7 +109,7 @@ internal partial class GardenExhibit : Control
 		}
 		foreach (var node in _object.GetChildren())
 			if (node is MeshInstance3D model && piece.Plant==PlantType.None)
-				model.SetInstanceShaderParameter("preview_dye",GardenPaint.Ink(piece));
+				model.SetInstanceShaderParameter("preview_dye",GardenPaint.Ink(piece.Mixed && model.GetIndex()==1 ? piece.OtherHalf : piece));
 		if (!change && turn!=0)
 		{
 			_aim=Wrap(_aim-turn*Pi/3,-Pi,Pi);
@@ -147,8 +152,8 @@ internal partial class GardenExhibit : Control
 	private void StartAngle()
 	{
 		_zoom=1;
-		_pitch=_box?.316f:_shown.Quay?.48f : _bounds.Size.Y<.742f?.742f:.321f;
-		_aim=(_shown.Drawbridge?-2.07f:_shown.Quay?-.718f:.361f)-_shown.Turn*Pi/3;
+		_pitch=_shown.Mixed?.58f:_box?.316f:_shown.Quay?.48f : _bounds.Size.Y<.742f?.742f:.321f;
+		_aim=(_shown.Mixed?1.154f:_shown.Drawbridge?-2.07f:_shown.Quay?-.718f:.361f)-_shown.Turn*Pi/3;
 		_yaw=_aim+(_garden.Still?0:.214f);
 		SetProcess(!_garden.Still);
 	}

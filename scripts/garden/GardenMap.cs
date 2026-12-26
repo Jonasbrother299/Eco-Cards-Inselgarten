@@ -341,6 +341,13 @@ internal partial class GardenMap : Control
 
 	private void Picture(Vector2 center,GardenPiece piece,float side,Color tone)
 	{
+		if (piece.Mixed)
+		{
+			var shift=new Vector2(.258f,.065f)*side;
+			Picture(center-shift,piece.OtherHalf,side*.742f,tone);
+			Picture(center+shift,piece with { Second=default },side*.742f,tone);
+			return;
+		}
 		var size=Vector2.One*side;
 		DrawTextureRectRegion(_art.Sheet,new(center-size*.5f,size),GardenPaint.Region(GardenPaint.Index(piece)),tone);
 	}

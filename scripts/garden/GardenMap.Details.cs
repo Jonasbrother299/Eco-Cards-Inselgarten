@@ -111,6 +111,7 @@ internal partial class GardenMap
 				var content=plan.At(cell);
 				int type=(int)content.Tool;
 				_numbers[type]++;
+				if (content.Mixed && content.Tool!=content.Second.Tool) _numbers[(int)content.Second.Tool]++;
 				_rims[(int)content.Rim]++;
 				if (content.Path) _roads++;
 			}
@@ -298,6 +299,7 @@ internal partial class GardenMap
 	private static string Describe(GardenPiece p)
 	{
 		if (p.Tool==GardenTool.Erase && p.Rim!=0) return GardenEdging.Name(p.Rim);
+		if (p.Mixed) return GardenPiece.Name(p.Tool)+"\n+ "+GardenPiece.Name(p.Second.Tool)+$"\n{p.Turn*60}°"+(p.Rim!=0?" · "+GardenEdging.Name(p.Rim):"");
 		string name=p.Title;
 		if (p.Rotates) name+=$"\n{p.Turn*60}°";
 		if (p.Tint!=0) name+=(p.Rotates ? " · " : "\n")+GardenPaint.Names[p.Tint];

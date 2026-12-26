@@ -23,7 +23,7 @@ internal partial class GardenStudio : CanvasLayer
 	// The preview is never written to the slot or the editor's undo stack.
 	private GardenPlan _tour, _rendered;
 	internal GardenPlan Plan => _stroke ?? _scene ?? _tour ?? _history.Now;
-	private GardenPiece Brush => Edging ? new(GardenTool.Erase,0,0,_rim) : PresetFor(_tool);
+	private GardenPiece Brush => Edging ? new(GardenTool.Erase,0,0,_rim) : PresetFor(_tool) with { Second=_second };
 	private GardenPiece PresetFor(GardenTool tool) =>
 		new(tool,_rotation,_tints[(int)tool],Drawbridge:tool==GardenTool.Pier && _longPier);
 	private void SelectPier(bool span)
@@ -145,10 +145,11 @@ internal partial class GardenStudio : CanvasLayer
 		_props.Display(before,Plan,!OnMap && _tour==null);
 	}
 
-	private void Choose(GardenTool tool)
+	private void Choose(GardenTool tool,GardenSeed companion=default)
 	{
 		CancelMove();
 		_tool=tool;
+		_second=companion;
 		if (Edging) _tab=_centreTab;
 		if (tool!=GardenTool.Erase)
 		{
@@ -195,9 +196,11 @@ internal partial class GardenStudio : CanvasLayer
 			return;
 		}
 		if (!Brush.Rotates) return;
-		if (_field?.Data.Coord is { } coord && Plan.At(coord).Tool == _tool)
+		if (_field?.Data.Coord is { } coord && Plan.At(coord).Tool == _tool &&
+			Plan.At(coord).Second.Tool==Brush.Second.Tool)
 		{
 			_tints[(int)_tool]=Plan.At(coord).Tint;
+			_second=Plan.At(coord).Second;
 			_rotation = (Plan.At(coord).Turn+1)%6;
 			Commit(Plan.Stamp(coord,Brush,_pattern));
 		}

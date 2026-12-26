@@ -56,7 +56,7 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	internal bool Has(GardenTool crop) => Tool==crop || Mixed && Second.Tool==crop;
 	internal GardenPiece OtherHalf => Mixed ? new(Second.Tool,(Turn+3)%6,Second.Tint) : default;
 	internal bool Quay => Tool is >=GardenTool.Pier and <=GardenTool.Beacon;
-	internal string Title => Drawbridge ? "Klappbrücke" : Name(Tool);
+	internal string Title => Mixed ? Name(Tool)+" + "+Name(Second.Tool) : Drawbridge ? "Klappbrücke" : Name(Tool);
 	internal string Model(HexCoord p) => Mixed ? GardenSeed.Model(Tool) : Drawbridge ? GardenSpan.At(p).Model : Tool.ToString();
 	internal bool Fits(HexCoord p) => !Quay || (Drawbridge ? GardenShore.Crossing(p) : GardenShore.Free(p));
 	public bool Path => Quay || Tool is GardenTool.Stones or GardenTool.Arbor or GardenTool.Boardwalk or GardenTool.Gate

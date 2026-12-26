@@ -47,7 +47,7 @@ internal partial class GardenStudio
 			if (piece.Tool==GardenTool.Pier) SelectPier(piece.Drawbridge);
 			if (piece.Rotates) _rotation=piece.Turn;
 			_tints[(int)piece.Tool]=piece.Tint;
-			Choose(piece.Tool);
+			Choose(piece.Tool,piece.Second);
 		}
 		if (_field==null) Select(NextField(Vector2.Zero));
 	}

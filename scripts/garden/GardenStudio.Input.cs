@@ -54,6 +54,11 @@ internal partial class GardenStudio
 
 	public override void _Input(InputEvent e)
 	{
+		if (Mixing)
+		{
+			if (SeedInput(e)) GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (InCatalogue)
 		{
 			if (_catalogue.Handle(e)) GetViewport().SetInputAsHandled();
@@ -151,6 +156,7 @@ internal partial class GardenStudio
 		}
 		else switch (key.Keycode)
 		{
+			case Key.A: MixSeeds(); break;
 			case Key.I: Catalogue(); break;
 			case Key.U: ToggleEdging(); break;
 			case Key.D: StartGroup(); break;
@@ -202,7 +208,7 @@ internal partial class GardenStudio
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (InCatalogue || _menu.Visible || _walk!=null || _flight!=null || _swatches.Visible) return;
+		if (Mixing || InCatalogue || _menu.Visible || _walk!=null || _flight!=null || _swatches.Visible) return;
 		if (Routing)
 		{
 			RoutePointer(e);

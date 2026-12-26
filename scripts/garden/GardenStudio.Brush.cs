@@ -25,7 +25,7 @@ internal partial class GardenStudio
 					_rotation = sample.Turn;
 					if (sample.Tool==GardenTool.Pier) SelectPier(sample.Drawbridge);
 					_tints[(int)sample.Tool]=sample.Tint;
-					Choose(sample.Tool);
+					Choose(sample.Tool,sample.Second);
 				}
 				return true;
 			}

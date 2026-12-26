@@ -65,13 +65,15 @@ internal partial class GardenStudio
 				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = Control.MouseFilterEnum.Ignore
 			},21,6,81,81);
 		}
-		_undo = Tool(_shelf,"Undo","Zurück",1227,64,95,55,() => StepHistory(false),19);
-		_redo = Tool(_shelf,"Redo","Vor",1331,64,95,55,() => StepHistory(true),19);
+		_undo = Tool(_shelf,"Undo","Zurück",1227,62,95,37,() => StepHistory(false),19);
+		_redo = Tool(_shelf,"Redo","Vor",1331,62,95,37,() => StepHistory(true),19);
 		_undo.TooltipText = "Rückgängig   ·   Strg+Z";
 		_redo.TooltipText = "Wiederholen   ·   Strg+Y";
-		_rotate = Tool(_shelf,"Rotate","R · 0°",1227,127,95,56,Turn,18);
+		_rotate = Tool(_shelf,"Rotate","R · 0°",1227,104,95,37,Turn,18);
 		_rotate.TooltipText="Um 60° drehen   ·   R";
 		BuildColours();
+		_mixButton=Tool(_shelf,"MixSeeds","Mischbeet  ·  A",1227,146,199,38,MixSeeds,18);
+		_mixButton.TooltipText="Zwei Pflanzensorten und Farben in einem Beet zusammenstellen.";
 		_tip = Panel(_palette,0,0,847,48,new("102d2bf5"),13,1);
 		_hint = Text(_tip,"",7,1,833,46,20,Paper,true,center:true);
 		BuildMenu();
@@ -155,6 +157,9 @@ internal partial class GardenStudio
 		_rotate.TooltipText=pier ? "Steg oder Klappbrücke bauen   ·   R" : "Um 60° drehen   ·   R";
 		_rotate.AddThemeFontSizeOverride("font_size",pier?16:18);
 		ShowColour();
+		Style(_mixButton,18,Brush.Mixed);
+		_mixButton.Text=Brush.Mixed ? "Mischung   ·   A" : "Mischbeet   ·   A";
+		_mixButton.TooltipText=Brush.Mixed ? Brush.Title : "Zwei Sorten in einem Beet zusammenstellen.";
 		if (toolChanged) Hint(Edging ? RimAdvice(_rim) : Advice(Brush));
 		UpdatePreview();
 	}

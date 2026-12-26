@@ -71,7 +71,7 @@ internal partial class GardenStudio
 			("Strg + Klick","Objekt, Farbe und Winkel holen"),
 			("M  /  D","Versetzen / Gruppe kopieren"),
 			("X","Einzeln, Spiegel, Dreier, Kranz"),
-			("R  /  C","Drehen / Farbkasten öffnen"),
+			("R  /  C  /  A","Drehen / Farben / Mischbeet"),
 			("Entf  /  0","Entfernen  /  Spaten wählen"),
 			("Strg + Z  /  Strg + Y","Rückgängig  /  Wiederholen")
 		});

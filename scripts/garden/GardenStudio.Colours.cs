@@ -14,7 +14,7 @@ internal partial class GardenStudio
 
 	private void BuildColours()
 	{
-		_colours=Tool(_shelf,"Colours","Farbe · C",1331,127,95,56,ToggleColours,16);
+		_colours=Tool(_shelf,"Colours","Farbe · C",1331,104,95,37,ToggleColours,16);
 		_swatches=Panel(_palette,0,0,1440,196,new("0b2928f8"),19,2);
 		_swatches.Name="Farbkasten";
 		_swatches.MouseFilter=Control.MouseFilterEnum.Stop;
@@ -39,9 +39,9 @@ internal partial class GardenStudio
 
 	private void ShowColour()
 	{
-		_colours.Disabled=!Brush.Paintable || _origin.HasValue;
-		_colours.Text=Brush.Tint==0 ? "Farbe · C" : GardenPaint.Names[Brush.Tint]+" · C";
-		_colours.TooltipText=Brush.Paintable ? "Farbe für den nächsten Pinselstrich wählen   ·   C" :
+		_colours.Disabled=!Brush.Paintable && !Brush.Mixed || _origin.HasValue;
+		_colours.Text=Brush.Mixed?"Farben · C":Brush.Tint==0 ? "Farbe · C" : GardenPaint.Names[Brush.Tint]+" · C";
+		_colours.TooltipText=Brush.Mixed?"Beide Pflanzen und Farben wählen.":Brush.Paintable ? "Farbe für den nächsten Pinselstrich wählen   ·   C" :
 			"Farben gibt es für Blüten, Bänke und viele Bauten.";
 		if (Brush.Paintable)
 			_pictures[(int)_tool-_tab*GardenPiece.PerPage].Texture=Painted(_tool);
@@ -59,6 +59,7 @@ internal partial class GardenStudio
 	private void ToggleColours()
 	{
 		if (_swatches.Visible) { CloseColours(); return; }
+		if (Brush.Mixed && !_colours.Disabled) { MixSeeds(); return; }
 		if (_colours.Disabled)
 		{
 			Hint("Wähle zum Färben eine Blüte, eine Bank oder ein Bauwerk.");
