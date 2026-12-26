@@ -225,7 +225,7 @@ internal partial class GardenProps : Node3D
 		_camera = camera;
 		for (int lod=0;lod<2;lod++)
 			_paint[(int)Coat.Court,lod].SetShaderParameter("strolling",camera is GardenWalk);
-		Refresh(ToLocal(camera.GlobalPosition),false);
+		Refresh(ToLocal(camera.GlobalPosition),false,true);
 	}
 
 	public override void _Process(double delta)
@@ -237,14 +237,20 @@ internal partial class GardenProps : Node3D
 			RenderingServer.GlobalShaderParameterSet(TimeKey,Clock);
 		}
 		if (_items.Count==0) return;
+		if (Lit && _pools.Fading)
+		{
+			_pools.Step(Still?1:(float)delta);
+			ProjectLights();
+		}
 		var eye = ToLocal(_camera.GlobalPosition);
 		if (_eye.DistanceSquaredTo(eye)>.09f) Refresh(eye,false);
 	}
 
-	private void Refresh(Vector3 eye,bool changed)
+	private void Refresh(Vector3 eye,bool changed,bool cut=false)
 	{
+		if (changed || cut || (Lit && _lanterns.Count>_lights.Length))
+			LightNearest(eye,changed || cut || eye.DistanceSquaredTo(_eye)>9);
 		_eye = eye;
-		LightNearest(eye);
 		// Two batches per piece at most. A small hysteresis prevents repeated
 		// switches when the camera settles on a boundary.
 		if (changed)

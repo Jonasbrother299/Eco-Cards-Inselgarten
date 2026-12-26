@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 
 public partial class WoodlandTests
 {
@@ -74,9 +75,56 @@ public partial class WoodlandTests
 		finally { node.Free(); }
 	}
 
+	private void CheckNightLights()
+	{
+		var positions=new System.Collections.Generic.List<Vector3>();
+		for (int i=0;i<60;i++) positions.Add(new(i,1,1));
+		var lights=new GardenLights(5);
+		lights.Focus(positions,new(2,2,1),true);
+		float At(int x)
+		{
+			for (int i=0;i<lights.Count;i++)
+				if (lights[i].At==positions[x]) return lights[i].Amount;
+			return 0;
+		}
+		Check(lights.Count==5 && At(0)==1 && At(4)==1 && At(5)==0 && !lights.Fading,
+			"Die fünf nächsten Laternen beleuchten den Boden");
+		lights.Focus(positions,new(3,2,1),false);
+		Check(At(0)==1 && lights.Fading,"Kein Sprung beim Wechsel zur nächsten Laterne");
+		lights.Step(.087f);
+		Check(At(0) is >0 and <1 && At(5)==0 && At(2)==1 && At(4)==1,
+			"Gemeinsame Lampen bleiben hell, die hinterste blendet aus");
+		lights.Focus(positions,new(2,2,1),false);
+		lights.Step(.24f);
+		Check(!lights.Fading && At(0)==1 && At(5)==0,"Nach einer Umkehr geht kein Schein verloren");
+		lights.Focus(positions,new(3,2,1),false);
+		lights.Step(.23f);
+		Check(At(0)==0 && At(5) is >0 and <1 && At(4)==1,"Die neue Lichtquelle blendet ein");
+		lights.Step(.35f);
+		Check(!lights.Fading && At(5)==1,"Auch bei einem langen Bild endet der Übergang vollständig");
+		for (int i=0;i<60;i++)
+		{
+			var eye=new Vector3(i,3,7);
+			lights.Focus(positions,eye,false);
+			lights.Step(.07f);
+			lights.Focus(positions,eye,false);
+			lights.Step(.5f);
+			var reference=positions.OrderBy(p=>eye.DistanceSquaredTo(p)).Take(5);
+			Check(!lights.Fading && lights.Count==5 && reference.All(p=>At((int)p.X)==1),
+				"Beleuchtung folgt der Kamera bei Position "+i);
+		}
+		lights.Focus(positions,new(7,3,2),true);
+		Check(At(7)==1 && At(57)==0 && !lights.Fading,"Bei einem Kameraschnitt ist der neue Blick sofort hell");
+		lights.Focus(new(){positions[4]},Vector3.Zero,true);
+		Check(lights.Count==1 && At(4)==1 && At(8)==0,"Freie Plätze nach dem Entfernen von Laternen");
+		lights.Focus(new(),Vector3.Zero,true);
+		Check(lights.Count==0 && !lights.Fading,"Keine Lampen in einem leeren Garten");
+	}
+
 	private void CheckMeadow()
 	{
 		CheckInstances();
+		CheckNightLights();
 		// 16 sprays, each made of three crossed quads. Never lose a whole
 		// leaf cluster when switching distance, even at the farthest level.
 		var source=new int[16*18];

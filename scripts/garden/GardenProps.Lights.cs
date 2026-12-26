@@ -3,12 +3,13 @@ using Godot;
 internal partial class GardenProps
 {
 	private OmniLight3D[] _lights;
+	private GardenLights _pools;
 	private MultiMeshInstance3D _glows;
 	private float _night;
 	private bool Lit => _night>.001f;
 
 	// Use the very same twilight factor for the glass, pools of light and
-	// additive haloes. Sorting and uploads are only needed at dusk or when
+	// additive haloes. Selection and uploads are needed at dusk or when
 	// the active camera or the set of lanterns actually changes.
 	private void LanternLight(float t)
 	{
@@ -23,7 +24,7 @@ internal partial class GardenProps
 		}
 		if (!Lit) return;
 		((ShaderMaterial)_glows.MaterialOverride).SetShaderParameter("brightness",amount);
-		foreach (var lamp in _lights) lamp.LightEnergy=2.73f*amount;
+		for (int i=0;i<_pools.Count;i++) _lights[i].LightEnergy=2.73f*amount*_pools[i].Amount;
 	}
 
 	private void AddLamp(Transform3D at,GardenPiece piece)
@@ -52,6 +53,7 @@ internal partial class GardenProps
 		// Only the nearest lanterns cast light. Even at sixty lamps the
 		// number of lights passed to the renderer is bounded.
 		_lights = new OmniLight3D[detail==GraphicsDetail.Economy ? 2 : 5];
+		_pools=new(_lights.Length);
 		for (int i=0;i<_lights.Length;i++)
 		{
 			_lights[i] = new OmniLight3D
@@ -85,15 +87,27 @@ internal partial class GardenProps
 		mesh.VisibleInstanceCount = _halos.Count;
 	}
 
-	private void LightNearest(Vector3 eye)
+	private void LightNearest(Vector3 eye,bool snap=true)
 	{
-		if (Lit && _lanterns.Count>_lights.Length)
-			_lanterns.Sort((a,b) => eye.DistanceSquaredTo(a).CompareTo(eye.DistanceSquaredTo(b)));
+		if (!Lit)
+		{
+			foreach (var lamp in _lights) lamp.Hide();
+			return;
+		}
+		bool immediate=snap || Still || _lanterns.Count<=_lights.Length;
+		_pools.Focus(_lanterns,eye,immediate);
+		if (immediate) ProjectLights();
+	}
+
+	private void ProjectLights()
+	{
 		for (int i=0;i<_lights.Length;i++)
 		{
-			var lamp = _lights[i];
-			lamp.Visible = Lit && i<_lanterns.Count;
-			if (lamp.Visible) lamp.Position = _lanterns[i];
+			var lamp=_lights[i];
+			lamp.Visible=i<_pools.Count;
+			if (i>=_pools.Count) continue;
+			lamp.Position=_pools[i].At;
+			lamp.LightEnergy=2.73f*_night*_pools[i].Amount;
 		}
 	}
 }
