@@ -21,7 +21,13 @@ internal partial class GardenProps : Node3D
 	private static readonly StringName DyeKey="preview_dye";
 	private static readonly StringName TimeKey="garden_clock";
 	internal bool Still { get; set; }
-	public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(TimeKey,-1f);
+	private static readonly StringName SkyKey="garden_sky";
+	private Vector2 _weather;
+	public override void _ExitTree()
+	{
+		RenderingServer.GlobalShaderParameterSet(TimeKey,-1f);
+		RenderingServer.GlobalShaderParameterSet(SkyKey,Vector2.Zero);
+	}
 
 	internal GardenWater Water { get; private set; }
 	private enum Coat { Old, Leaf, Wood, Water, Crown, Court, Edge }
@@ -124,11 +130,10 @@ internal partial class GardenProps : Node3D
 	internal void Sky(float night,float shower)
 	{
 		LanternLight(night);
-		foreach (var material in _paint)
-		{
-			material.SetShaderParameter("dusk",night);
-			material.SetShaderParameter("shower",shower);
-		}
+		var current=new Vector2(night,shower);
+		if (current==_weather) return;
+		_weather=current;
+		RenderingServer.GlobalShaderParameterSet(SkyKey,current);
 	}
 
 	internal void Display(GardenPlan before,GardenPlan plan,bool animate=true)

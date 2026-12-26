@@ -4,11 +4,9 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 #include "pigments.gdshaderinc"
 global uniform vec4 mill_season;
 global uniform float garden_clock;
-uniform float shower=0.;
 
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform bool distant = false;
-uniform float dusk : hint_range(0.,1.) = 0.;
 
 varying flat int finish;
 varying vec3 pigment;
@@ -67,7 +65,7 @@ void fragment() {
 		float flame = 1. - smoothstep(.085,.264,abs(point.y-1.21));
 		float flicker = .93 + .053 * sin(garden_clock*5.7+phase) + .026 * cos(garden_clock*9.95 + phase);
 		light = mix(pigment * vec3(1.,.51,.13),vec3(1.,.77,.27),flame)
-				* (.55 + dusk*3.82) * flicker;
+				* (.55 + DUSK*3.82) * flicker;
 		base *= .52;
 	} else if (finish == 7) {
 		base = mix(base,vec3(.67,.185,.049)*(.57+wash),mill_season.z);
@@ -87,7 +85,7 @@ void fragment() {
 	}
 	float wet = 1.0-smoothstep(-.075,.115,point.y);
 	base *= 1.0-.33*wet;
-	ALBEDO = base*(1.-shower*.089);
+	ALBEDO = base*(1.-SHOWER*.089);
 	EMISSION = light + base * .093;
-	ROUGHNESS = rough-.19*wet-.094*shower;
+	ROUGHNESS = rough-.19*wet-.094*SHOWER;
 }

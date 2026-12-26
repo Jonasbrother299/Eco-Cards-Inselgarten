@@ -25,14 +25,14 @@ void vertex() {
 	if (finish == 17 || finish == 18 || finish == 26) {
 		// All vertices of a bloom follow the same smooth field as its
 		// stem. Quadratic falloff keeps the root stationary.
-		float sway = (.037+shower*.019)*gust*h*h;
+		float sway = (.037+SHOWER*.019)*gust*h*h;
 		VERTEX.xz += vec2(.88,.33)*(sway+.023*h*local);
 		VERTEX.y += h*(spring-.017*gust*gust*h);
 		NORMAL.xy = bend(-sway*.396)*NORMAL.xy;
 	} else if (finish>=19 && finish<=25) {
 		bool branch = finish==19;
 		float weight = smoothstep(.34,3.8,h);
-		float sway = weight*gust*(.065+shower*.02);
+		float sway = weight*gust*(.065+SHOWER*.02);
 		float flutter = (branch?0.:.024)*local;
 		if (finish==25) flutter *= 2.45;
 		VERTEX.xz += vec2(.85,.44)*(sway+flutter);

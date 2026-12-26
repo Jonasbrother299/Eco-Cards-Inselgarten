@@ -58,7 +58,7 @@ func capture():
     var colour = ShaderMaterial.new()
     colour.shader = load("res://shaders/garden.gdshader")
     colour.set_shader_parameter("brush",load("res://shaders/leaves/windnoise.tres"))
-    colour.set_shader_parameter("dusk",.21)
+    RenderingServer.global_shader_parameter_set("garden_sky",Vector2(.21,0))
     var prop = MeshInstance3D.new()
     prop.material_override = colour
     viewport.add_child(prop)
@@ -95,7 +95,6 @@ func capture():
             colour.shader=load("res://shaders/"+shader+".gdshader")
             if shader=="canopy": colour.set_shader_parameter("sprays",load("res://assets/models/plants/birch/textures/leaves.png"))
             colour.set_shader_parameter("brush",load("res://shaders/leaves/windnoise.tres"))
-            colour.set_shader_parameter("dusk",.21)
             colour.set_shader_parameter("gallery",true)
             if name in ["Apple","Strawberry","Tomato","Pumpkin","Currant","Vine","Raised"]:
                 RenderingServer.global_shader_parameter_set("mill_season",Vector4(0,1,0,0))

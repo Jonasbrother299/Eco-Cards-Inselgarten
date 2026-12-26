@@ -38,7 +38,7 @@ void vertex() {
 		NORMAL.xy = spin * NORMAL.xy;
 	} else if (finish == 27 || (finish == 28 && point.z>.133 && point.y<2.1)) {
 		float weight=sin(point.z*1.451);
-		VERTEX.x += weight*(.063+.022*shower)*sin(2.47*t+phase+.4*point.z);
+		VERTEX.x += weight*(.063+.022*SHOWER)*sin(2.47*t+phase+.4*point.z);
 		VERTEX.y += weight*.016*sin(4.09*t+phase);
 	} else if (finish == 32) {
 		float h = max(0.,point.y-.419);
@@ -78,12 +78,12 @@ void fragment() {
 	} else if (finish==29) {
 		glow=base*.105;
 	} else if (finish==28) {
-		glow=base*(.79+3.307*dusk)*(.94+.146*sin(garden_clock*1.87+phase+point.z*3.1));
+		glow=base*(.79+3.307*DUSK)*(.94+.146*sin(garden_clock*1.87+phase+point.z*3.1));
 		shine=.266;
 	} else if (finish==32) {
 		float heat=smoothstep(.334,.933,point.y);
 		base=mix(vec3(1.,.624,.112),pigment*vec3(1.,.092,.028),heat);
-		glow=base*(1.19+1.471*dusk);
+		glow=base*(1.19+1.471*DUSK);
 	} else if (finish==33) {
 		base*=wet*wet;
 		glow=base*5.;
@@ -95,13 +95,13 @@ void fragment() {
 		float glint=smoothstep(.844,1.,stripe)*.279;
 		base=mix(base*vec3(.36,.743,.899),vec3(.76,.961,.91),edge*.481+glint);
 		vec3 inside=vec3(1.,.456,.093)*(.722+.349*grain);
-		base=mix(base,inside,dusk*.891);
-		glow=base*(.116+.875*dusk);
+		base=mix(base,inside,DUSK*.891);
+		glow=base*(.116+.875*DUSK);
 		shine=.149;
 	}
 	if (finish!=32 && finish!=33 && finish!=28 && finish!=41)
 		base=weathered(base,grain,slope);
 	ALBEDO=base;
 	EMISSION=glow+base*.086;
-	ROUGHNESS=shine-shower*.12;
+	ROUGHNESS=shine-SHOWER*.12;
 }

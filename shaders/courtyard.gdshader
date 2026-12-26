@@ -32,7 +32,7 @@ void vertex() {
 		float weight=smoothstep(.22,.96,edge+max(0.,1.79-point.y));
 		float wave=phase+t*3.46+dot(point.xz,vec2(4.53,3.8));
 		float flap=sin(wave)+.42*cos(2.46*wave+.71*t);
-		VERTEX+=weight*flap*vec3(.014,.019,.027)*(1.+shower*.71);
+		VERTEX+=weight*flap*vec3(.014,.019,.027)*(1.+SHOWER*.71);
 	} else if (finish==49) {
 		float drop=max(0.,2.34-point.y);
 		float sway=sin(phase+t*2.83+point.x*1.55+point.z*2.35);
@@ -82,8 +82,8 @@ void fragment() {
 	} else if (finish==4 || finish==9 || finish==5) {
 		shine=.39;
 	} else if (finish==6) {
-		base=mix(base*vec3(.83,.9,1.),vec3(1.,.452,.081),dusk);
-		glow=base*(.211+1.548*dusk+.095*sin(garden_clock*2.51+phase));
+		base=mix(base*vec3(.83,.9,1.),vec3(1.,.452,.081),DUSK);
+		glow=base*(.211+1.548*DUSK+.095*sin(garden_clock*2.51+phase));
 		shine=.201;
 	} else if (finish==48 || finish==11) {
 		float fold=distant?0.:.049*cos(point.x*29.31+point.z*24.6);
@@ -100,5 +100,5 @@ void fragment() {
 	if (finish!=6 && finish!=51) base=weathered(base,grain,slope);
 	ALBEDO=base;
 	EMISSION=glow+base*.086;
-	ROUGHNESS=shine-shower*.12;
+	ROUGHNESS=shine-SHOWER*.12;
 }

@@ -17,7 +17,7 @@ void vertex() {
 	if (finish==17 || finish==18 || finish==45) {
 		float local=phase+course*1.48;
 		float breeze=sin(1.817*t+local)+.38*sin(local*1.511-3.78*t);
-		float sway=breeze*h*h*(.264+.173*shower);
+		float sway=breeze*h*h*(.264+.173*SHOWER);
 		VERTEX.xz+=vec2(.929,.518)*sway;
 		VERTEX.y+=h*(.048*wet+.103*sin(local*4.711)-.049*breeze*breeze*h);
 		NORMAL.xy=bend(-sway*.758)*NORMAL.xy;
@@ -46,8 +46,8 @@ void fragment() {
 		glow=base*(.147+.114*wet)*(1.-.783*mill_season.w);
 	} else if (finish==14 || finish==15) {
 		float flicker=.076*sin(phase+garden_clock*7.31)+.032*sin(phase*6.79-garden_clock*12.);
-		base=mix(base,vec3(1.,.437,.076),dusk*.82);
-		glow=base*(.15+(1.84+flicker)*dusk)*(finish==15?1.54:.88);
+		base=mix(base,vec3(1.,.437,.076),DUSK*.82);
+		glow=base*(.15+(1.84+flicker)*DUSK)*(finish==15?1.54:.88);
 		shine=.236;
 	} else if (finish==1) {
 		float lines=distant?.5:texture(brush,UV*vec2(.697,7.17)).r;
@@ -60,5 +60,5 @@ void fragment() {
 	if (finish!=14 && finish!=15) base=weathered(base,grain,slope);
 	ALBEDO=base;
 	EMISSION=glow+base*.117;
-	ROUGHNESS=shine-shower*.12;
+	ROUGHNESS=shine-SHOWER*.12;
 }

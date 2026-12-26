@@ -75,6 +75,13 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
+	var sky=ProjectSettings.get_setting("shader_globals/garden_sky",{})
+	check(sky.get("type","")=="vec2" and sky.get("value",null)==Vector2.ZERO,
+		"Eine gemeinsame Dämmerung und Niederschlagsstärke für alle Gartengruppen")
+	for name in ["garden","botany","canopy","joinery","waterworks","courtyard","edging"]:
+		var shader=load("res://shaders/"+name+".gdshader")
+		var separate=shader.get_shader_uniform_list().filter(func(x):return x.name in ["dusk","shower"])
+		check(separate.is_empty(),name+" braucht beim Wetterwechsel keine eigenen Aktualisierungen")
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
 	var tests=BOTANY+BUILD+WATER+COURT+LINKS+RIMS

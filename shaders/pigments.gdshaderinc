@@ -2,6 +2,11 @@
 // surface. Keep light and dark brush marks from the individual vertices.
 instance uniform int preview_dye = 0;
 
+// One weather change for all seven shader families, at either distance.
+global uniform vec2 garden_sky;
+#define DUSK garden_sky.x
+#define SHOWER garden_sky.y
+
 vec3 stain(vec3 source, int surface, int stamp) {
 	int shade=stamp&7;
 	if (shade==0 || (stamp>>3)!=surface) return source;

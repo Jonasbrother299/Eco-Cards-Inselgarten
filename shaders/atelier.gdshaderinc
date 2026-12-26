@@ -7,8 +7,6 @@ global uniform float garden_clock;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform bool distant = false;
 uniform bool gallery = false;
-uniform float dusk : hint_range(0.,1.) = 0.;
-uniform float shower : hint_range(0.,1.) = 0.;
 
 varying flat int finish;
 varying vec3 pigment;
@@ -40,7 +38,7 @@ float finish_wash(vec3 p) {
 vec3 weathered(vec3 tint,float grain,float incline) {
 	float frost = smoothstep(.3,.9,incline+grain*.19)*mill_season.w;
 	tint *= .88+.222*grain;
-	tint *= 1.-shower*.123*(1.-mill_season.w);
+	tint *= 1.-SHOWER*.123*(1.-mill_season.w);
 	tint = mix(tint,vec3(.766,.892,1.)*(.86+.25*grain),frost);
 	return tint*(.75+.25*smoothstep(-.05,.17,point.y));
 }

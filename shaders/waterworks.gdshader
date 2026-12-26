@@ -184,7 +184,7 @@ void fragment() {
 			base=mix(base,vec3(.198,.567,.553),line*.287+edge*.274);
 			base=mix(base,vec3(.258,.609,.707),mill_season.w*.699);
 			base=mix(base,vec3(.661,.919,.94),.196*gleam+.51*crest_glow);
-			glow=base*(.175+.201*dusk)+vec3(.215,.506,.46)*(.4*gleam+crest_glow);
+			glow=base*(.175+.201*DUSK)+vec3(.215,.506,.46)*(.4*gleam+crest_glow);
 			shine=.316;
 		} else {
 			float dist=length(point.xz);
@@ -200,7 +200,7 @@ void fragment() {
 			base=mix(base,vec3(.307,.696,.759),mill_season.w*.632);
 			float surge=wet*(1.-smoothstep(.0,.75,abs(crest)));
 			base=mix(base,vec3(.85,.984,1.),surge*.726);
-			glow=base*(.158+.104*dusk+.36*surge);
+			glow=base*(.158+.104*DUSK+.36*surge);
 			shine=.236;
 		}
 	} else if ((finish>=35 && finish<=43) && finish!=38 && finish!=41) {
@@ -222,5 +222,5 @@ void fragment() {
 	}
 	ALBEDO=base;
 	EMISSION=glow+base*.116;
-	ROUGHNESS=shine-shower*.083;
+	ROUGHNESS=shine-SHOWER*.083;
 }
