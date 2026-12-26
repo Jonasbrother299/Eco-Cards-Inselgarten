@@ -9,6 +9,7 @@ const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Be
 const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
 const HARBOUR := ["Iris","Lotus","Marigold","Windtower","Pier","Seabench","Skiff","Boathouse","Beacon"]
 const RIMS := ["RimChickweed","RimStar","RimCrocus","RimFeather","RimClover","RimPebble","RimWicker","RimTimber","RimLight"]
+const BOXES := ["BoxPetunia","BoxLobelia","BoxViola","BoxBidens","BoxGeranium"]
 const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink","WallLink","DeckJoint"]
 # Row order of the icon sheet. IDs select the petal, roof, canvas or
 # other finish to tint, in the same shader that renders an edited garden.
@@ -168,7 +169,8 @@ func verify():
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
 	if flags.is_empty() or "voyage" in flags:freed_boat()
-	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+LINKS+RIMS
+	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+LINKS+RIMS+BOXES
+	if "boxes" in flags: tests=BOXES
 	if "voyage" in flags: tests=[]
 	if "harbour" in flags: tests=HARBOUR
 	if "marsh" in flags: tests=HARBOUR.slice(0,3)
@@ -221,6 +223,24 @@ func verify():
 					if kind in ["Skiff","Boathouse"]:check(styles.has(52) and styles.has(48),file+" mit schaukelndem Rumpf")
 					if kind=="Beacon":check(styles.has(14) and styles.has(48) and styles.has(53) and bounds.end.y>3.9,
 						file+" mit drehender Leuchte und farbigem Ring")
+			if kind in BOXES:
+				var styles={}
+				var shoots={}
+				var trails=0
+				for i in arrays[Mesh.ARRAY_VERTEX].size():
+					var at=arrays[Mesh.ARRAY_VERTEX][i]
+					var finish=arrays[Mesh.ARRAY_TEX_UV2][i]
+					styles[roundi(finish.x)]=true
+					if roundi(finish.x) in [17,18,45]:
+						shoots[roundi(finish.y*10)]=true
+						if at.z>.09 and at.y<-.062:trails+=1
+				check(styles.has(1) and styles.has(17) and styles.has(18) and styles.has(45),
+					file+" Holz, Blattgrün, Blüten und Staubgefäße")
+				check(shoots.size()>=4 and trails>4,file+" mit zeitversetzten und hängenden Trieben")
+				check(faces<=(238 if lod!="" else 2550),file+" als kleine Ergänzung am Gebäude")
+				check(bounds.position.x<-.309 and bounds.end.x>.309 and bounds.position.z<-.072 and
+					bounds.end.z<.305 and bounds.size.x<.939 and bounds.end.y<=.41 and bounds.end.y>.14 and
+					bounds.position.y>=-.394 and bounds.position.y<-.118,file+" passt ans Fenster "+str(bounds))
 			if kind in RIMS:
 				var styles={}
 				for uv in arrays[Mesh.ARRAY_TEX_UV2]:styles[roundi(uv.x)]=true
@@ -335,7 +355,7 @@ func verify():
 				check(faces<=1450 and faces<=whole,file+" bleibt unter 1.450 Dreiecken")
 				check(abs(shape.y-bounds.size.y)<maxf(.27,shape.y*.25),file+" wechselt die Höhe zu stark")
 			if "verbose" in flags: print("TEST ",kind,lod," ",faces," · ",bounds.size)
-		if kind not in LINKS and "mesh" not in flags:
+		if kind not in LINKS and kind not in BOXES and "mesh" not in flags:
 			var icon=ASSET+kind+".png"
 			if not ResourceLoader.exists(icon):
 				check(false,"Werkzeug ohne Vorschau "+kind)

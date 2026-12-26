@@ -35,7 +35,7 @@ if __name__ == "__main__":
     run("tests/WoodlandTests.tscn")
     run("--script", "res://tests/Playthrough.gd")
     run("--script", "res://tests/MillPlaythrough.gd")
-    for scene in ("GardenAssets", "GardenMeadow", "GardenCollection", "GardenAlbum", "GardenMove", "GardenPlaythrough", "GardenBatches", "GardenAtelier", "GardenWater", "GardenWeather", "GardenPaint", "GardenEdges", "GardenHarbour", "GardenClearance", "GardenVoyage", "GardenCrowded", "GardenCatalogue", "GardenCourt", "GardenGroups", "GardenRoutes", "GardenSteps", "GardenFlight"):
+    for scene in ("GardenAssets", "GardenMeadow", "GardenCollection", "GardenAlbum", "GardenMove", "GardenPlaythrough", "GardenBatches", "GardenAtelier", "GardenWater", "GardenWeather", "GardenPaint", "GardenEdges", "GardenBoxes", "GardenHarbour", "GardenClearance", "GardenVoyage", "GardenCrowded", "GardenCatalogue", "GardenCourt", "GardenGroups", "GardenRoutes", "GardenSteps", "GardenFlight"):
         run("--script", f"res://tests/{scene}.gd")
     run("--script", "res://tests/WorkshopPlaythrough.gd")
     run("--script", "res://tests/WorkshopMasters.gd")
@@ -47,5 +47,5 @@ if __name__ == "__main__":
         run("--script", "res://tests/SceneCycles.gd", graphics=True, resolution="800x450")
     if args.layouts:
         run("--script", "res://tests/Layouts.gd", graphics=True)
-        for scene in ("GardenBloom", "GardenGrass", "GardenMeadow", "GardenBatches", "GardenWater", "GardenWeather", "GardenPaint", "GardenEdges", "GardenHarbour", "GardenClearance", "GardenVoyage", "GardenCrowded", "GardenCatalogue", "GardenCourt", "GardenGroups", "GardenRoutes", "GardenSteps", "GardenFlight"):
+        for scene in ("GardenBloom", "GardenGrass", "GardenMeadow", "GardenBatches", "GardenWater", "GardenWeather", "GardenPaint", "GardenEdges", "GardenBoxes", "GardenHarbour", "GardenClearance", "GardenVoyage", "GardenCrowded", "GardenCatalogue", "GardenCourt", "GardenGroups", "GardenRoutes", "GardenSteps", "GardenFlight"):
             run("--script", f"res://tests/{scene}.gd", graphics=True, resolution="960x540")

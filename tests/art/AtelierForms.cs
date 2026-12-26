@@ -78,6 +78,11 @@ internal sealed partial class MillJoinery
 			case "Boathouse": Wharf(GardenTool.Boathouse); break;
 			case "Voyage": Rowboat(true); Wake(); break;
 			case "Beacon": Wharf(GardenTool.Beacon); break;
+			case "BoxPetunia": WindowBox(GardenRim.Chickweed); break;
+			case "BoxLobelia": WindowBox(GardenRim.Star); break;
+			case "BoxViola": WindowBox(GardenRim.Crocus); break;
+			case "BoxBidens": WindowBox(GardenRim.Feather); break;
+			case "BoxGeranium": WindowBox(GardenRim.Clover); break;
 			default: throw new System.ArgumentException(item);
 		}
 	}

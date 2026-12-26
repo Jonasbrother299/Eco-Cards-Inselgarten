@@ -199,6 +199,21 @@ internal partial class GardenMap
 				_flow.Wet<_flow.Total ? "Blau fließt. Den braunen Feldern fehlt der Zulauf." :
 				$"{_flow.Running} in Betrieb\n{_flow.Watered} Beete bewässert";
 		}
+		else if (!_paths && GardenBoxes.Fits(piece.Tool) && (edging || GardenBoxes.Bloom(piece.Rim)))
+		{
+			var rim=edging ? brush.Rim : piece.Rim;
+			_pathCount.Text=GardenBoxes.Bloom(rim) ? "Kasten   ·   "+GardenBoxes.Name(rim) : "Blumenkästen";
+			_pathTip.Text=!GardenBoxes.Bloom(rim) ? "Mit Rand 1 bis 5 blüht auch das Gebäude." :
+				piece.Tool switch
+				{
+					GardenTool.Beacon=>"Vier Kästen an der Galerie über dem Fluss.",
+					GardenTool.Windtower=>"Drei Kästen unter den runden Fenstern.",
+					GardenTool.Market=>"Zwei Kästen an den Seiten des Marktstands.",
+					GardenTool.Boathouse=>"Zwei Kästen außen an der Wand zum Fluss.",
+					GardenTool.Greenhouse=>"Zwei Kästen am hinteren Fenster.",
+					_=>"Zwei Kästen unter den Seitenfenstern."
+				};
+		}
 		else if (edging && !_paths)
 		{
 			_pathCount.Text="Zweite Ebene   ·   U";

@@ -87,6 +87,9 @@ internal sealed class GardenIndex
 		if (p.Path) tags+=" Weg Pfad";
 		if (p.Water) tags+=" Wasser";
 		if (p.Rim!=0) tags+=" Rand Beetrand";
+		if (GardenBoxes.Fits(p.Tool)) tags+=" Blumenkasten Blumenkästen Fensterkasten";
+		if (GardenBoxes.Bloom(p.Rim))
+			tags+=" Blumenkasten Blumenkästen Fensterkasten Balkon "+GardenBoxes.Name(p.Rim);
 		if (p.Rotates) tags+=" drehen drehbar";
 		string name=Name(p);
 		_entries.Add(new(p,name,page,Fold(name+" "+page+" "+tags),used));

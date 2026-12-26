@@ -12,7 +12,8 @@ internal partial class GardenCatalogue
 	private readonly TextureRect[] _quick=new TextureRect[GardenShortcuts.Count];
 	private readonly Button[] _dyes=new Button[GardenPaint.Names.Length];
 	private readonly TextureRect[] _inks=new TextureRect[GardenPaint.Names.Length];
-	private Button _previous,_next,_choose,_turn;
+	private Button _previous,_next,_choose,_turn,_box;
+	private bool _windowBox;
 	private Label _name,_category,_hint,_number,_found,_pinTip,_swatch,_blank;
 	private GardenExhibit _exhibit;
 	private static readonly Color Bark=new("3f3523"), Brown=new("705326");
@@ -113,6 +114,7 @@ internal partial class GardenCatalogue
 		}
 		_swatch=Text(detail,"",16,414,439,38,19,Brown,true,center:true);
 		_hint=Text(detail,"",25,451,421,85,19,Ink,wrap:true,center:true);
+		_box=Press(detail,"IndexBox","",42,363,387,46,ShowBox,19);
 		_turn=Press(detail,"IndexTurn","",20,546,145,59,Turn);
 		_choose=Press(detail,"IndexSelect","Wählen   ·   Enter",175,546,276,59,Accept,23,true);
 	}

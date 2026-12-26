@@ -36,6 +36,16 @@ public partial class WoodlandTests
 		Check(book.Find("",GardenFilter.Paint).Count==GardenPaint.Models.Length &&
 			book.Find("leerxyz").Count==0,"Farbige Varianten filtern und unbekannte Namen melden");
 
+		string[] boxes={"Petunie","Lobelie","Hornveilchen","Goldmarie","Hängegeranie"};
+		for (int i=0;i<boxes.Length;i++)
+		{
+			var hits=book.Find(boxes[i],GardenFilter.Plants);
+			Check(hits.Count==1 && (int)hits[0].Piece.Rim==i+1,boxes[i]+" führt zum passenden Beetrand");
+		}
+		Check(book.Find("Blumenkasten",GardenFilter.Buildings).Select(x=>x.Piece.Tool).ToHashSet()
+			.SetEquals(new[]{Cottage,Greenhouse,Market,Boathouse,Windtower,Beacon}),
+			"Alle sechs Gebäude mit Platz für einen Blumenkasten im Katalog finden");
+
 		var dir=Directory.CreateTempSubdirectory("wald-katalog-");
 		try
 		{

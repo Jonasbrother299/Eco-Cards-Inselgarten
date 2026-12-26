@@ -113,6 +113,8 @@ internal partial class GardenCatalogue : Control
 		bool empty=_results.Count==0;
 		_choose.Disabled=empty;
 		_exhibit.Visible=!empty;
+		_windowBox=false;
+		_box.Hide();
 		_turn.Visible=!empty;
 		if (_hot>=0 && _hot!=slot && _tiles[_hot].Visible)
 			_pictures[_hot].Texture=_art.Tool(_brush(_results[Page*PageSize+_hot].Piece));
@@ -134,7 +136,6 @@ internal partial class GardenCatalogue : Control
 		_picked=_brush(row.Piece);
 		_name.Text=row.Name;
 		_category.Text=$"{row.Page}    ·    {row.Used} im Garten";
-		_hint.Text=_help(row.Piece);
 		for (int i=0;i<_dyes.Length;i++)
 		{
 			_dyes[i].Visible=row.Piece.Paintable;
@@ -156,6 +157,12 @@ internal partial class GardenCatalogue : Control
 		ShowPiece();
 	}
 
+	private void ShowBox()
+	{
+		_windowBox=!_windowBox;
+		ShowPiece();
+	}
+
 	private void ShowPiece()
 	{
 		_turn.Visible=_picked.Rotates;
@@ -169,7 +176,14 @@ internal partial class GardenCatalogue : Control
 		_hint.Position=new(25,colour?451:415);
 		if (colour)
 			for (int i=0;i<_dyes.Length;i++) Style(_dyes[i],19,_picked.Tint==i);
-		_exhibit.Present(_picked);
+		bool flowers=GardenBoxes.Bloom(_picked.Rim);
+		_swatch.Visible=!flowers;
+		_box.Visible=flowers;
+		if (flowers) _box.Text=_windowBox ? "Zurück zum Rand   ·   "+GardenEdging.Name(_picked.Rim) :
+			"Kasten ansehen   ·   "+GardenBoxes.Name(_picked.Rim);
+		_hint.Text=_windowBox ?
+			"Setze den Rand an Gartenhaus, Glashaus, Marktstand, Windmühle, Bootshaus oder Leuchtturm." : _help(_picked);
+		_exhibit.Present(_picked,_windowBox);
 	}
 
 	private void Pins()

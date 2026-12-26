@@ -25,6 +25,8 @@ public partial class BakeGarden : Node
 		if (Section("build") || Section("joint")) pieces.Add("DeckJoint");
 		if (Section("build")) pieces.AddRange(new[]{"DeckLink","FenceLink","HedgeLink","GarlandLink"});
 		if (args.Length>0 && Section("pavilion") && !Section("build")) pieces.Add("Pavilion");
+		if (Section("boxes"))
+			for (int i=1;i<=GardenBoxes.Varieties;i++) pieces.Add(GardenBoxes.Model((GardenRim)i));
 		if (Section("rims"))
 			foreach (var rim in Enum.GetValues<GardenRim>())
 				if (rim!=GardenRim.None) pieces.Add(GardenEdging.Model(rim));

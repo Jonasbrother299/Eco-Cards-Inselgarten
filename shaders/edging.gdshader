@@ -13,13 +13,16 @@ void vertex() {
 	course=UV2.y;
 	wet=gallery?0.:INSTANCE_CUSTOM.x;
 	float t=gallery?0.:garden_clock;
-	float h=max(0.,point.y);
+	// Ground strips and hanging flowers share one material. A positive
+	// bracket height is only supplied by the wall-mounted boxes.
+	float bracket=gallery?0.:INSTANCE_CUSTOM.z;
+	float h=bracket>0.?abs(point.y):max(0.,point.y);
 	if (finish==17 || finish==18 || finish==45) {
 		float local=phase+course*1.48;
 		float breeze=sin(1.817*t+local)+.38*sin(local*1.511-3.78*t);
 		float sway=breeze*h*h*(.264+.173*SHOWER);
 		VERTEX.xz+=vec2(.929,.518)*sway;
-		VERTEX.y+=h*(.048*wet+.103*sin(local*4.711)-.049*breeze*breeze*h);
+		VERTEX.y+=sign(point.y)*h*(.048*wet+.103*sin(local*4.711)-.049*breeze*breeze*h);
 		NORMAL.xy=bend(-sway*.758)*NORMAL.xy;
 	} else if (finish==15) {
 		float flame=sin(phase+t*8.53)*.011+sin(t*13.4+phase)*.006;
@@ -30,6 +33,10 @@ void vertex() {
 	if (!gallery && INSTANCE_CUSTOM.y>0.) {
 		float birth=INSTANCE_CUSTOM.y+course*.122;
 		VERTEX.y*=placement(birth);
+	}
+	if (bracket>0. && INSTANCE_CUSTOM.w>0.) {
+		// In local units the origin of the entire building is -bracket.
+		VERTEX.y=(VERTEX.y+bracket)*placement(INSTANCE_CUSTOM.w)-bracket;
 	}
 }
 

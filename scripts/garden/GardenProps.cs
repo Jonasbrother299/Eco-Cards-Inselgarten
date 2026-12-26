@@ -41,7 +41,7 @@ internal partial class GardenProps : Node3D
 		public bool Far = true;
 	}
 
-	private readonly record struct Animation(GardenTool Tool,float Born,GardenDrive Drive,GardenHarvest Harvest=default);
+	private readonly record struct Animation(GardenTool Tool,float Born,GardenDrive Drive,GardenHarvest Harvest=default,float Bloom=0);
 
 	internal static string Asset(string kind,bool distant=false) =>
 		$"res://assets/garden/{kind}{(distant ? "-Insel" : "")}.res";
@@ -116,8 +116,9 @@ internal partial class GardenProps : Node3D
 	}
 
 	internal void Preview(HexTile tile,GardenPiece piece,GardenPattern pattern=GardenPattern.Single,
-		GardenPlan plan=null)
+		GardenPlan plan=null,bool carry=false)
 	{
+		BoxPreview(tile,piece,pattern,plan,carry);
 		EdgePreview(tile,piece,pattern,plan);
 		int used=0;
 		if (tile!=null && !tile.Coord.Equals(default) && piece.Tool>=GardenTool.Stones)
@@ -217,6 +218,12 @@ internal partial class GardenProps : Node3D
 			{
 				Harvest=state.Harvest.Supply(Water.Stock(field),Clock,animate && before!=null && !Still)
 			};
+			if (GardenBoxes.Grows(piece))
+			{
+				if (old.Tool!=piece.Tool || old.Rim!=piece.Rim)
+					state=state with { Bloom=before!=null && animate && !Still ? Clock : 0 };
+				Boxes(piece,pose,state,live);
+			}
 			_motion[field]=state;
 			// Water pieces already use all four channels. Two six-bit masks
 			// and a three-bit tint share the integer portion of the last one.
@@ -292,7 +299,8 @@ internal partial class GardenProps : Node3D
 				var model = new MultiMeshInstance3D
 				{
 					Name = key.Kind+(key.Far?"Insel":""), MaterialOverride = _paint[(int)item.Paint,key.Far?1:0],
-					ExtraCullMargin = .52f,
+					// Include the full vertical sweep of a rising lighthouse.
+					ExtraCullMargin = item.Paint==Coat.Edge && item.Data.B>0 ? 3.64f : .52f,
 					CastShadow=item.Paint==Coat.Edge && key.Far ? GeometryInstance3D.ShadowCastingSetting.Off :
 						GeometryInstance3D.ShadowCastingSetting.On,
 					Multimesh = new MultiMesh

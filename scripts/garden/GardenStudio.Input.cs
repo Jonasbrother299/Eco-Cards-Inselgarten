@@ -33,7 +33,7 @@ internal partial class GardenStudio
 		}
 		_guide.Pattern(_field?.Coord ?? default,pattern,_origin,piece);
 		bool swap=_origin is not { } from || _field==null || Plan.At(_field.Coord).Fits(from);
-		_props.Preview(swap?_field:null,piece,pattern,Plan);
+		_props.Preview(swap?_field:null,piece,pattern,Plan,_origin!=null);
 	}
 
 	// Select the horizontal hex, not the first branch or lantern struck by a

@@ -92,8 +92,8 @@ internal partial class GardenStudio
 			"Ein bewässertes Hochbeet füllt den dritten Korb. Wähle im Wasserplan K den Stand mit rechts, um seine Lieferanten zu sehen.");
 		page=_edgingHelp=Add(_help,new Control { Name="EdgingHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
 		Text(page,"Beetränder und Gruppen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
-		Tip(0,0,default,"Säume deine Beete",
-			"U öffnet die Ränder. Setze Krokusse unter einen Baum oder auf freies Gras. Mit U kehrst du zum letzten Werkzeug zurück.",GardenRim.Crocus);
+		Tip(0,0,default,"Pflanze bis ans Fenster",
+			"U öffnet die Ränder. Wähle 1 bis 5 und klicke auf ein Gartenhaus. Am Boden wächst ein Saum, am Fenster blühen Kästen.",GardenRim.Crocus);
 		Tip(0,1,default,"Ziehe einen Flechtzaun",
 			"Halte Umschalt und ziehe über mehrere Felder. Gleiche Ränder verbinden sich. Wege und Wasserläufe bleiben offen.",GardenRim.Wicker);
 		Tip(0,2,default,"Ändere nur den Rand",

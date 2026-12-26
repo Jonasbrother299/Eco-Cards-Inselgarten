@@ -11,7 +11,7 @@ internal partial class GardenExhibit : Control
 	private GardenProps _garden;
 	private Aabb _bounds;
 	private GardenPiece _shown;
-	private bool _drag;
+	private bool _drag,_box;
 	private float _aim, _yaw, _pitch, _zoom=1;
 
 	internal void SetUp(GardenProps garden)
@@ -68,9 +68,10 @@ internal partial class GardenExhibit : Control
 		for (int i=0;i<5;i++) DrawCircle(Vector2.Zero,95-i*11,new Color("6549260b"));
 	}
 
-	internal void Present(GardenPiece piece)
+	internal void Present(GardenPiece piece,bool box)
 	{
-		bool change=_object==null || piece.Tool!=_shown.Tool || piece.Rim!=_shown.Rim;
+		bool change=_object==null || piece.Tool!=_shown.Tool || piece.Rim!=_shown.Rim || _box!=box;
+		_box=box;
 		int turn=piece.Turn-_shown.Turn;
 		_shown=piece;
 		if (change)
@@ -86,7 +87,8 @@ internal partial class GardenExhibit : Control
 			}
 			else
 			{
-				string kind=piece.Rim==0 ? piece.Tool.ToString() : GardenEdging.Model(piece.Rim);
+				string kind=box ? GardenBoxes.Model(piece.Rim) :
+					piece.Rim==0 ? piece.Tool.ToString() : GardenEdging.Model(piece.Rim);
 				AddModel(kind);
 				if (piece.Tool is GardenTool.Fence or GardenTool.Hedge or GardenTool.Wall or GardenTool.Garland)
 				{
@@ -145,7 +147,7 @@ internal partial class GardenExhibit : Control
 	private void StartAngle()
 	{
 		_zoom=1;
-		_pitch=_shown.Quay?.48f : _bounds.Size.Y<.742f?.742f:.321f;
+		_pitch=_box?.316f:_shown.Quay?.48f : _bounds.Size.Y<.742f?.742f:.321f;
 		_aim=(_shown.Quay?-.718f:.361f)-_shown.Turn*Pi/3;
 		_yaw=_aim+(_garden.Still?0:.214f);
 		SetProcess(!_garden.Still);
