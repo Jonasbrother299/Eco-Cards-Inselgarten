@@ -89,7 +89,7 @@ vec2 plot_state(vec3 root, vec3 point, out float outside_border, out float dryne
 	float edge = max(grass_border.z - grass_border.w, 0.);
 	outside_border = min(1., dot(grass_outer_edges_0123, step(vec4(edge), proj)) +
 		dot(grass_outer_edges_45.xy, step(vec2(edge), last)));
-	if (grass_outer_edges_45.zw == vec2(1.)) return grass_state.xy;
+	if (grass_outer_edges_45.z > 0. && grass_outer_edges_45.w > 0.) return grass_state.xy;
 
 	float inner = grass_border.z - tile_color_blend_width;
 	vec4 mask = vec4(grass_neighbor_dry_01.yw, grass_neighbor_dry_23.yw);
@@ -150,11 +150,11 @@ void vertex() {
 	float blade_visibility =
 		step(instance_random, clamp(blended_grass_state.x, 0.0, 1.0)) *
 		(1.0 - outside_border);
-	float blocker_visibility = smoothstep(
-		0.0,
-		1.0,
-		clamp(INSTANCE_CUSTOM.r, 0.0, 1.0)
-	);
+	// A positive value also skips the neighbouring size blend. Use the
+	// same eased fraction for every tuft, with individual start and end.
+	float gate = grass_outer_edges_45.w;
+	float growth = gate > 0. ? gate - 1. : -gate;
+	float blocker_visibility = smoothstep(0., 1., mix(INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.a, growth));
 	blade_visibility *= step(instance_random * 0.22, blocker_visibility);
 	blade_tip = smoothstep(0.0, 0.16, VERTEX.y);
 

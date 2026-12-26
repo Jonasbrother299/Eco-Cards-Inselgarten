@@ -63,6 +63,7 @@ internal partial class GardenStudio
 	private void Motion()
 	{
 		_props.Still=!_props.Still;
+		foreach (var cell in GardenPlan.Fields) _board.GetTileView(cell).GardenMotion(_props.Still);
 		var mode=_props.Still?ProcessModeEnum.Disabled:ProcessModeEnum.Inherit;
 		if (_mill!=null) _mill.ProcessMode=mode;
 		foreach (string name in new[]{"FloatingWaterLeaves","Fireflies"})

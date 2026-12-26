@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 // Static curvature and the current clearance share an instance colour.
 // The Vulkan renderer keeps the four signed floats. Use the same layout
-// both for a complete upload and for individual blades during a transition.
+// for all tufts. The final channel stores the destination height.
 internal static class MeadowBuffer
 {
 	internal const int Stride = InstanceBuffer.Stride;
@@ -15,12 +15,12 @@ internal static class MeadowBuffer
 		return Vector2.FromAngle(shape * Mathf.Tau) * (.004f + .010f * shape);
 	}
 
-	internal static Color Ink(Vector2 bend, float visibility) =>
-		new(visibility, bend.X, bend.Y, 1);
+	internal static Color Ink(Vector2 bend, float visibility,float target=1) =>
+		new(visibility, bend.X, bend.Y, target);
 
-	internal static void Write(float[] buffer, int index, Transform3D t, Vector2 bend, float visibility)
+	internal static void Write(float[] buffer, int index, Transform3D t, Vector2 bend, float visibility,float target=1)
 	{
-		InstanceBuffer.Write(buffer,index,t,Ink(bend,visibility));
+		InstanceBuffer.Write(buffer,index,t,Ink(bend,visibility,target));
 	}
 
 	internal static void Upload(MultiMesh grass, IReadOnlyList<Transform3D> tufts)
@@ -62,8 +62,10 @@ internal struct MeadowNeighbours
 		_differentSize |= _size != size;
 	}
 
-	internal readonly Vector4 Mask(Vector4 state, Vector2 coast) =>
+	// The grass shader already uses all 16 instance uniforms. The sign of
+	// W keeps the size shortcut. Its magnitude also carries the fade.
+	internal readonly Vector4 Mask(Vector4 state, Vector2 coast,float progress=0) =>
 		new(coast.X, coast.Y,
 			!_any || (!_differentDry && _dry == state.Z) ? 1 : 0,
-			!_any || (!_differentSize && _size.X == state.X && _size.Y == state.Y) ? 1 : 0);
+			!_any || (!_differentSize && _size.X == state.X && _size.Y == state.Y) ? 1+progress : -progress);
 }

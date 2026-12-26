@@ -126,8 +126,55 @@ public partial class WoodlandTests
 		Check(lights.Count==0 && !lights.Fading,"Keine Lampen in einem leeren Garten");
 	}
 
+	private void CheckMeadowFade()
+	{
+		var fade=new MeadowFade(3);
+		fade.Set(0,true);
+		fade.Set(2,true);
+		Check(fade.Flush()==MeadowUpdate.Steady && !fade.Active,"Die erste Grasfläche erscheint ohne Übergang");
+		Check(fade.Flush()==MeadowUpdate.Unchanged,"Ein freies Feld wird kein zweites Mal übertragen");
+		fade.Set(0,false);
+		fade.Set(1,true);
+		Check(fade.Flush()==MeadowUpdate.Animate && fade.Active && fade.Start[0]==1 && fade.Start[1]==0,
+			"Zwei Halme auf einem Feld mit gegensätzlichen Zielen");
+		fade.Progress=.37f;
+		fade.Set(0,false);
+		Check(fade.Flush()==MeadowUpdate.Unchanged && fade.Progress==.37f,
+			"Eine unveränderte Freifläche startet den Übergang nicht neu");
+		fade.Set(0,true);
+		fade.Set(1,false);
+		Check(fade.Flush()==MeadowUpdate.Animate && fade.Progress==0 &&
+			fade.Start[0]==.63f && fade.Start[1]==.37f && fade.Start[2]==1,
+			"Beim schnellen Rückgängigmachen vom sichtbaren Zwischenstand weiterwachsen");
+		fade.Set(1,true);
+		Check(fade.Flush(true)==MeadowUpdate.Steady && fade.Goal.All(x=>x==1) && !fade.Active,
+			"Im Ruhemodus den neuen Grundriss auf einmal übernehmen");
+		fade.Set(2,false);
+		Check(fade.Flush()==MeadowUpdate.Animate && fade.Start[2]==1,"Nach der Pause wieder bei voller Höhe beginnen");
+		fade.Set(2,true);
+		Check(fade.Flush()==MeadowUpdate.Steady && !fade.Active,"Sofortige Korrektur ohne leeren Übergang");
+
+		var uniform=new MeadowNeighbours();
+		var mixed=new MeadowNeighbours();
+		mixed.AddPair(new(1,1,1,1),new(.5f,.5f,.9f,.9f));
+		var coast=new Vector2(1,0);
+		var wind=new Vector2(-.008f,.009f);
+		var entries=new float[MeadowBuffer.Stride];
+		foreach (float p in new[] {0f,.15f,.5f,.96f,1f})
+		{
+			var a=uniform.Mask(Vector4.Zero,coast,p);
+			var b=mixed.Mask(Vector4.Zero,coast,p);
+			Check(a.W>0f && b.W<=0f && a.Z==1 && b.Z==0 && Mathf.IsEqualApprox(a.W-1,p) && -b.W==p &&
+				a.X==1 && b.X==1,"Grasübergang und Schattenmaske teilen sich die vierte Komponente");
+			MeadowBuffer.Write(entries,0,Transform3D.Identity,wind,p,0);
+			Check(entries[12]==p && entries[15]==0 && entries[13]==wind.X && entries[14]==wind.Y,
+				"Ursprung, Ziel und Biegung bleiben in derselben Grashalmgruppe");
+		}
+	}
+
 	private void CheckMeadow()
 	{
+		CheckMeadowFade();
 		CheckInstances();
 		CheckNightLights();
 		// 16 sprays, each made of three crossed quads. Never lose a whole

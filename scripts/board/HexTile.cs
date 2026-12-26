@@ -68,7 +68,7 @@ public partial class HexTile : Node3D
 	private MeadowNeighbours _grassNeighbours;
 	private float[] _grassBuffer;
 	private bool _hasRenderedGrassState;
-	private float[] _renderedGrassBlockerVisibility = new float[0];
+	private MeadowFade _meadowFade;
 	private const float DeadPlantFirstRoundTintStrength = 0.42f;
 	private const float DeadPlantFinalRoundTintStrength = 0.78f;
 	private const string AnimeGrassPiecePath =
@@ -1686,8 +1686,7 @@ public partial class HexTile : Node3D
 	{
 		_renderedGrassState = state;
 		_grassMultiMesh?.SetInstanceShaderParameter("grass_state", state);
-		_grassMultiMesh?.SetInstanceShaderParameter("grass_outer_edges_45",
-			_grassNeighbours.Mask(state, new Vector2(_grassOuterEdges[4], _grassOuterEdges[5])));
+		ApplyGrassEdges();
 	}
 
 	private Vector2 GetGrassDensityAndHeight(HexTileData tileData)
@@ -1866,7 +1865,8 @@ public partial class HexTile : Node3D
 		expanded.VisibleInstanceCount = -1;
 		_grassBlockerTween?.Kill();
 		_grassBlockerTween = null;
-		_renderedGrassBlockerVisibility = new float[0];
+		_meadowFade = null;
+		_bedBlockers = null;
 		_grassBuffer = new float[_grassPlacementCandidates.Count * MeadowBuffer.Stride];
 		_grassMultiMesh.Multimesh = expanded;
 
@@ -1879,145 +1879,101 @@ public partial class HexTile : Node3D
 	// An optional footprint in tile space for props rendered in a separate
 	// MultiMesh. Reuse the meadow's own fade and instance compaction.
 	private static bool GardenRock(Node node) => node.Name.ToString().StartsWith("Rock_",System.StringComparison.Ordinal);
+	private bool _levelBed, _stillGrass;
+	private List<GrassBlockerTriangle> _bedBlockers;
+	private static readonly StringName GrassEdgesKey="grass_outer_edges_45";
+
+	internal void GardenMotion(bool still)
+	{
+		_stillGrass=still;
+		if (_grassBlockerTween==null) return;
+		if (still) _grassBlockerTween.Pause();
+		else _grassBlockerTween.Play();
+	}
+
 	internal void SetGroundClearance(System.Func<Vector2,bool> test,GardenGround ground,bool level)
 	{
-		_groundClearance = test;
-		GroundColours?.Floor?.Invalidate();
-		foreach (var (mesh, _, _) in _tileVisualGeometry)
+		bool rocks=(_groundClearance==null)!=(test==null);
+		_groundClearance=test;
+		if (rocks || level!=_levelBed)
 		{
-			if (GardenRock(mesh)) mesh.Visible = test == null && _tileModelsVisible;
-			else if (mesh is MeshInstance3D floor && floor.Name.ToString().StartsWith("Tile",System.StringComparison.Ordinal))
-				ground.Adjust(floor,level);
+			GroundColours?.Floor?.Invalidate();
+			foreach (var (mesh, _, _) in _tileVisualGeometry)
+			{
+				if (GardenRock(mesh)) mesh.Visible=test==null && _tileModelsVisible;
+				else if (mesh is MeshInstance3D floor && floor.Name.ToString().StartsWith("Tile",System.StringComparison.Ordinal))
+					ground.Adjust(floor,level);
+			}
+			_levelBed=level;
 		}
-		RefreshGrassBlockers();
+		RefreshGrassBlockers(!rocks);
 	}
 
-	private void RefreshGrassBlockers()
+	private void RefreshGrassBlockers(bool sameGround=false)
 	{
-		MultiMesh grassMultiMesh = _grassMultiMesh?.Multimesh;
-
-		if (grassMultiMesh == null)
-			return;
-
-		List<GrassBlockerTriangle> blockerTriangles =
-			CollectGrassBlockerTriangles();
-		int candidateCount = _grassPlacementCandidates.Count;
-		float[] targetVisibility = new float[candidateCount];
-
-		for (int candidateIndex = 0;
-			candidateIndex < candidateCount;
-			candidateIndex++)
+		// Moving a path changes the footprint, not the underlying collision
+		// shapes. Never reuse a plant or mushroom neighbour during its growth.
+		bool stable=_groundClearance!=null && Data?.Plant==null && _mushroomNeighborVisualRoot==null;
+		if (!sameGround || !stable) _bedBlockers=null;
+		var grass=_grassMultiMesh?.Multimesh;
+		if (grass==null) return;
+		var obstacles=_bedBlockers ?? CollectGrassBlockerTriangles();
+		if (stable) _bedBlockers=obstacles;
+		int count=_grassPlacementCandidates.Count;
+		var fade=_meadowFade??=new MeadowFade(count);
+		for (int i=0;i<count;i++)
 		{
-			GrassPlacementCandidate candidate =
-				_grassPlacementCandidates[candidateIndex];
-			if (_groundClearance?.Invoke(candidate.TilePosition) == true || IsGrassPositionBlocked(
-				candidate.TilePosition,
-				candidate.ScaleJitter,
-				blockerTriangles,
-				candidate.BlockerEdgeVariation))
-			{
-				continue;
-			}
-
-			targetVisibility[candidateIndex] = 1.0f;
+			var tuft=_grassPlacementCandidates[i];
+			fade.Set(i,_groundClearance?.Invoke(tuft.TilePosition)!=true &&
+				!IsGrassPositionBlocked(tuft.TilePosition,tuft.ScaleJitter,obstacles,tuft.BlockerEdgeVariation));
 		}
-
-		if (_renderedGrassBlockerVisibility.Length != candidateCount)
-		{
-			_renderedGrassBlockerVisibility = targetVisibility;
-			ApplySteadyGrassBlockerState(grassMultiMesh, targetVisibility);
-			return;
-		}
-
-		if (_grassBlockerTween == null &&
-			System.MemoryExtensions.SequenceEqual<float>(_renderedGrassBlockerVisibility, targetVisibility))
-			return;
-
-		float[] startVisibility =
-			(float[])_renderedGrassBlockerVisibility.Clone();
-		List<int> visibleCandidateIndices = new();
-		List<int> transitionSlots = new();
-
-		for (int candidateIndex = 0;
-			candidateIndex < candidateCount;
-			candidateIndex++)
-		{
-			float start = startVisibility[candidateIndex];
-			float target = targetVisibility[candidateIndex];
-
-			if (start <= 0.001f && target <= 0.001f)
-				continue;
-
-			int slot = visibleCandidateIndices.Count;
-			visibleCandidateIndices.Add(candidateIndex);
-			var root = _grassPlacementCandidates[candidateIndex];
-			MeadowBuffer.Write(_grassBuffer, slot, root.Transform, root.Bend, start);
-
-			if (!Mathf.IsEqualApprox(start, target))
-				transitionSlots.Add(slot);
-		}
-
+		var update=fade.Flush(_stillGrass);
+		if (update==MeadowUpdate.Unchanged) return;
 		_grassBlockerTween?.Kill();
-
-		if (transitionSlots.Count == 0)
+		_grassBlockerTween=null;
+		ApplyGrassEdges();
+		if (update==MeadowUpdate.Steady)
 		{
-			_grassBlockerTween = null;
-			_renderedGrassBlockerVisibility = targetVisibility;
-			ApplySteadyGrassBlockerState(grassMultiMesh, targetVisibility);
+			ApplySteadyGrassBlockerState(grass,fade.Goal);
 			return;
 		}
 
-		grassMultiMesh.Buffer = _grassBuffer;
-		grassMultiMesh.VisibleInstanceCount = visibleCandidateIndices.Count;
-		_grassBlockerTween = CreateTween()
+		// Upload both ends once. During the transition the whole field
+		// shares one eased fraction, even when hundreds of tufts move.
+		int shown=0;
+		for (int i=0;i<count;i++)
+		{
+			float start=fade.Start[i],target=fade.Goal[i];
+			if (start<=.001f && target==0) continue;
+			var tuft=_grassPlacementCandidates[i];
+			MeadowBuffer.Write(_grassBuffer,shown++,tuft.Transform,tuft.Bend,start,target);
+		}
+		grass.Buffer=_grassBuffer;
+		grass.VisibleInstanceCount=shown;
+		_grassBlockerTween=CreateTween()
 			.SetTrans(Tween.TransitionType.Sine)
 			.SetEase(Tween.EaseType.InOut);
-		_grassBlockerTween.TweenMethod(
-			Callable.From<float>((progress) =>
-				ApplyGrassBlockerTransition(
-					grassMultiMesh,
-					visibleCandidateIndices,
-					transitionSlots,
-					startVisibility,
-					targetVisibility,
-					progress)),
-			0.0f,
-			1.0f,
-			GrassBlockerTransitionDuration);
-		_grassBlockerTween.TweenCallback(Callable.From(() =>
-		{
-			if (!ReferenceEquals(_grassMultiMesh?.Multimesh, grassMultiMesh))
-				return;
-
-			_renderedGrassBlockerVisibility = targetVisibility;
-			ApplySteadyGrassBlockerState(grassMultiMesh, targetVisibility);
-			_grassBlockerTween = null;
-		}));
+		_grassBlockerTween.TweenMethod(Callable.From<float>(GrassProgress),0f,1f,GrassBlockerTransitionDuration);
+		_grassBlockerTween.TweenCallback(Callable.From(EndGrassFade));
 	}
 
-	private void ApplyGrassBlockerTransition(
-		MultiMesh grassMultiMesh,
-		List<int> visibleCandidateIndices,
-		List<int> transitionSlots,
-		float[] startVisibility,
-		float[] targetVisibility,
-		float progress)
+	private void GrassProgress(float progress)
 	{
-		if (!ReferenceEquals(_grassMultiMesh?.Multimesh, grassMultiMesh))
-			return;
+		_meadowFade.Progress=progress;
+		ApplyGrassEdges();
+	}
 
-		foreach (int slot in transitionSlots)
-		{
-			int candidateIndex = visibleCandidateIndices[slot];
-			float visibility = Mathf.Lerp(
-				startVisibility[candidateIndex],
-				targetVisibility[candidateIndex],
-				progress);
-			_renderedGrassBlockerVisibility[candidateIndex] = visibility;
-			grassMultiMesh.SetInstanceCustomData(
-				slot,
-				MeadowBuffer.Ink(_grassPlacementCandidates[candidateIndex].Bend, visibility));
-		}
+	private void ApplyGrassEdges() =>
+		_grassMultiMesh?.SetInstanceShaderParameter(GrassEdgesKey,
+			_grassNeighbours.Mask(_renderedGrassState,new Vector2(_grassOuterEdges[4],_grassOuterEdges[5]),
+				_meadowFade?.Progress??0));
+
+	private void EndGrassFade()
+	{
+		_grassBlockerTween=null;
+		_meadowFade.Complete();
+		ApplyGrassEdges();
+		ApplySteadyGrassBlockerState(_grassMultiMesh.Multimesh,_meadowFade.Goal);
 	}
 
 	private void ApplySteadyGrassBlockerState(
@@ -2659,7 +2615,7 @@ public partial class HexTile : Node3D
 			targetPosition,
 			PlantDeathAnimationDuration);
 		deathTween.Chain().TweenCallback(
-			Callable.From(RefreshGrassBlockers));
+			Callable.From(()=>RefreshGrassBlockers()));
 	}
 
 	private void FadeInTreeShadow(
