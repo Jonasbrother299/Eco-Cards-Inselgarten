@@ -70,10 +70,11 @@ internal sealed class GardenFlight
 	{
 		GardenTool.Willow or GardenTool.Birch or GardenTool.Fir => 4.65f,
 		GardenTool.Cherry or GardenTool.Apple or GardenTool.Maple => 4.08f,
-		GardenTool.Pavilion or GardenTool.Windmill or GardenTool.Arbor => 2.94f,
-		GardenTool.Greenhouse or GardenTool.Swing or GardenTool.Garland => 2.54f,
+		GardenTool.Cottage => 3.32f,
+		GardenTool.Pergola or GardenTool.Pavilion or GardenTool.Windmill or GardenTool.Arbor => 2.94f,
+		GardenTool.Parasol or GardenTool.Market or GardenTool.Greenhouse or GardenTool.Swing or GardenTool.Garland => 2.54f,
 		GardenTool.Well or GardenTool.Lantern or GardenTool.Waterwheel => 2.19f,
-		GardenTool.Sunflower => 1.76f,
+		GardenTool.Gate or GardenTool.Vine or GardenTool.Sunflower => 1.76f,
 		_ => 1f
 	};
 

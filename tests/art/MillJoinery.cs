@@ -17,7 +17,9 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 		// 34–44 · pools, droplets, rills, tipping tube and panes
 		Pool, Drop, Current, Froth, Bamboo, Pour, Splash, Pane, SpringWater, Spill, Float,
 		// 45–46 · separate pollen from dyeable petals on land and water
-		Pollen, WaterPetal
+		Pollen, WaterPetal,
+		// 47–51 · gate hinges, cloth, wisteria, produce and the chimney
+		Hinge, Awning, Raceme, Goods, Smoke
 	}
 	private bool _atelier;
 	private float _part;

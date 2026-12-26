@@ -3,8 +3,11 @@ using static ForestUI;
 
 internal partial class GardenStudio
 {
+	// The old page indices double as save codes. The shelf can lay them out
+	// independently, keeping Q for water and E for flowers at the start.
+	private static readonly int[] Order={0,1,2,3,5,4};
 	private readonly GardenTool[] _lastTool =
-		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring };
+		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage };
 	private readonly Button[] _tabs = new Button[GardenPiece.Pages.Length];
 	private readonly TextureRect[] _pictures = new TextureRect[10];
 	private Button _patternButton, _weatherButton, _waterButton, _motionButton;
@@ -16,13 +19,13 @@ internal partial class GardenStudio
 		float x=13;
 		Tool(_shelf,"PrevTray","Q",x,11,45,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
 		x+=53;
-		int[] widths={132,112,162,122,116};
+		int[] widths={123,102,148,101,70,105};
 		for (int i=0;i<widths.Length;i++)
 		{
-			int id=i;
-			_tabs[i]=Tool(_shelf,"Tray"+id,GardenPiece.Pages[id],x,11,widths[i],43,
+			int id=Order[i];
+			_tabs[id]=Tool(_shelf,"Tray"+id,GardenPiece.Pages[id],x,11,widths[i],43,
 				() => Choose(_lastTool[id]),19);
-			_tabs[i].TooltipText=GardenPiece.Pages[id]+"   ·   Q und E blättern";
+			_tabs[id].TooltipText=GardenPiece.Pages[id]+"   ·   Q und E blättern";
 			x+=widths[i]+8;
 		}
 		Tool(_shelf,"NextTray","E",x,11,45,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
@@ -67,7 +70,7 @@ internal partial class GardenStudio
 	}
 
 	private void SwitchTab(int delta) =>
-		Choose(_lastTool[Mathf.PosMod(_tab+delta,GardenPiece.Pages.Length)]);
+		Choose(_lastTool[Order[Mathf.PosMod(System.Array.IndexOf(Order,_tab)+delta,Order.Length)]]);
 
 	private void NextPattern()
 	{
@@ -143,12 +146,18 @@ internal partial class GardenStudio
 		GardenTool.Stones or GardenTool.Boardwalk => "Umschalt + Ziehen legt einen Weg an   ·   Esc bricht den Pinselzug ab",
 		GardenTool.Spring or GardenTool.Well => "Speist benachbarte Wasserfelder. K zeigt die Verbindungen im Plan.",
 		GardenTool.Garland => "Verbinde weitere Pfosten oder Laternen für eine Lichterkette. F bringt den Abend.",
-		GardenTool.Pavilion or GardenTool.Arbor => "Durchgang für Wege. Mit R ausrichten und mit Tab hindurchgehen.",
+		GardenTool.Pergola or GardenTool.Pavilion or GardenTool.Arbor => "Durchgang für Wege. Mit R ausrichten und mit Tab hindurchgehen.",
 		GardenTool.Footbridge => "Führt den Weg über Wasser. R richtet die Geländer aus.",
 		GardenTool.Channel => "Ziehe mit Umschalt einen Bach von der Quelle bis zum Rad oder Brunnen.",
 		GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => "Hält stilles Wasser und leitet einen angeschlossenen Bach weiter.",
-		GardenTool.Firepit or GardenTool.Greenhouse => "Mit F zum Abend wechseln und den warmen Lichtschein ansehen.",
+		GardenTool.Cottage or GardenTool.Firepit or GardenTool.Greenhouse => "Mit F zum Abend wechseln und den warmen Lichtschein ansehen.",
 		GardenTool.Windmill => "R richtet das Windrad aus. Es dreht sich auch ohne Wasser.",
+		GardenTool.Gate => "Mit R zum Weg drehen. Das Tor öffnet sich, wenn du hindurchgehst.",
+		GardenTool.Wall or GardenTool.Fence => "Ziehe mit Umschalt eine Reihe. Ein Gartentor verbindet die Enden.",
+		GardenTool.Market => "Bewässere Obst, Gemüse und Hochbeet im Umkreis von drei Feldern. K zeigt die Ernte.",
+		GardenTool.Vine or GardenTool.Raised => "Pflanze am Bach, um einen nahen Marktstand zu beliefern.",
+		GardenTool.Parasol => "Mit C eine Farbe wählen. Mit Tab unter den Schirm gehen und mit E hinsetzen.",
+		GardenTool.Rose => "C öffnet sechs weitere Blütenfarben. Mit X legst du einen Kranz an.",
 		_ when p.Border => "Gleiche Nachbarfelder verbinden sich. Lass eine Lücke zum Durchgehen.",
 		_ when p.Powered => "Braucht Wasser. Verbinde die Anlage mit einer Quelle oder einem Brunnen.",
 		_ when p.Seat => "R richtet den Sitz aus. Mit Tab hingehen und mit E hinsetzen.",

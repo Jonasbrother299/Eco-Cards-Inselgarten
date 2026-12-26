@@ -22,7 +22,7 @@ public partial class WoodlandTests
 			}
 		}
 
-		Check(GardenIdeas.Titles.Length==9,"Drei Vorlagenseiten");
+		Check(GardenIdeas.Titles.Length==12,"Vier Vorlagenseiten");
 		var pieces=new HashSet<GardenTool>();
 		var codes=new HashSet<string>();
 		for (int index=0;index<GardenIdeas.Titles.Length;index++)
@@ -43,7 +43,7 @@ public partial class WoodlandTests
 				if (!model.Border && model.Tool!=GardenTool.Garland) continue;
 				Check(Enumerable.Range(0,6).Any(i=>{
 					var next=idea.At(HexDirections.GetNeighbor(cell,i));
-					return model.Railing(next) || model.Cord(next);
+					return model.Railing(next,i) || model.Cord(next);
 				}),"Kein einzelner Zaunpfahl, Lichtmast oder Heckensetzling in "+title+" "+cell);
 			}
 		}
@@ -75,7 +75,7 @@ public partial class WoodlandTests
 				if (!piece.Border && piece.Tool!=GardenTool.Garland) continue;
 				Check(Enumerable.Range(0,6).Any(i=>{
 					var next=plan.At(HexDirections.GetNeighbor(cell,i));
-					return piece.Railing(next) || piece.Cord(next);
+					return piece.Railing(next,i) || piece.Cord(next);
 				}),"Paare aus Lichtern, Hecken oder Zäunen in "+name+" "+cell);
 			}
 		}

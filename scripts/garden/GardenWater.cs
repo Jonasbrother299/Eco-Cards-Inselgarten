@@ -7,6 +7,9 @@ internal sealed class GardenWater
 {
 	private readonly Dictionary<HexCoord,int> _distance = new();
 	private readonly HashSet<HexCoord> _beds = new();
+	private readonly Dictionary<HexCoord,int> _stock=new();
+	// One bit per produce basket at each stall (fruit, vegetables, herbs).
+	internal int Stock(HexCoord p) => _stock.GetValueOrDefault(p);
 	public int Wet => _distance.Count;
 	public int Total { get; }
 	public int Watered => _beds.Count;
@@ -42,6 +45,31 @@ internal sealed class GardenWater
 				else if (piece.Botanical || piece.Plant!=PlantType.None) _beds.Add(next);
 			}
 		}
+		if (_beds.Count==0) return;
+		foreach (var cell in GardenPlan.Fields)
+		{
+			if (plan.At(cell).Tool!=GardenTool.Market) continue;
+			int mask=0;
+			foreach (var bed in _beds)
+			{
+				mask|=Supply(plan,cell,bed);
+				if (mask==7) break;
+			}
+			_stock[cell]=mask;
+		}
+	}
+
+	internal int Supply(GardenPlan plan,HexCoord stall,HexCoord bed)
+	{
+		int q=bed.Q-stall.Q, r=bed.R-stall.R;
+		if (q is <-3 or >3 || r is <-3 or >3 || q+r is <-3 or >3 || !_beds.Contains(bed)) return 0;
+		return plan.At(bed).Tool switch
+		{
+			GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Vine=>1,
+			GardenTool.Pumpkin or GardenTool.Tomato=>2,
+			GardenTool.Raised=>4,
+			_=>0
+		};
 	}
 
 	internal static bool Linked(GardenPiece a,GardenPiece b) => a.Water && b.Water && !(a.Source && b.Source);

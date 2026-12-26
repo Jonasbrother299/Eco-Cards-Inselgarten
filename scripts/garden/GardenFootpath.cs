@@ -6,7 +6,10 @@ using static Godot.Mathf;
 // The bridge uses its real transform, not a second, guessed grid tile.
 internal sealed class GardenFootpath
 {
-	internal readonly record struct Fixture(Vector2 Center,GardenTool Tool,Vector2 Forward,bool Link=false)
+	// The same anchors are used when baking the pavilion and pergola.
+	// Keep the posts between the six spokes, including diagonal paths.
+	internal const float PostX=.541f, PostZ=.769f;
+	internal readonly record struct Fixture(Vector2 Center,GardenTool Tool,Vector2 Forward,bool Link=false,float HalfLength=1.092f)
 	{
 		public bool Blocks(Vector2 here)
 		{
@@ -16,8 +19,8 @@ internal sealed class GardenFootpath
 			float depth = d.Dot(Forward);
 			if (Link)
 			{
-				float width=Tool switch { GardenTool.Fence=>.222f,GardenTool.Hedge=>.45f,_=>.671f };
-				return Abs(side)<width && Abs(depth)<1.092f;
+				float width=Tool switch { GardenTool.Fence=>.222f,GardenTool.Wall=>.321f,GardenTool.Hedge=>.45f,_=>.671f };
+				return Abs(side)<width && Abs(depth)<HalfLength;
 			}
 			return Tool switch
 			{
@@ -30,7 +33,16 @@ internal sealed class GardenFootpath
 				GardenTool.Windmill => d.LengthSquared()<.44f*.44f,
 				GardenTool.Firepit => d.LengthSquared()<.66f*.66f,
 				GardenTool.Swing => Abs(side)<1.01f && Abs(depth)<.702f,
-				GardenTool.Pavilion => Abs(Abs(side)-.679f)<.249f && Abs(Abs(depth)-.63f)<.249f,
+				GardenTool.Cottage => Abs(side)<1.017f && Abs(depth)<.919f,
+				GardenTool.Market => Abs(side)<1.032f && Abs(depth)<.77f,
+				GardenTool.Wall => d.LengthSquared()<.453f*.453f,
+				GardenTool.Vine => Abs(side)<1.02f && Abs(depth)<.44f,
+				GardenTool.Raised => Abs(side)<.95f && Abs(depth)<.798f,
+				GardenTool.Rose => d.LengthSquared()<.673f*.673f,
+				GardenTool.Parasol => d.LengthSquared()<.873f*.873f,
+				GardenTool.Gate => Abs(Abs(side)-.775f)<.278f && Abs(depth)<.813f,
+				GardenTool.Pavilion or GardenTool.Pergola => new Vector2(Abs(side)-PostX,Abs(depth)-PostZ)
+					.LengthSquared()<.259f*.259f,
 				GardenTool.Greenhouse => Abs(side)<.942f && Abs(depth)<.897f,
 				GardenTool.Footbridge => Abs(Abs(side)-.538f)<.196f && Abs(depth)<.87f,
 				GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => d.LengthSquared()<.876f*.876f,
@@ -38,7 +50,8 @@ internal sealed class GardenFootpath
 					d.LengthSquared()<.724f*.724f,
 				GardenTool.Bench => Abs(side)<1.02f && depth>-.58f && depth<.53f,
 				GardenTool.Well => d.LengthSquared()<.957f*.957f,
-				GardenTool.Arbor => Abs(Abs(side)-.766f)<.266f && Abs(depth)<.502f,
+				GardenTool.Arbor => new Vector2(Abs(side)-.766f,Max(Abs(depth)-.23f,0f))
+					.LengthSquared()<.158f*.158f,
 				// Both the timber post and the swinging shade reach eye level.
 				GardenTool.Lantern => (side-.38f)*(side-.38f)+depth*depth<.386f*.386f ||
 					(side+.23f)*(side+.23f)+depth*depth<.482f*.482f,
@@ -74,13 +87,16 @@ internal sealed class GardenFootpath
 			var o = Point(cell);
 			_fixtures.Add(new(o,obj.Tool,new(Sin(turn),Cos(turn))));
 			// Include the full width of the shared edge of two ponds.
-			if (!obj.Pool && obj.Tool is not (GardenTool.Fence or GardenTool.Hedge)) continue;
+			if (!obj.Pool && !obj.Border) continue;
 			for (int edge=0;edge<3;edge++)
 			{
 				var other = HexDirections.GetNeighbor(cell,edge);
-				if (obj.Pool ? !plan.At(other).Pool : plan.At(other).Tool!=obj.Tool) continue;
-				var end = Point(other);
-				_fixtures.Add(new(o.Lerp(end,.5f),obj.Tool,(end-o).Normalized(),true));
+				var adjacent=plan.At(other);
+				if (obj.Pool ? !adjacent.Pool : !obj.Railing(adjacent,edge)) continue;
+				var start=o+obj.Socket(edge);
+				var end=Point(other)+adjacent.Socket(edge+3);
+				var fence=obj.Tool==GardenTool.Gate ? adjacent.Tool : obj.Tool;
+				_fixtures.Add(new(start.Lerp(end,.5f),fence,(end-start).Normalized(),true,start.DistanceTo(end)*.5f+.01f));
 			}
 		}
 	}
@@ -185,7 +201,7 @@ internal sealed class GardenFootpath
 		Fixture? seat = null;
 		foreach (var item in _fixtures)
 		{
-			if (item.Tool is not (GardenTool.Bench or GardenTool.Swing)) continue;
+			if (item.Tool is not (GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol)) continue;
 			float d = item.Center.DistanceSquaredTo(here);
 			if (d>=best) continue;
 			seat = item;

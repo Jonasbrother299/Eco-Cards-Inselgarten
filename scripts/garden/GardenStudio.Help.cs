@@ -4,7 +4,7 @@ using static ForestUI;
 internal partial class GardenStudio
 {
 	private Panel _help;
-	private Control _keys, _waterHelp;
+	private Control _keys, _waterHelp, _courtHelp;
 	private Button _closeHelp, _helpNext;
 
 	private void BuildHelp(Control frame)
@@ -51,9 +51,10 @@ internal partial class GardenStudio
 		});
 		_waterHelp = Add(_help,new Control { Name="WaterHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
 		Text(_waterHelp,"Wasser und Verbindungen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		var page=_waterHelp;
 		void Tip(int column,int row,GardenTool tool,string title,string hint)
 		{
-			var panel=Panel(_waterHelp,51+646*column,136+178*row,621,162,Spruce,16);
+			var panel=Panel(page,51+646*column,136+178*row,621,162,Spruce,16);
 			Add(panel,new TextureRect
 			{
 				Texture=Art(tool), TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps,
@@ -75,23 +76,38 @@ internal partial class GardenStudio
 			"Setze zwei Pfosten oder einen Pfosten und eine Laterne nebeneinander. Mit F schaltest du das Abendlicht ein.");
 		Tip(1,2,GardenTool.Hedge,"Fasse ein Beet ein",
 			"Benachbarte Hecken wachsen zusammen. Das klappt auch mit Zaunpfählen. Lass eine Lücke für deinen Spaziergang.");
-		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(!_waterHelp.Visible));
+		page=_courtHelp=Add(_help,new Control { Name="CourtHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
+		Text(page,"Hof und Wochenmarkt",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		Tip(0,0,GardenTool.Gate,"Öffne den Hof",
+			"Setze ein Tor in die Mauer. Drehe es mit R in Wegrichtung. Mit Tab spazierst du hindurch.");
+		Tip(0,1,GardenTool.Pergola,"Folge dem Blütengang",
+			"Verbinde eine Pergola mit dem Weg vom Steg. Der Rundflug O folgt mit 2 der längsten Route.");
+		Tip(0,2,GardenTool.Parasol,"Mach eine Teepause",
+			"Geh zum Tisch unter dem Schirm und setz dich mit E. Mit J, F und T wechselst du Jahreszeit, Licht und Wetter.");
+		Tip(1,0,GardenTool.Market,"Fülle die drei Körbe",
+			"Ein Marktstand zeigt die Ernte im Umkreis von drei Feldern. Die Pflanzen brauchen fließendes Wasser direkt neben sich.");
+		Tip(1,1,GardenTool.Vine,"Liefere Obst und Gemüse",
+			"Rebe, Apfelbaum oder Beeren füllen den Obstkorb. Für den Gemüsekorb pflanzt du Tomate oder Kürbis.");
+		Tip(1,2,GardenTool.Raised,"Ziehe Kräuter im Hochbeet",
+			"Ein bewässertes Hochbeet füllt den dritten Korb. Wähle im Wasserplan K den Stand mit rechts, um seine Lieferanten zu sehen.");
+		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:0));
 		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
 		Text(_help,"Beim Spaziergang setzt du dich mit E auf eine Bank oder Schaukel. Am Steg öffnet E die Werkstatt.",345,678,562,92,19,Fog,wrap:true);
 	}
 
-	private void HelpPage(bool water)
+	private void HelpPage(int page)
 	{
-		_waterHelp.Visible=water;
-		_keys.Visible=!water;
-		_helpNext.Text=water?"Tasten und Steuerung":"Wasser und Verbindungen";
+		_waterHelp.Visible=page==1;
+		_courtHelp.Visible=page==2;
+		_keys.Visible=page==0;
+		_helpNext.Text=page switch { 0=>"Wasser und Verbindungen", 1=>"Hof und Wochenmarkt", _=>"Tasten und Steuerung" };
 	}
 
 	private void Help()
 	{
 		if (!_menu.Visible) Menu();
 		_page.Hide();
-		HelpPage(false);
+		HelpPage(0);
 		_help.Show();
 		_closeHelp.GrabFocus();
 	}

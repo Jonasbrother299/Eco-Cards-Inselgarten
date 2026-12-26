@@ -40,8 +40,15 @@ internal partial class GardenProps
 				Linear(wood?"DeckLink":Link,a,b,wood?Coat.Wood:Coat.Old,
 					pigment:wood ? SpanInk(piece,other,1) : default);
 			}
-			else if (piece.Railing(other))
-				Linear(piece.Tool==GardenTool.Fence?"FenceLink":"HedgeLink",a,b,pigment:SpanInk(piece,other,1));
+			else if (piece.Railing(other,edge))
+			{
+				string material=piece.Tool==GardenTool.Wall || other.Tool==GardenTool.Wall ? "WallLink" :
+					piece.Tool==GardenTool.Hedge ? "HedgeLink" : "FenceLink";
+				var from=piece.Socket(edge);
+				var to=other.Socket(edge+3);
+				Linear(material,a+new Vector3(from.X,0,from.Y),b+new Vector3(to.X,0,to.Y),
+					material=="WallLink" ? Coat.Court : Coat.Wood,pigment:SpanInk(piece,other,1));
+			}
 			else if (piece.Cord(other))
 			{
 				// Attach to the timber, never to the moving shade.

@@ -14,11 +14,14 @@ public partial class BakeGarden : Node
 		foreach (var tool in Enum.GetValues<GardenTool>())
 		{
 			if (tool<GardenTool.Lavender) continue;
-			if (Section(tool<=GardenTool.Tomato ? "flora" : tool<=GardenTool.Garland ? "build" : "water") ||
+			if (Section(tool<=GardenTool.Tomato ? "flora" : tool<=GardenTool.Garland ? "build" :
+				tool<=GardenTool.Spout ? "water" : "court") ||
 				(tool<=GardenTool.Fern && Section("flowers")) || (tool>=GardenTool.Cherry && tool<=GardenTool.Tomato && Section("trees")))
 				pieces.Add(tool.ToString());
 		}
 		if (Section("build")) pieces.AddRange(new[]{"DeckLink","FenceLink","HedgeLink","GarlandLink"});
+		if (args.Length>0 && Section("pavilion") && !Section("build")) pieces.Add("Pavilion");
+		if (Section("court")) pieces.Add("WallLink");
 		if (Section("water")) pieces.Add("WaterLink");
 		foreach (bool far in new[] { false, true })
 		foreach (string item in pieces)

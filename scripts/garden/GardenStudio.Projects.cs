@@ -27,7 +27,7 @@ internal partial class GardenStudio
 	{
 		_albumFrame=frame;
 		var open=Action(_page,"Projects","Gartenalbum   ·   N",567,36,314,66,23,Projects);
-		open.TooltipText="Neun freiwillige Bauprojekte. Sammle Entwürfe aus allen drei Gärten.";
+		open.TooltipText="Zwölf freiwillige Bauprojekte. Sammle Entwürfe aus allen drei Gärten.";
 		_badge=Tool(_palette,"PinnedGoal","",0,121,298,108,Projects);
 		_badge.Hide();
 		_pinArt=ProjectArt(_badge,11,4,43);
@@ -51,7 +51,7 @@ internal partial class GardenStudio
 		_album=Panel(_albumFrame,40,36,1370,784,Ink,24,2);
 		_album.Name="ProjectAlbum";
 		Text(_album,"Gartenalbum",48,18,857,83,56,Paper).AddThemeFontOverride("font",Display);
-		Text(_album,"Neun freie Bauprojekte für deine Inseln. Mit N geht es direkt zurück zum Garten.",
+		Text(_album,"Zwölf freie Bauprojekte für deine Inseln. Mit N geht es direkt zurück zum Garten.",
 			51,95,1137,43,23,Fog);
 		_collected=Text(_album,"",921,29,395,61,28,Gold,true);
 		_collected.HorizontalAlignment=HorizontalAlignment.Right;
@@ -59,11 +59,11 @@ internal partial class GardenStudio
 		{
 			int id=i;
 			_archive[id]=new GardenArchive(id);
-			var card=_pages[id]=Action(_album,"Project"+(id+1),"",48+i%3*238,159+i/3*160,222,146,21,
+			var card=_pages[id]=Action(_album,"Project"+(id+1),"",48+i%3*238,159+i/3*119,222,109,21,
 				() => SelectProject(id));
-			ProjectArt(card,75,3,72).Texture=Art(_survey[i].Icon);
-			_titles[id]=Text(card,_survey[i].Title,2,72,218,37,22,Paper,true,center:true);
-			_captions[id]=Text(card,"",2,107,218,29,18,Mint,true,center:true);
+			ProjectArt(card,85,1,52).Texture=Art(_survey[i].Icon);
+			_titles[id]=Text(card,_survey[i].Title,2,48,218,31,20,Paper,true,center:true);
+			_captions[id]=Text(card,"",2,77,218,27,17,Mint,true,center:true);
 		}
 		var page=Panel(_album,778,159,539,466,new("143a33"),18,1);
 		_projectTitle=Text(page,"",25,12,384,71,34,Gold,true);

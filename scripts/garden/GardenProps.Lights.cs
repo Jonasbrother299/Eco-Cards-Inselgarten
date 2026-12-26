@@ -34,6 +34,7 @@ internal partial class GardenProps
 			GardenTool.Garland => new(0,2.214f,0),
 			GardenTool.Greenhouse => new(0,1.076f,.928f),
 			GardenTool.Pavilion => new(0,1.791f,0),
+			GardenTool.Cottage => new(.345f,1.24f,.958f),
 			_ => new(0,.691f,0)
 		};
 		_lanterns.Add(at*p);

@@ -20,7 +20,7 @@ internal sealed record GardenProject(string Title, GardenTool Icon, string Hint,
 // gives the same answer as placing the pieces in a different order.
 internal static class GardenProjects
 {
-	internal const int Count=9;
+	internal const int Count=12;
 	private static readonly HexCoord Landing=new(4,-3);
 
 	internal static GardenProject[] Survey(GardenPlan plan)
@@ -33,6 +33,7 @@ internal static class GardenProjects
 		var powered=new HashSet<GardenTool>();
 		int crown=0, arbors=0, pavilions=0, crossings=0, seats=0, fireside=0;
 		int watered=0, wheels=0, longest=0;
+		int gates=0, pergolas=0, baskets=0, grapes=0, parasols=0, stalls=0;
 		foreach (var p in GardenPlan.Fields)
 		{
 			var piece=plan.At(p);
@@ -48,6 +49,13 @@ internal static class GardenProjects
 				crops.Add(piece.Tool);
 				if (water.Irrigates(p)) watered++;
 			}
+			if (piece.Tool==Vine && water.Irrigates(p)) grapes++;
+			if (piece.Tool==Market)
+			{
+				int stock=System.Numerics.BitOperations.PopCount((uint)water.Stock(p));
+				baskets=Math.Max(baskets,stock);
+				if (stock==3) stalls++;
+			}
 			if (water.Flows(p))
 			{
 				longest=Math.Max(longest,water.Depth(p));
@@ -58,10 +66,16 @@ internal static class GardenProjects
 			{
 				if (piece.Tool==Pavilion) pavilions++;
 				if (piece.Tool==Arbor) arbors++;
+				if (piece.Tool==Pergola) pergolas++;
+				if (piece.Tool==Gate && Enclosed(plan,p,piece)) gates++;
 				if (piece.Tool==Footbridge && water.Flows(p) &&
 					System.Numerics.BitOperations.PopCount((uint)plan.Exits(p))==2) crossings++;
 			}
-			if (piece.Seat && paths.Any(q=>Distance(p,q)==1)) seats++;
+			if (piece.Seat && paths.Any(q=>Distance(p,q)==1))
+			{
+				seats++;
+				if (piece.Tool==Parasol) parasols++;
+			}
 			if (piece.Tool==Firepit)
 				fireside=Math.Max(fireside,GardenPlan.Fields.Count(q=>Distance(p,q)<=2 && plan.At(q).Seat));
 		}
@@ -105,8 +119,32 @@ internal static class GardenProjects
 			new("Mühlendorf",Windmill,"Lass eine Quelle mehrere Räder antreiben und markiere den Dorfplatz mit einer Lichterkette.",
 				new("Laufende Wasserräder",wheels,2),
 				new("Windräder",Of(Windmill),3),
-				new("Leuchten in einer Kette",lights,4))
+				new("Leuchten in einer Kette",lights,4)),
+			new("Rosenhof",Cottage,"Drehe das Tor mit R. Verbinde beide Pfosten mit Mauern oder Zäunen. Ein Weg vom Steg führt hindurch.",
+				new("Gartenhaus",Of(Cottage),1),
+				new("Eingefasstes Tor am Weg",gates,1),
+				new("Rosenbüsche",Of(Rose),5)),
+			new("Markttag",Market,"Ein Stand sammelt Obst, Gemüse und Kräuter von bewässerten Beeten im Umkreis von drei Feldern. K zeigt die Ernte.",
+				new("Körbe an einem Stand",baskets,3),
+				new("Stände mit allen drei Körben",stalls,2),
+				new("Hochbeete",Of(Raised),3)),
+			new("Weinlaube",Vine,"Pflanze Reben direkt ans fließende Wasser. Führe den Weg vom Steg unter zwei Pergolen zu einem Sonnenschirm.",
+				new("Bewässerte Weinreben",grapes,4),
+				new("Pergolen am Weg",pergolas,2),
+				new("Schirmplätze neben dem Weg",parasols,1))
 		};
+	}
+
+	private static bool Enclosed(GardenPlan plan,HexCoord p,GardenPiece gate)
+	{
+		if (System.Numerics.BitOperations.PopCount((uint)plan.Exits(p))!=2) return false;
+		bool left=false, right=false;
+		for (int edge=0;edge<6;edge++)
+		{
+			if (!gate.Railing(plan.At(HexDirections.GetNeighbor(p,edge)),edge)) continue;
+			if ((edge-gate.Turn+6)%6<2) right=true; else left=true;
+		}
+		return left && right;
 	}
 
 	private static int Distance(HexCoord a,HexCoord b)
@@ -134,7 +172,7 @@ internal static class GardenProjects
 				{
 					var next=HexDirections.GetNeighbor(here,edge);
 					var other=plan.At(next);
-					if ((lamps?piece.Cord(other):piece.Railing(other)) && seen.Add(next))
+					if ((lamps?piece.Cord(other):piece.Railing(other,edge)) && seen.Add(next))
 						queue.Enqueue(next);
 				}
 			}

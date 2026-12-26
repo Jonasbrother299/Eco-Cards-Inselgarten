@@ -52,6 +52,16 @@ internal sealed partial class MillJoinery
 			case "Jet": Fountain(); break;
 			case "Waterwheel": PaddleWheel(); break;
 			case "Spout": Spout(); break;
+			case "Cottage": Cottage(); break;
+			case "Market": MarketStall(); break;
+			case "Pergola": Pergola(); break;
+			case "Wall": StoneWall(false); break;
+			case "WallLink": StoneWall(true); break;
+			case "Gate": CourtyardGate(); break;
+			case "Vine": Vineyard(); break;
+			case "Raised": RaisedBed(); break;
+			case "Rose": Rosebush(); break;
+			case "Parasol": Parasol(); break;
 			default: throw new System.ArgumentException(item);
 		}
 	}

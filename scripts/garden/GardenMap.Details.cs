@@ -51,6 +51,7 @@ internal partial class GardenMap
 		_set.FocusMode = _move.FocusMode = _focus.FocusMode = FocusModeEnum.None;
 		_focus.TooltipText = "In die 3D-Ansicht wechseln und dieses Feld heranholen.";
 		_pathCount = Text(_detail,"",24,416,282,41,23,Gold,true);
+		_pathCount.Name="MapInfo";
 		_pathTip = Text(_detail,"",24,461,282,62,19,Paper,wrap:true);
 		Resized += Arrange;
 		Arrange();
@@ -144,6 +145,12 @@ internal partial class GardenMap
 			_pathCount.Text="Versetzen";
 			_pathTip.Text="Freies Feld anklicken oder zwei Plätze tauschen.";
 		}
+		else if (_water && piece.Tool==GardenTool.Market)
+		{
+			int stock=_flow.Stock(active);
+			_pathCount.Text=$"Ernte   ·   {System.Numerics.BitOperations.PopCount((uint)stock)}/3 Körbe";
+			_pathTip.Text=stock==7 ? "Alle Körbe voll! Gold zeigt die Lieferanten." : "Es fehlt noch\n"+Missing[stock];
+		}
 		else if (_water)
 		{
 			_pathCount.Text=$"Wasser   ·   {_flow.Wet}/{_flow.Total}";
@@ -167,6 +174,12 @@ internal partial class GardenMap
 		}
 		QueueRedraw();
 	}
+
+	private static readonly string[] Missing=
+	{
+		"Obst · Gemüse · Kräuter","Gemüse · Kräuter","Obst · Kräuter","Kräuter",
+		"Obst · Gemüse","Gemüse","Obst"
+	};
 
 	private static string Describe(GardenPiece p)
 	{

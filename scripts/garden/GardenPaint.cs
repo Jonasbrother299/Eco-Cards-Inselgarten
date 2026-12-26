@@ -28,7 +28,13 @@ internal sealed class GardenPaint
 		(GardenTool.Windmill,29),
 		(GardenTool.Garland,28),
 		(GardenTool.Lily,46),
-		(GardenTool.Footbridge,1)
+		(GardenTool.Footbridge,1),
+		(GardenTool.Cottage,4),
+		(GardenTool.Market,48),
+		(GardenTool.Pergola,49),
+		(GardenTool.Gate,47),
+		(GardenTool.Rose,18),
+		(GardenTool.Parasol,48)
 	};
 
 	private static readonly int[] Rows = Index();
@@ -46,7 +52,8 @@ internal sealed class GardenPaint
 
 	// Keep the sheet and its small regions alive only for the lifetime of
 	// this studio. The map can draw straight from the same texture.
-	private const int Columns=12, Cell=128, FirstPlain=120;
+	private const int Columns=12, Cell=128;
+	private static int FirstPlain => Models.Length*6;
 	private readonly Texture2D[] _images = new Texture2D[FirstPlain+GardenPiece.Count];
 	private readonly Texture2D _spade=GD.Load<Texture2D>("res://assets/garden/Spaten.svg");
 	internal readonly Texture2D Sheet=GD.Load<Texture2D>("res://assets/garden/Farben.png");

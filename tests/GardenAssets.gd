@@ -6,14 +6,16 @@ const BOTANY := ["Lavender","Sunflower","Poppy","Bellflower","Tulip","Daisy","Hy
 const BUILD := ["Boardwalk","Fence","Hedge","Pavilion","Swing","Greenhouse","Firepit","Windmill","Garland"]
 const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Waterwheel","Spout"]
 const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
-const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink"]
+const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
+const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink","WallLink"]
 # Row order of the icon sheet. IDs select the petal, roof, canvas or
 # other finish to tint, in the same shader that renders an edited garden.
 const PAINT := {
 	"Bench":1,"Arbor":16,"Well":4,
 	"Lavender":18,"Sunflower":18,"Poppy":18,"Bellflower":18,"Tulip":18,"Daisy":18,"Hydrangea":18,"Lupin":18,
 	"Boardwalk":1,"Fence":1,"Pavilion":4,"Swing":31,"Greenhouse":4,"Windmill":29,"Garland":28,
-	"Lily":46,"Footbridge":1
+	"Lily":46,"Footbridge":1,
+	"Cottage":4,"Market":48,"Pergola":49,"Gate":47,"Rose":18,"Parasol":48
 }
 var bad := 0
 var checks := 0
@@ -32,18 +34,18 @@ func colour_sheet():
 		return
 	var sheet=load(ASSET+"Farben.png").get_image()
 	if sheet.is_compressed():sheet.decompress()
-	check(sheet.get_size()==Vector2i(12*128,14*128),"Eine Palette für Farben und alle normalen Werkzeuge")
+	check(sheet.get_size()==Vector2i(12*128,18*128),"Eine Palette für Farben und alle normalen Werkzeuge")
 	check(sheet.has_mipmaps(),"Eigene Verkleinerungsstufen für den Plan")
-	if sheet.get_height()!=14*128:return
-	var tray=BASICS+BOTANY+BUILD+WATER
+	if sheet.get_height()!=18*128:return
+	var tray=BASICS+BOTANY+BUILD+WATER+COURT
 	var icons={}
 	for i in tray.size():
-		var at=Vector2i((i%12)*128,(10+i/12)*128)
+		var at=Vector2i((i%12)*128,(13+i/12)*128)
 		var card=sheet.get_region(Rect2i(at,Vector2i(128,128)))
 		var area=card.get_used_rect()
 		check(maxi(area.size.x,area.size.y)>=61,"Bild im Plan für "+tray[i])
 		icons[hash(card.get_data())]=true
-	check(icons.size()==46,"Eigene Symbole für jede Pflanze, jedes Bauwerk und die Eiche")
+	check(icons.size()==55,"Eigene Symbole für jede Pflanze, jedes Bauwerk und die Eiche")
 	var row=0
 	for kind in PAINT:
 		var swatches={}
@@ -63,7 +65,8 @@ func _initialize():
 func verify():
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
-	var tests=BOTANY+BUILD+WATER+LINKS
+	var tests=BOTANY+BUILD+WATER+COURT+LINKS
+	if "court" in flags: tests=COURT+["WallLink"]
 	if "flora" in flags: tests=BOTANY
 	if "flowers" in flags: tests=BOTANY.slice(0,9)
 	if "trees" in flags: tests=BOTANY.slice(9)
@@ -105,6 +108,25 @@ func verify():
 				for attr in arrays[Mesh.ARRAY_TEX_UV2]:
 					if roundi(attr.x)==45:pollen=true
 				check(pollen,file+" Zentrum der Blüte bleibt beim Färben erhalten")
+			if kind in ["Market","Gate","Vine","Rose","Cottage","Parasol","Pergola","Raised"]:
+				var parts={}
+				var stocks={}
+				for uv in arrays[Mesh.ARRAY_TEX_UV2]:
+					parts[roundi(uv.x)]=true
+					if roundi(uv.x)==50:stocks[roundi(uv.y)]=true
+				if kind=="Market":check(stocks.size()==3,file+" mit drei Körben zum Füllen")
+				if kind=="Cottage":check(parts.has(51) and parts.has(6),file+" mit Rauch und Fenstern")
+				if kind=="Vine":check(parts.has(22),file+" mit Trauben")
+				if kind=="Raised":check(parts.has(26),file+" mit Gemüse")
+				if kind=="Gate":
+					var left=false
+					var right=false
+					for j in arrays[Mesh.ARRAY_VERTEX].size():
+						var uv=arrays[Mesh.ARRAY_TEX_UV2][j]
+						if roundi(uv.x)!=47:continue
+						if uv.y<-.5:left=true
+						if uv.y>.5:right=true
+					check(left and right,file+" mit zwei Scharnieren")
 			if kind=="Footbridge":
 				var clear=true
 				for i in arrays[Mesh.ARRAY_VERTEX].size():

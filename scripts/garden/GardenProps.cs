@@ -10,7 +10,7 @@ internal partial class GardenProps : Node3D
 	private readonly List<Vector3> _lanterns = new();
 	private readonly List<Vector3> _halos = new();
 	private readonly Dictionary<(string Kind,bool Far),GardenBatch> _groups = new();
-	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[5,2];
+	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[(int)Coat.Court+1,2];
 	private readonly MeshInstance3D[] _preview = new MeshInstance3D[6];
 	private readonly Dictionary<HexCoord,Animation> _motion = new();
 	private BoardManager _board;
@@ -24,7 +24,7 @@ internal partial class GardenProps : Node3D
 	public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(TimeKey,-1f);
 
 	internal GardenWater Water { get; private set; }
-	private enum Coat { Old, Leaf, Wood, Water, Crown }
+	private enum Coat { Old, Leaf, Wood, Water, Crown, Court }
 	private sealed class Item(string kind,Transform3D pose,Coat paint,Color data)
 	{
 		public readonly string Kind = kind;
@@ -35,7 +35,7 @@ internal partial class GardenProps : Node3D
 		public bool Far = true;
 	}
 
-	private readonly record struct Animation(GardenTool Tool,float Born,GardenDrive Drive);
+	private readonly record struct Animation(GardenTool Tool,float Born,GardenDrive Drive,GardenHarvest Harvest=default);
 
 	internal static string Asset(string kind,bool distant=false) =>
 		$"res://assets/garden/{kind}{(distant ? "-Insel" : "")}.res";
@@ -46,7 +46,7 @@ internal partial class GardenProps : Node3D
 		_camera = camera;
 		var detail = _board.GetTileView(default).GraphicsDetailLevel;
 		_threshold = detail == GraphicsDetail.Full ? 17f : detail == GraphicsDetail.Balanced ? 14f : 11f;
-		string[] shaders = { "garden","botany","joinery","waterworks","canopy" };
+		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard" };
 		var brush = GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres");
 		for (int group=0;group<shaders.Length;group++)
 		{
@@ -80,7 +80,8 @@ internal partial class GardenProps : Node3D
 
 	private static Coat Family(GardenPiece piece) => piece.Tool<=GardenTool.Well ? Coat.Old :
 		piece.Tool is GardenTool.Cherry or GardenTool.Apple or GardenTool.Willow or GardenTool.Maple
-			? Coat.Crown : piece.Botanical ? Coat.Leaf : piece.Water ? Coat.Water : Coat.Wood;
+			? Coat.Crown : piece.Botanical ? Coat.Leaf : piece.Water ? Coat.Water :
+			piece.Tool>=GardenTool.Cottage ? Coat.Court : Coat.Wood;
 
 	internal void Preview(HexTile tile,GardenPiece piece,GardenPattern pattern=GardenPattern.Single,
 		GardenPlan plan=null)
@@ -167,12 +168,18 @@ internal partial class GardenProps : Node3D
 			{
 				Drive=state.Drive.Supply(live,Clock,Water.Depth(field),animate && before!=null && !Still)
 			};
+			if (piece.Tool==GardenTool.Market) state=state with
+			{
+				Harvest=state.Harvest.Supply(Water.Stock(field),Clock,animate && before!=null && !Still)
+			};
 			_motion[field]=state;
 			// Water pieces already use all four channels. Two six-bit masks
 			// and a three-bit tint share the integer portion of the last one.
 			Color data=piece.Water ? state.Drive.Pack(state.Born,
 				LocalMask(piece,water) | (LocalMask(piece,banks)<<6) | (piece.Tint<<12)) :
-				new(live?1f:0f,state.Born,GardenPaint.Ink(piece),0);
+				piece.Tool==GardenTool.Market
+					? new(state.Harvest.Began,state.Born,GardenPaint.Ink(piece),state.Harvest.Packed)
+					: new(live?1f:0f,state.Born,GardenPaint.Ink(piece),0);
 			_items.Add(new(piece.Tool.ToString(),pose,Family(piece),data));
 			if (piece.Lights) AddLamp(pose,piece);
 		}
@@ -190,6 +197,8 @@ internal partial class GardenProps : Node3D
 	internal void View(Camera3D camera)
 	{
 		_camera = camera;
+		for (int lod=0;lod<2;lod++)
+			_paint[(int)Coat.Court,lod].SetShaderParameter("strolling",camera is GardenWalk);
 		Refresh(ToLocal(camera.GlobalPosition),false);
 	}
 

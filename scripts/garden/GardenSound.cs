@@ -75,7 +75,7 @@ internal sealed class GardenSound
 		_lastPlant = Time.GetTicksMsec();
 		if (what>=GardenTool.Stones && !new GardenPiece(what,0).Botanical)
 		{
-			Step(what is GardenTool.Stones or GardenTool.Well or >=GardenTool.Spring and not GardenTool.Footbridge ? Footing.Rock : Footing.Deck);
+			Step(what is GardenTool.Stones or GardenTool.Well or GardenTool.Wall or >=GardenTool.Spring and <=GardenTool.Spout and not GardenTool.Footbridge ? Footing.Rock : Footing.Deck);
 			return;
 		}
 		_place.PitchScale = .9f+_random.NextSingle()*.16f;

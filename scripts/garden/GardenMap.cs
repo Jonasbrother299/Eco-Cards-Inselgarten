@@ -79,6 +79,7 @@ internal partial class GardenMap : Control
 		_shapes.Hex(Center,r*.967f,new Color("edca76"));
 		System.Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
 		var at=_hovered??_active;
+		bool market=_water && _plan.At(_active).Tool==GardenTool.Market;
 		int copies=at.Equals(default) ? 0 : GardenPlan.Copies(at,_brush,_pattern,points);
 		foreach (var cell in GardenPlan.Fields)
 		{
@@ -93,6 +94,7 @@ internal partial class GardenMap : Control
 			{
 				if (piece.Water)
 					fill=_flow.Flows(cell) ? piece.Source ? new("89e9f2") : new("3996b2") : new("b77953");
+				else if (market && _flow.Supply(_plan,_active,cell)!=0) fill=Gold;
 				else fill=_flow.Irrigates(cell) ? new("aadb81") : fill.Lerp(Slate,.55f);
 			}
 			bool hovered=_hovered?.Equals(cell)==true;
@@ -209,8 +211,9 @@ internal partial class GardenMap : Control
 				else if (!_paths && !_water)
 				{
 					if (piece.Cord(other)) _shapes.Strip(point,end,r*.106f,Gold);
-					if (piece.Railing(other))
-						_shapes.Strip(point,end,r*.202f,piece.Tool==GardenTool.Fence ? new("b16c3b") : Spruce);
+					if (piece.Railing(other,i))
+						_shapes.Strip(point,end,r*.202f,piece.Tool==GardenTool.Wall || other.Tool==GardenTool.Wall ? new("818376") :
+							piece.Tool==GardenTool.Hedge ? Spruce : new("b16c3b"));
 				}
 			}
 			if (_paths && piece.Path) _shapes.Dot(point,r*.22f,road);

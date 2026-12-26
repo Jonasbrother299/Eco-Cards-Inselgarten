@@ -13,7 +13,7 @@ vec3 stain(vec3 source, int surface, int stamp) {
 		vec3(.946,.863,.690);
 	float light=max(source.r,max(source.g,source.b));
 	float value=.237+.818*light;
-	if (surface==1 || surface==4 || surface==31) {
+	if (surface==1 || surface==4 || surface==31 || surface==47) {
 		// Thin wood stain and ceramic glaze let the substrate show through.
 		return mix(source,ink*(.124+1.092*light),.855);
 	}

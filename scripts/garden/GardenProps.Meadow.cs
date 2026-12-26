@@ -34,6 +34,9 @@ internal partial class GardenProps
 			float rr=v.LengthSquared();
 			if (prop.Botanical) return prop.Tool switch
 			{
+				GardenTool.Vine => x<.852f && z<.263f,
+				GardenTool.Raised => x<.847f && z<.672f,
+				GardenTool.Rose => rr<.226f,
 				GardenTool.Pumpkin => rr<.588f,
 				GardenTool.Strawberry => rr<.412f,
 				>=GardenTool.Cherry and <=GardenTool.Willow => rr<.074f,
@@ -47,7 +50,11 @@ internal partial class GardenProps
 				GardenTool.Arbor => Abs(x-.766f)<.14f && z<.322f || rr<.22f,
 				GardenTool.Hedge => rr<.211f,
 				GardenTool.Garland or GardenTool.Fence or GardenTool.Windmill => rr<.055f,
-				GardenTool.Pavilion or GardenTool.Greenhouse => x<.914f && z<.883f,
+				GardenTool.Cottage or GardenTool.Market => x<.94f && z<.81f,
+				GardenTool.Parasol => rr<.482f,
+				GardenTool.Wall => rr<.098f,
+				GardenTool.Gate => x<.928f && z<.33f,
+				GardenTool.Pergola or GardenTool.Pavilion or GardenTool.Greenhouse => x<.914f && z<.883f,
 				GardenTool.Swing => Abs(x-.797f)<.173f && z<.606f,
 				GardenTool.Firepit => rr<.462f,
 				GardenTool.Boardwalk => rr<.484f,

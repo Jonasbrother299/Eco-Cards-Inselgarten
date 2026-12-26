@@ -15,8 +15,8 @@ internal sealed partial class MillJoinery
 		}
 		foreach (int s in new[]{-1,1})
 		{
-			var ex=X*s*.679f;
-			var ez=Z*s*.63f;
+			var ex=X*s*GardenFootpath.PostX;
+			var ez=Z*s*GardenFootpath.PostZ;
 			Rail(ex+Y*2.114f-Z*.881f,ex+Y*2.114f+Z*.881f,.156f,.149f,Hazel,X);
 			Rail(ez+Y*2.132f-X*.89f,ez+Y*2.132f+X*.89f,.139f,.158f,Hazel);
 			foreach (int j in new[]{-1,1})
@@ -32,7 +32,7 @@ internal sealed partial class MillJoinery
 				if (!far)
 				{
 					Ivy(p+Y*.21f,p+Y*1.921f,.114f,16);
-					var l=p*1.324f;
+					var l=new Vector3(.89f*s,0,.837f*s*j);
 					Rod(l+Y*2.358f,l+Y*2.026f,.018f,Iron,Finish.Iron,5);
 					Orb(l+Y*1.979f,new(.107f,.14f,.107f),PeachGold,Finish.Bulb,9,4,.083f);
 					foreach (float h in new[]{1.845f,2.079f})

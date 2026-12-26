@@ -19,8 +19,8 @@ public partial class WoodlandTests
 			GardenPlan.Parse(terrace.Replace("Vr","Vu"))==null,
 			"Keine Farbe für Moos, keine unbekannte Farbe und keine Drehung für Tulpen");
 
-		Check(GardenPaint.Models.Length==20 && GardenPaint.Models.Select(x=>x.Tool).Distinct().Count()==20,
-			"Zwanzig Werkzeuge mit eigenem Farbauftrag");
+		Check(GardenPaint.Models.Length==26 && GardenPaint.Models.Select(x=>x.Tool).Distinct().Count()==26,
+			"26 Werkzeuge mit eigenem Farbauftrag");
 		foreach (var (tool,target) in GardenPaint.Models)
 		for (int shade=1;shade<=6;shade++)
 		{
@@ -52,7 +52,7 @@ public partial class WoodlandTests
 		Check(plan.Code==modern && plan.Place(new(-4,1),default).Place(new(-4,0),default).Code==
 			"Garten1-8"+new string('.',60),"Ohne neue Bauteile lässt sich der Garten wieder mit 1.2 teilen");
 		foreach (string bad in new[] { modern+"z",modern[..^1],modern.Replace("g5","g6"),
-			modern.Replace("A.",".1"),modern.Replace("g5","k."),modern.Replace("g5","g "),
+			modern.Replace("A.",".1"),modern.Replace("g5","t."),modern.Replace("g5","g "),
 			modern.Replace("2-8","2-z"),modern.Replace("2-8","1-8"),modern.Replace("A.","Ä."),
 			modern.Replace("A.","A1"),modern.Replace("g5","g/") })
 			Check(GardenPlan.Parse(bad)==null,"Unzulässiges Feld oder Wetter im langen Gartencode");

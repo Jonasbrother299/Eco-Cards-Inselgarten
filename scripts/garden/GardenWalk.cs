@@ -227,7 +227,7 @@ internal partial class GardenWalk : Camera3D
 		float rise=0;
 		if (_seat is { } seat)
 		{
-			float offset=.061f;
+			float offset=seat.Tool==GardenTool.Parasol ? -.618f : .061f;
 			if (seat.Tool==GardenTool.Swing)
 			{
 				// Upright gaze, with the same pivot as the suspended seat.

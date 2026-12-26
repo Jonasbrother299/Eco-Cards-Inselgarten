@@ -10,8 +10,8 @@ public partial class WoodlandTests
 	{
 		var empty=new GardenPlan();
 		var blank=GardenProjects.Survey(empty);
-		Check(blank.Length==9 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"Neun freie Vorhaben, ein leeres Blatt");
-		Check(blank.Select(p=>p.Title).Distinct().Count()==9,"Eigene Ziele und Titel");
+		Check(blank.Length==12 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"Zwölf freie Vorhaben, ein leeres Blatt");
+		Check(blank.Select(p=>p.Title).Distinct().Count()==12,"Eigene Ziele und Titel");
 		int[] examples={8,3,3,4,5,7,6};
 		for (int i=0;i<examples.Length;i++)
 		{
