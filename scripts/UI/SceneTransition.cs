@@ -20,6 +20,7 @@ public partial class SceneTransition : CanvasLayer
 	private Phase _phase;
 	private string _nextScene;
 	private bool _quitting;
+	private ulong _audioStopped;
 
 	public override void _EnterTree()
 	{
@@ -59,8 +60,14 @@ public partial class SceneTransition : CanvasLayer
 		tree.Paused = true;
 		_cover.Show();
 		_cover.MouseFilter = Control.MouseFilterEnum.Stop;
+		bool playing=false;
 		foreach (var node in tree.Root.FindChildren("*", "AudioStreamPlayer", true, false))
-			((AudioStreamPlayer)node).Stop();
+		{
+			var player=(AudioStreamPlayer)node;
+			playing |= player.Playing || player.StreamPaused;
+			player.Stop();
+		}
+		if (playing) _audioStopped=Time.GetTicksUsec();
 		var fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetIgnoreTimeScale();
 		fade.TweenProperty(_cover, "color:a", 1f, Mathf.Max(.25f, FadeDuration));
 		fade.TweenCallback(Callable.From(FinishQuit));
@@ -85,6 +92,21 @@ public partial class SceneTransition : CanvasLayer
 			while (!WorkerThreadPool.IsTaskCompleted(tail))
 				await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
 			WorkerThreadPool.WaitForTaskCompletion(tail);
+
+			// Stop() retires playbacks in the next audio mix. With a long
+			// preceding frame the fade can complete in a single tick, before
+			// that mix starts. Let the server drain and the main thread release
+			// its references. Never hang on a disconnected audio device.
+			if (_audioStopped!=0)
+			{
+				while (true)
+				{
+					double elapsed=(Time.GetTicksUsec()-_audioStopped)/1_000_000.0;
+					if (elapsed>.4 || elapsed>AudioServer.GetTimeSinceLastMix()+.001) break;
+					await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+				}
+				await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+			}
 		}
 		tree.Quit();
 	}

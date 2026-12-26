@@ -43,6 +43,7 @@ if __name__ == "__main__":
         run("--script", "res://tests/Postcards.gd", graphics=True)
         run("--script", "res://tests/WorkshopExit.gd", graphics=True)
     if args.cycles:
+        run("--fixed-fps", "2", "--script", "res://tests/AudioExit.gd", graphics=True, resolution="320x180")
         run("--script", "res://tests/SceneCycles.gd", graphics=True, resolution="800x450")
     if args.layouts:
         run("--script", "res://tests/Layouts.gd", graphics=True)
