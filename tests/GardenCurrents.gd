@@ -70,6 +70,16 @@ func rocks_under_water(river):
 				else:dry+=1
 		check(wet>360 and dry==0,"Auch die höchsten Flusssteine liegen im Wasser")
 
+func gold(frame,cx,h):
+	var hits=0.
+	var total=0.
+	for x in range(int(cx-h*.17),min(int(cx+h*.17),frame.get_width()),2):
+		for y in range(int(h*.46),int(h*.84),2):
+			var c=frame.get_pixel(x,y)
+			total+=1.
+			if c.r>.61 and c.r>c.b+.039 and c.g>c.b+.027:hits+=1.
+	return hits/max(1.,total)
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp+"/") or \
@@ -100,6 +110,50 @@ func run():
 			var xz=Vector2.from_angle(i*TAU/48.)*12.69
 			if distance_to_bank(xz,data,p)>.72:empty+=1
 		check(empty>=44,"Die Flussmitte bleibt frei")
+	var daylight=paint.get_shader_parameter("daylight")
+	check(daylight is float and daylight>.99,"Fluss und Himmel nutzen dasselbe Tageslicht")
+	if DisplayServer.get_name()!="headless":
+		# Aim across open water at the sun in the horizon texture. Count
+		# warm wave crests near the mirror direction and off to the side.
+		await key(KEY_V)
+		RenderingServer.global_shader_parameter_set("garden_clock",1.615)
+		var camera=root.get_camera_3d()
+		var orbit=camera.get_parent()
+		var old=camera.global_transform
+		var lens=camera.fov
+		orbit.set_process(false)
+		control("Palette").hide()
+		camera.global_position=Vector3(-13.625,.786,-2.16)
+		camera.global_rotation_degrees=Vector3(-21,189,0.)
+		camera.fov=65.
+		for i in 3:await process_frame
+		await RenderingServer.frame_post_draw
+		var frame=root.get_texture().get_image()
+		var h=frame.get_height()
+		var cx=frame.get_width()/2
+		var centre=gold(frame,cx,h)
+		var side=gold(frame,cx+.49*h,h)
+		print("TEST Sonnenpfad ",centre," seitlich ",side)
+		check(centre>.009 and centre>side+.006 and centre<.19,"Schmale Reflexe in Richtung der Sonne")
+		# Same exposure, camera and clock. Isolate each weather channel
+		# without also changing the sky, foliage or post-processing.
+		var sample=paint.duplicate()
+		water.material_override=sample
+		for parameter in ["rain_intensity","mist_tint","daylight"]:
+			sample.set_shader_parameter(parameter,{"rain_intensity":1.,"mist_tint":Vector4(.2,.3,.43,.019),
+				"daylight":0.}[parameter])
+			for i in 2:await process_frame
+			await RenderingServer.frame_post_draw
+			var cloud=gold(root.get_texture().get_image(),cx,h)
+			print("TEST Sonnenpfad ",parameter," ",cloud)
+			check(cloud<centre*.38,"Sonnenreflexe verblassen bei "+parameter)
+			sample.set_shader_parameter(parameter,paint.get_shader_parameter(parameter))
+		water.material_override=paint
+		camera.global_transform=old
+		camera.fov=lens
+		orbit.set_process(true)
+		control("Palette").show()
+		await key(KEY_V)
 	await key(KEY_ESCAPE)
 	press("PrevIdeas")
 	press("Idea16")
@@ -113,6 +167,9 @@ func run():
 	await key(KEY_TAB)
 	check(paint.get_shader_parameter("bank_distance")==field and paint.get_shader_parameter("bank_space")==p,
 		"Wege, Stege, Regen und Perspektivwechsel benötigen keine neue Uferkarte")
+	await create_timer(1.05).timeout
+	daylight=paint.get_shader_parameter("daylight")
+	check(daylight is float and daylight<.1,"Abends wechselt der Sonnenpfad ins Blau")
 	await home()
 	print("PASS ",checks," Prüfungen zu Wellen und Wasserlinien")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

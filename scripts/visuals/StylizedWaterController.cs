@@ -534,6 +534,7 @@ public partial class StylizedWaterController : MeshInstance3D
 			Mathf.Clamp(NightBrightness, 0.0f, 1.0f),
 			_nightAmount);
 		Color modulation = new(brightness, brightness, brightness, 1.0f);
+		_waterMaterial?.SetShaderParameter("daylight", 1.0f - _nightAmount);
 		_waterMaterial?.SetShaderParameter("surface_color", SurfaceColor * modulation);
 		_waterMaterial?.SetShaderParameter("line_color", LineColor * modulation);
 		_waterMaterial?.SetShaderParameter("foam_color", FoamColor * modulation);

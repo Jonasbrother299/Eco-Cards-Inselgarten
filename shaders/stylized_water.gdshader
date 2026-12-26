@@ -37,6 +37,7 @@ uniform float shore_ripple_strength : hint_range(0.0, 0.6, 0.01) = 0.46;
 uniform float shore_ripple_reach : hint_range(4.0, 96.0, 1.0) = 36.0;
 uniform float shore_ripple_speed : hint_range(0.0, 1.0, 0.01) = 0.18;
 uniform float surface_alpha : hint_range(0.1, 1.0, 0.01) = 0.76;
+uniform float daylight = 1.;
 uniform vec4 mist_tint=vec4(0.);
 uniform float rain_intensity : hint_range(0.0, 2.0, 0.01) = 0.0;
 uniform float rain_ripple_density : hint_range(0.1, 6.0, 0.01) = 1.35;
@@ -455,6 +456,32 @@ void fragment()
 		shore_ripple=screen_waves(SCREEN_UV,VIEWPORT_SIZE);
 	}
 
+	// At grazing angles a faint Fresnel rim and flecks of the painted
+	// horizon. Break up the sun's path with the same ripples as refraction.
+	vec3 eye=mat3(INV_VIEW_MATRIX)*VIEW;
+	float cosine=abs(eye.y);
+	float shine=1.-cosine;
+	shine=shine*shine*shine;
+
+	// The sun sits nine degrees east of +Z, about 22° above the trees.
+	vec2 sun_axis=vec2(.165,.986);
+	float sun=dot(-eye.xz,sun_axis);
+	float along=sun+cosine*.326;
+	float yaw=dot(eye.xz,vec2(sun_axis.y,-sun_axis.x));
+	float warm=smoothstep(.932,1.055,along)*(1.-smoothstep(.06,.89,rain_intensity));
+	warm*=1.-smoothstep(.004,.019,mist_tint.a);
+	float wind=dot(world_position.xz,vec2(4.172,25.349))+ISLAND_TIME*2.138;
+	float surface=wind+cell_tone*5.7+refraction_detail*1.221;
+	float ridge=sin(surface);
+	float glint=1.-smoothstep(1.7,5.9,fwidth(wind));
+	float swash=abs(yaw+.105*refraction_wave.x+.043*ridge);
+	float band=(1.-smoothstep(.009,.094,swash))*smoothstep(.56,.906,ridge)*glint;
+	vec3 sky=mix(vec3(.069,.233,.405),vec3(.801,.461,.186),warm);
+	sky=mix(vec3(.041,.094,.185),sky,daylight);
+	float ambient=shine*(.223+.148*refraction_wave.x)+.042*warm;
+	water_color=mix(water_color,sky,ambient);
+	water_color+=mix(vec3(.07,.153,.245),vec3(1.,.839,.482),daylight)*band*warm*(.67+.33*shine);
+
 	float combined_line = max(
 		max(line * line_strength, contact * contact_strength),
 		shore_ripple);
@@ -528,5 +555,5 @@ void fragment()
 		ALBEDO=mix(water_color,mist_tint.rgb,mist);
 		EMISSION*=1.-mist;
 	}
-	ALPHA = outer_alpha * mix(surface_alpha,1.,mist);
+	ALPHA = outer_alpha * mix(surface_alpha,1.,max(mist,.169*shine));
 }
