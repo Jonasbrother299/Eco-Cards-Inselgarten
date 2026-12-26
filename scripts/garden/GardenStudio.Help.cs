@@ -120,7 +120,7 @@ internal partial class GardenStudio
 			"Gehe mit Tab zum Turm und drücke E für die Aussicht. F schaltet das Leuchtfeuer ein. P hält den Ausblick fest.");
 		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:_courtHelp.Visible?3:_edgingHelp.Visible?4:0));
 		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
-		Text(_help,"Mit F1 öffnest du die Hilfe. Am Steg öffnet E die Werkstatt. Mit Strg+V holst du die letzte Gruppe zurück.",345,678,562,92,19,Fog,wrap:true);
+		Text(_help,"I öffnet den Katalog. Strg+1 bis 9 merkt dort ein Werkzeug und wählt es im Garten aus. Strg+V holt die letzte Gruppe.",345,678,562,92,19,Fog,wrap:true);
 	}
 
 	private void HelpPage(int page)

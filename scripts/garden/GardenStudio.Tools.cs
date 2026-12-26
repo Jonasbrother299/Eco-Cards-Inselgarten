@@ -31,14 +31,16 @@ internal partial class GardenStudio
 			x+=widths[i]+6;
 		}
 		Tool(_shelf,"NextTray","E",x,11,45,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
-		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",814,11,167,43,NextPattern,19);
+		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",814,11,134,43,NextPattern,18);
 		_patternButton.TooltipText="Mit einem Strich ein, zwei, drei oder sechs Felder gestalten.";
-		_weatherButton=Tool(_shelf,"Weather","",990,11,141,43,NextWeather,19);
+		_weatherButton=Tool(_shelf,"Weather","",954,11,114,43,NextWeather,18);
 		_weatherButton.TooltipText="Zwischen klarem Himmel, Niederschlag und Nebel wechseln.";
-		_waterButton=Tool(_shelf,"Flow","Wasserplan  ·  K",1140,11,163,43,WaterMap,19);
+		_waterButton=Tool(_shelf,"Flow","Wasser · K",1074,11,119,43,WaterMap,18);
 		_waterButton.TooltipText="Zuläufe, versorgte Anlagen und bewässerte Pflanzen ansehen.";
-		_motionButton=Tool(_shelf,"Motion","Ruhe  ·  V",1312,11,114,43,Motion,18);
+		_motionButton=Tool(_shelf,"Motion","Ruhe  ·  V",1199,11,102,43,Motion,18);
 		_motionButton.TooltipText="Garten, Mühle, Fluss und Schaukelkamera anhalten oder weiterbewegen.";
+		Tool(_shelf,"Catalogue","Katalog · I",1307,11,119,43,Catalogue,18).TooltipText=
+			"Alle Pflanzen und Bauten suchen und auf neun Schnellplätzen merken.";
 	}
 
 	private readonly System.Collections.Generic.Dictionary<ulong,float> _leafSpeeds=new();
@@ -84,7 +86,7 @@ internal partial class GardenStudio
 			GardenPattern.Mirror=>"Spiegel", GardenPattern.Triple=>"Dreifach", GardenPattern.Wreath=>"Kranz", _=>"Einzeln"
 		};
 		_patternButton.Text=label+"  ·  X";
-		Style(_patternButton,19,_pattern!=GardenPattern.Single);
+		Style(_patternButton,18,_pattern!=GardenPattern.Single);
 		Hint(_pattern switch
 		{
 			GardenPattern.Mirror => "Der Pinsel spiegelt jedes Feld an der Mittelachse der Insel.",
@@ -147,6 +149,9 @@ internal partial class GardenStudio
 
 	private static string Advice(GardenPiece p) => p.Tool switch
 	{
+		GardenTool.Flower => "Die Spinnenlilie wächst in Büscheln. Mit X legst du einen Kranz um die Eiche an.",
+		GardenTool.Birch => "Birken wiegen sich im Wind. Pflanze eine Allee zu beiden Seiten eines Weges.",
+		GardenTool.Moss or GardenTool.Mushroom => "Passt an den Fuß der Eiche. U öffnet die Ränder für eine zweite Pflanzschicht.",
 		GardenTool.Erase => "Feld wählen zum Entfernen   ·   Strg+Z holt es zurück",
 		GardenTool.Stones or GardenTool.Boardwalk => "Umschalt + Ziehen legt einen Weg an   ·   Esc bricht den Pinselzug ab",
 		GardenTool.Spring or GardenTool.Well => "Speist benachbarte Wasserfelder. K zeigt die Verbindungen im Plan.",

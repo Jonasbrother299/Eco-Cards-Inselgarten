@@ -100,7 +100,7 @@ internal partial class GardenStudio
 		{
 			_paths = !_paths;
 			_water=false;
-			Style(_waterButton,19);
+			Style(_waterButton,18);
 			Style(_grid,21,_paths);
 			UpdatePreview();
 			return;

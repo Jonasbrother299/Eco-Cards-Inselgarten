@@ -91,6 +91,30 @@ internal partial class GardenProps : Node3D
 			? Coat.Crown : piece.Botanical ? Coat.Leaf : piece.Water ? Coat.Water :
 			piece.Tool>=GardenTool.Windtower ? Coat.Harbour : piece.Tool>=GardenTool.Cottage ? Coat.Court : Coat.Wood;
 
+	internal Node3D DisplayPlant(PlantType kind)
+	{
+		var data=PlantDatabase.Get(kind);
+		if (kind!=PlantType.Flower) return data.PlantScene.Instantiate<Node3D>();
+		// Spinnenlilie.tscn is an empty MultiMesh until the stems are planted.
+		var sample=new PlantInstance(data,false);
+		while (!sample.IsMature) sample.GrowOneRound();
+		return FlowerVisualBuilder.Create(sample,_board.FlowerModelScale,_board.MatureFlowerCount);
+	}
+
+	private ShaderMaterial[] _cataloguePaint;
+	internal ShaderMaterial DisplayPaint(GardenPiece piece)
+	{
+		int id=(int)(piece.Rim!=0 ? Coat.Edge : Family(piece));
+		_cataloguePaint??=new ShaderMaterial[_paint.GetLength(0)];
+		if (_cataloguePaint[id]==null)
+		{
+			var sample=(ShaderMaterial)_paint[id,0].Duplicate();
+			if (id!=(int)Coat.Old) sample.SetShaderParameter("gallery",true);
+			_cataloguePaint[id]=sample;
+		}
+		return _cataloguePaint[id];
+	}
+
 	internal void Preview(HexTile tile,GardenPiece piece,GardenPattern pattern=GardenPattern.Single,
 		GardenPlan plan=null)
 	{

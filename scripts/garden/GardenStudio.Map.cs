@@ -18,7 +18,7 @@ internal partial class GardenStudio
 		_water=enabled;
 		_paths=false;
 		Style(_grid,21);
-		Style(_waterButton,19,_water);
+		Style(_waterButton,18,_water);
 		UpdatePreview();
 	}
 	private bool OnMap => _mapLayer?.Visible==true;
@@ -42,7 +42,7 @@ internal partial class GardenStudio
 		}
 		_mapLayer.Visible = !OnMap;
 		_guide.Visible = !OnMap;
-		Style(_waterButton,19,OnMap && _water);
+		Style(_waterButton,18,OnMap && _water);
 		if (!OnMap) RefreshWorld();
 		_rig.SetInteractionEnabled(!OnMap);
 		_viewHint.Text = OnMap ? "3D  ·  B" : "Plan  ·  B";

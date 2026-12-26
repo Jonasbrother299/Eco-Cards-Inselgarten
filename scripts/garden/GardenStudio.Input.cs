@@ -53,6 +53,11 @@ internal partial class GardenStudio
 
 	public override void _Input(InputEvent e)
 	{
+		if (InCatalogue)
+		{
+			if (_catalogue.Handle(e)) GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (_menu.Visible)
 		{
 			if ((_album?.Visible==true || (_page.Visible && !_code.HasFocus())) &&
@@ -121,8 +126,11 @@ internal partial class GardenStudio
 		if (key.Echo && key.Keycode is not (Key.Up or Key.Down or Key.Left or Key.Right)) return;
 		if (key.CtrlPressed || key.MetaPressed)
 		{
-			if (key.Keycode is not (Key.Z or Key.Y)) return;
-			StepHistory(key.Keycode==Key.Y || key.ShiftPressed);
+			if (key.Keycode is >=Key.Key1 and <=Key.Key9 && _stroke==null && !_swatches.Visible)
+				QuickSlot((int)key.Keycode-(int)Key.Key1);
+			else if (key.Keycode==Key.F) Catalogue();
+			else if (key.Keycode is Key.Z or Key.Y) StepHistory(key.Keycode==Key.Y || key.ShiftPressed);
+			else return;
 		}
 		else if (key.Keycode is >=Key.Key0 and <=Key.Key9)
 		{
@@ -131,6 +139,7 @@ internal partial class GardenStudio
 		}
 		else switch (key.Keycode)
 		{
+			case Key.I: Catalogue(); break;
 			case Key.U: ToggleEdging(); break;
 			case Key.D: StartGroup(); break;
 			case Key.C: ToggleColours(); break;
@@ -180,7 +189,7 @@ internal partial class GardenStudio
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (_menu.Visible || _walk!=null || _flight!=null || _swatches.Visible) return;
+		if (InCatalogue || _menu.Visible || _walk!=null || _flight!=null || _swatches.Visible) return;
 		if (Grouping)
 		{
 			if (e is InputEventMouseMotion cursor) _map.Hover(Hit(cursor.Position)?.Coord);
