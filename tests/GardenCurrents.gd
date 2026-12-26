@@ -35,6 +35,41 @@ func contacts(board,level,field,projection):
 	check(near>400 and far>400,"Beide Seiten des Flusses berühren die Wasseroberfläche")
 	check(worst<.06,"Uferlinien verlaufen tatsächlich an den Steinen")
 
+func rocks_under_water(river):
+	var tiles=river.find_children("RiverRocks_*","MultiMeshInstance3D",true,false)
+	var count=0
+	var pigment=null
+	var two_pass=0
+	var shadows=0
+	for batch in tiles:
+		count+=batch.multimesh.instance_count
+		if batch.material_overlay:two_pass+=1
+		if batch.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:shadows+=1
+		var shader=batch.material_override
+		if pigment==null:pigment=shader
+		check(shader==pigment,"Alle Flusssteine teilen ein Material")
+	print("TEST Flussbett ",count," Steine in ",tiles.size()," Gruppen, zusätzliche Durchgänge ",two_pass)
+	check(tiles.size()==4 and count==420 and two_pass==0 and pigment is ShaderMaterial,
+		"Die Steine bekommen ihre Lichtmuster vor der transparenten Wasserfläche in einem Durchgang")
+	check(shadows==0,"Keine Schattenpässe auf dem unbeleuchteten Flussgrund")
+	if not pigment:return
+	var paint=river.material_override
+	check(pigment.get_shader_parameter("mineral")!=null,"Steintextur vom Ufermodell")
+	check(pigment.get_shader_parameter("cell_phases")==paint.get_shader_parameter("cell_phases") and
+		pigment.get_shader_parameter("cell_seeds")==paint.get_shader_parameter("cell_seeds"),
+		"Flussgrund und Oberfläche verwenden denselben Wellengang")
+	if DisplayServer.get_name()!="headless":
+		var wet=0.
+		var dry=0.
+		for tile in tiles:
+			var mm=tile.multimesh
+			for i in mm.instance_count:
+				var p=tile.global_transform*mm.get_instance_transform(i)
+				var high=(p*mm.mesh.get_aabb()).end.y
+				if high<river.global_position.y-.035:wet+=1
+				else:dry+=1
+		check(wet>360 and dry==0,"Auch die höchsten Flusssteine liegen im Wasser")
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp+"/") or \
@@ -48,6 +83,7 @@ func run():
 	var board=current_scene.get_node("BoardManager")
 	var water=current_scene.get_node("StylizedWater")
 	var paint=water.material_override
+	rocks_under_water(water)
 	var field=paint.get_shader_parameter("bank_distance")
 	var p=paint.get_shader_parameter("bank_space")
 	check(field is ImageTexture and p is Vector4 and p.z>0 and p.w>.63,

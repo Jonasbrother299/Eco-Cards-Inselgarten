@@ -194,6 +194,7 @@ public partial class StylizedWaterController : MeshInstance3D
 	private ShaderMaterial _waterMaterial;
 	private ShaderMaterial _underlayMaterial;
 	private ShaderMaterial _riverRockCausticMaterial;
+	private bool _mineral;
 	private MeshInstance3D _underlay;
 	private Node3D _riverRockRoot;
 	private readonly List<PackedScene> _activeRiverRockScenes = new();
@@ -233,6 +234,7 @@ public partial class StylizedWaterController : MeshInstance3D
 			_rainIntensity = ShowRainInEditor
 				? Mathf.Clamp(EditorRainIntensity, 0.0f, 2.0f)
 				: 0.0f;
+			PrepareRiverRockMaterial();
 			ApplyDimensions();
 			ApplyAppearance();
 			RebuildRiverRocksIfNeeded();
@@ -311,10 +313,28 @@ public partial class StylizedWaterController : MeshInstance3D
 		if (_underlay != null)
 			_underlayMaterial = DuplicateShaderMaterial(_underlay);
 
-		Shader causticShader = GD.Load<Shader>(RiverRockCausticShaderPath);
-		if (causticShader != null)
-			_riverRockCausticMaterial = new ShaderMaterial { Shader = causticShader };
-		RiverPhases.Attach(_waterMaterial, _underlayMaterial, _riverRockCausticMaterial);
+		PrepareRiverRockMaterial();
+		RiverPhases.Attach(_waterMaterial, _underlayMaterial);
+	}
+
+	private void PrepareRiverRockMaterial()
+	{
+		// All four built-in rocks share a UV atlas. A custom scene can
+		// have several materials. Preserve them under an earlier overlay.
+		bool mineral=RiverRockScenes==null || RiverRockScenes.Count==0;
+		if (_riverRockCausticMaterial!=null && _mineral==mineral) return;
+		_mineral=mineral;
+		_riverRockCausticMaterial = new ShaderMaterial
+		{
+			Shader=GD.Load<Shader>(mineral ? "res://shaders/river_rock.gdshader" : RiverRockCausticShaderPath),
+			RenderPriority=mineral ? 0 : -1
+		};
+		if (mineral)
+		{
+			var rock=GD.Load<StandardMaterial3D>("res://scenes/board/tiles/rocks/rockmaterial.tres");
+			_riverRockCausticMaterial.SetShaderParameter("mineral",rock.AlbedoTexture);
+		}
+		RiverPhases.Attach(_riverRockCausticMaterial);
 	}
 
 	private static ShaderMaterial DuplicateShaderMaterial(
@@ -521,6 +541,7 @@ public partial class StylizedWaterController : MeshInstance3D
 		_underlayMaterial?.SetShaderParameter("underlay_color", UnderlayColor * modulation);
 		_underlayMaterial?.SetShaderParameter("caustic_color", LineColor * modulation);
 		_riverRockCausticMaterial?.SetShaderParameter("caustic_color", LineColor * modulation);
+		if (_mineral) _riverRockCausticMaterial.SetShaderParameter("riverbed", UnderlayColor * modulation);
 	}
 
 	private void RebuildRiverRocksIfNeeded(bool force = false)
@@ -910,10 +931,12 @@ public partial class StylizedWaterController : MeshInstance3D
 					Name = $"RiverRocks_{batchIndex}_{meshIndex}",
 					LodBias = bias,
 					Multimesh = multiMesh,
-					CastShadow = template.CastShadow,
+					// The opaque riverbed and surface are unshaded. None of
+					// the default rocks reach the surface or cast onto land.
+					CastShadow = _mineral ? GeometryInstance3D.ShadowCastingSetting.Off : template.CastShadow,
 					Layers = template.Layers,
-					MaterialOverride = template.MaterialOverride,
-					MaterialOverlay = _riverRockCausticMaterial
+					MaterialOverride = _mineral ? _riverRockCausticMaterial : template.MaterialOverride,
+					MaterialOverlay = _mineral ? null : _riverRockCausticMaterial
 				};
 				_riverRockRoot.AddChild(multiMeshInstance);
 			}
