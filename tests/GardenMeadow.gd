@@ -17,6 +17,44 @@ func test_bank(board):
 	var oak=board.get_node("HexTile_0_0").find_children("*","MultiMeshInstance3D",true,false)
 	check(oak.size()>1,"Die bespielbare Eiche behält ihre eigene Darstellung")
 
+func shadow_shape(board):
+	var crowns=board.find_children("Blattkrone","MeshInstance3D",true,false)
+	if crowns.is_empty():return
+	var mesh=crowns[0].get_parent().mesh
+	check(crowns.all(func(x):return x.get_parent().mesh==mesh and x.get_parent().cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY),
+		"Die acht Teile des Laubschattens werden am ganzen Ufer wiederverwendet")
+	var original=load("res://assets/models/decoration/trees/tree_1.tscn").instantiate()
+	var shape=original.get_node("Leaves_001").mesh
+	var old=shape.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var points=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var maximum=0.
+	var average=0.
+	# Each source is scaled by at most .4 and the hull by .5.
+	for i in 48:
+		for j in 9:
+			var dir=Vector3.RIGHT.rotated(Vector3.FORWARD,(j-4)*PI/12.).rotated(Vector3.UP,i*TAU/48.)
+			var a=-INF
+			var b=-INF
+			for v in old:a=maxf(a,v.dot(dir))
+			for v in points:b=maxf(b,v.dot(dir))
+			var diff=absf(a-b)*.2
+			maximum=maxf(diff,maximum)
+			average+=diff/(48*9)
+	var faces=mesh.surface_get_array_index_len(0)/3
+	var indices=mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var sides={}
+	for first in range(0,indices.size(),3):
+		for step in 3:
+			var edge=Vector2i(indices[first+step],indices[first+(step+1)%3])
+			sides[edge]=sides.get(edge,0)+1
+	check(sides.size()==indices.size() and sides.keys().all(func(e):return sides.get(Vector2i(e.y,e.x),0)==1),
+		"Die vereinfachte Schattenform ist geschlossen und durchgängig orientiert")
+	print("TEST Kronenschatten ",faces," statt ",shape.surface_get_array_index_len(0)/3," Dreiecke pro Baum. Abweichung ",average," max ",maximum)
+	check(shape.surface_get_array_index_len(0)==440*3 and faces<=162 and faces>=90 and
+		maximum<.23 and average<.054,
+		"Die kleine Schattenform behält die äußeren Äste bei allen Sonnenständen")
+	original.free()
+
 func test_projection(board):
 	# Affects the imported automatically generated levels only. Keep the
 	# custom blade and leaf transitions independent of the distant rocks.
@@ -205,6 +243,7 @@ func run():
 	await create_timer(2.3).timeout
 	var board=current_scene.get_node("BoardManager")
 	test_bank(board)
+	shadow_shape(board)
 	test_projection(board)
 	test_distant_shores(board)
 	test_grass(board)

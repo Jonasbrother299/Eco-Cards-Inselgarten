@@ -481,6 +481,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 	internal GraphicsDetail Detail => _graphicsDetail;
 	private GroundPalette _groundColours=new();
 	private ArrayMesh _outerCanopy;
+	private Mesh _bankShadow;
 	private ShaderMaterial _outerCanopyInk;
 	private int GrassCount => _graphicsDetail switch
 	{
@@ -2388,6 +2389,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		_outerVegetationNodes.Clear();
 		_outerVegetationBatches.Clear();
 		_outerCanopy=null;
+		_bankShadow=null;
 		_outerCanopyInk=null;
 		_outerVegetationPositions.Clear();
 		_outerTreeInstanceCount = 0;
@@ -2581,6 +2583,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		if (leaves.GetParent() is MeshInstance3D hull && hull.Transparency >= .99f)
 		{
 			hull.Transparency = 0;
+			hull.Mesh=_bankShadow ??= BankShadow.Build(hull.Mesh,_graphicsDetail);
 			hull.LodBias=lod;
 			hull.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
 			leaves.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
@@ -3516,6 +3519,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 		_outerRingVisualNodes.Clear();
 		_outerVegetationBatches.Clear();
 		_outerCanopy=null;
+		_bankShadow=null;
 		_outerCanopyInk=null;
 		_stoneSceneBatches.Clear();
 		_outerTreeInstanceCount = 0;
