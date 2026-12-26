@@ -15,10 +15,14 @@ internal partial class GardenWalk
 	private Vector3 Lens
 	{
 		get => new(_yaw,_pitch,Fov);
-		set => (_yaw,_pitch,Fov)=(value.X,value.Y,value.Z);
+		set
+		{
+			_zoomLeft=0;
+			(_yaw,_pitch,Fov)=(value.X,value.Y,value.Z);
+		}
 	}
 
-	internal GardenOuting Nearby => Seated || _sit>0 ? GardenOuting.Walk : _space.Dock(_here)?.Tool switch
+	internal GardenOuting Nearby => Seated || _sit>0 ? GardenOuting.Walk : _atDock?.Tool switch
 	{
 		GardenTool.Skiff or GardenTool.Boathouse => GardenOuting.Boat,
 		GardenTool.Beacon => GardenOuting.Tower,
@@ -33,7 +37,7 @@ internal partial class GardenWalk
 			else _descending=!_descending;
 			return true;
 		}
-		if (Nearby==GardenOuting.Walk || _space.Dock(_here) is not { } dock) return false;
+		if (Nearby==GardenOuting.Walk || _atDock is not { } dock) return false;
 		Embark(new(Nearby,_space.Nearest(dock.Center),0),dock,false);
 		return true;
 	}
@@ -84,6 +88,7 @@ internal partial class GardenWalk
 	internal void BoatCamera(GardenOuting mode)
 	{
 		if (!Pass.Sailing || Pass.Mode==mode) return;
+		Zoom(ZoomSeconds);
 		if (mode==GardenOuting.Bow) { _outside=Lens; Lens=_bow; }
 		else { _bow=Lens; Lens=_outside; }
 		Pass=Pass with { Mode=mode };

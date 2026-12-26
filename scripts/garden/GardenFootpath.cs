@@ -278,9 +278,10 @@ internal sealed class GardenFootpath
 		return seat;
 	}
 
-	public Footing Ground(Vector2 here)
+	public Footing Ground(Vector2 here) => Ground(here,Dock(here).HasValue);
+	internal Footing Ground(Vector2 here,bool dock)
 	{
-		if (OnDeck(here,out var z) && z<=_span || Dock(here).HasValue) return Footing.Deck;
+		if (OnDeck(here,out var z) && z<=_span || dock) return Footing.Deck;
 		var cell = Nearest(here);
 		var piece = _plan.At(cell);
 		if (!piece.Path && !piece.HasDoor) return Footing.Grass;

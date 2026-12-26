@@ -1,5 +1,4 @@
 using Godot;
-using System.Collections.Generic;
 using static Godot.Mathf;
 
 // All coordinates are relative to the island. Derive camera height and
@@ -45,14 +44,13 @@ internal partial class GardenWalk : Camera3D
 	private Vector2 _here;
 	private float _yaw, _pitch, _travel, _pace, _tilt, _elevation, _river;
 	private bool _drag;
-	private readonly HashSet<Key> _keys = new();
 	private GardenFootpath.Fixture? _seat;
 	private float _sit, _standAngle, _standPitch, _fromAngle, _fromPitch, _blend;
 	private Vector2 _benchPoint;
 	private Vector2 _speed;
 	internal bool Seated => _seat.HasValue;
-	internal bool AtMill => _space.AtMill(_here);
-	internal bool CanSit => Seated || _space.Bench(_here).HasValue;
+	internal bool AtMill { get; private set; }
+	internal bool CanSit => Seated || _atBench.HasValue;
 	internal float River => _river;
 
 	internal void Start(GardenFootpath space, WildlifeTrail trail,GardenSound sounds,Vector2? chosen,GardenProps props)
@@ -67,12 +65,12 @@ internal partial class GardenWalk : Camera3D
 		ResetView();
 		if (chosen is { } p && _space.Approach(p,out var position))
 		{
-			_here = position;
+			Stand(position);
 			var dock=_space.Dock(p);
 			Vector2 view=dock?.Forward ?? p-position;
 			_yaw = Atan2(view.X,view.Y);
 			_pitch = dock?.Tool==GardenTool.Beacon?.19f:dock.HasValue?-.361f:-.214f;
-			_elevation = Floor();
+			_elevation = _floor;
 			Pose();
 		}
 		MakeCurrent();
@@ -84,12 +82,12 @@ internal partial class GardenWalk : Camera3D
 		Release();
 		_blend=1;
 		Fov = 63f;
-		_here = _space.Start;
+		Stand(_space.Start);
 		_yaw = Atan2(_space.Forward.X,_space.Forward.Y);
 		_pitch = -.112f;
 		_seat = null;
 		_sit = _travel = _pace = _tilt = 0;
-		_elevation = Floor();
+		_elevation = _floor;
 		Pose();
 	}
 
@@ -104,15 +102,15 @@ internal partial class GardenWalk : Camera3D
 		if (view.Pass!=default)
 		{
 			if (_space.Wharf(view.Pass.Berth) is not { } dock || !_space.Approach(dock.Center,out var p)) return false;
-			_here=p;
-			_elevation=Floor();
+			Stand(p);
+			_elevation=_floor;
 			_yaw=Atan2(dock.Forward.X,dock.Forward.Y);
 			_pitch=view.Pass.Sailing ? -.361f : .19f;
 			Embark(view.Pass,dock,true);
 		}
-		else _here = view.Ground;
-		_elevation = Floor();
-		if (view.Seated && _space.Bench(_here) is { } seat)
+		else Stand(view.Ground);
+		_elevation = _floor;
+		if (view.Seated && _atBench is { } seat)
 		{
 			_seat = seat;
 			_sit = 1;
@@ -127,23 +125,6 @@ internal partial class GardenWalk : Camera3D
 		return true;
 	}
 
-	internal void Release()
-	{
-		_keys.Clear();
-		_drag = false;
-		_speed = Vector2.Zero;
-	}
-
-	private float Floor()
-	{
-		if (_space.OnDeck(_here,out float z))
-		{
-			float y = _trail.Frame.Position.Y + _trail.Floor(z);
-			return Lerp(y,.103f,SmoothStep(_trail.Span,_trail.Span+.48f,z));
-		}
-		return _space.Ground(_here) switch { Footing.Rock=>.172f, Footing.Deck=>.253f, _=>.103f };
-	}
-
 	internal void Sit()
 	{
 		if (!CanSit || _blend<1) return;
@@ -156,7 +137,7 @@ internal partial class GardenWalk : Camera3D
 			_yaw = _standAngle;
 			_pitch = _standPitch;
 		}
-		else if (_space.Bench(_here) is { } seat)
+		else if (_atBench is { } seat)
 		{
 			_seat = seat;
 			_standAngle = _yaw;
@@ -165,15 +146,6 @@ internal partial class GardenWalk : Camera3D
 			_pitch = -.036f;
 		}
 		Release();
-	}
-
-	internal bool Held(InputEventKey key)
-	{
-		if (key.Keycode is not (Key.W or Key.A or Key.S or Key.D or Key.Right or Key.Left or Key.Up or
-			Key.Down or Key.Shift)) return false;
-		if (key.Pressed) _keys.Add(key.Keycode);
-		else _keys.Remove(key.Keycode);
-		return true;
 	}
 
 	internal void Mouse(InputEvent e)
@@ -186,8 +158,8 @@ internal partial class GardenWalk : Camera3D
 			Aim(-motion.Relative.X*.004f,-motion.Relative.Y*.004f);
 		else if (e is InputEventMouseButton { Pressed:true } wheel)
 		{
-			if (wheel.ButtonIndex==MouseButton.WheelUp) Fov=Max(34,Fov-4);
-			if (wheel.ButtonIndex==MouseButton.WheelDown) Fov=Min(86,Fov+4);
+			if (wheel.ButtonIndex==MouseButton.WheelUp) Wheel(-4);
+			if (wheel.ButtonIndex==MouseButton.WheelDown) Wheel(4);
 		}
 	}
 
@@ -206,7 +178,7 @@ internal partial class GardenWalk : Camera3D
 		_pace=0;
 		_blend=1;
 		_sit=Seated?1:0;
-		_elevation=Floor();
+		_elevation=_floor;
 		Pose();
 	}
 
@@ -245,13 +217,25 @@ internal partial class GardenWalk : Camera3D
 		Pose();
 	}
 
-	private int Axis(Key a,Key b) => (_keys.Contains(a)?1:0)-(_keys.Contains(b)?1:0);
-
 	public override void _Process(double delta)
 	{
 		if (_space==null) return;
-		if (Outing) { ProcessOuting(Min((float)delta,.28f)); return; }
-		float dt = Min((float)delta,.14f);
+		float remaining=Min((float)delta,.28f);
+		Zoom(remaining);
+		if (!Outing && (_down|_pulses)==0 && _speed==Vector2.Zero && _pace<=0 &&
+			_blend>=1 && _seat?.Tool!=GardenTool.Swing && IsEqualApprox(_elevation,_floor)) return;
+		while (remaining>0)
+		{
+			float step=_pulses==0 ? remaining : Slice(remaining);
+			if (Outing) ProcessOuting(step);
+			else ProcessStep(step);
+			if (_pulses!=0) EndSlice(step);
+			remaining-=step;
+		}
+	}
+
+	private void ProcessStep(float dt)
+	{
 		float turn = Axis(Key.Left,Key.Right);
 		float pitch = Axis(Key.Up,Key.Down);
 		if (turn!=0 || pitch!=0) Aim(turn*1.944f*dt,pitch*1.329f*dt);
@@ -262,18 +246,18 @@ internal partial class GardenWalk : Camera3D
 		Vector2 input = _sit>0 ? Vector2.Zero : new(Axis(Key.D,Key.A),Axis(Key.W,Key.S));
 		Vector2 forward = new(Sin(_yaw),Cos(_yaw));
 		Vector2 target = (forward*input.Y+new Vector2(-forward.Y,forward.X)*input.X).Normalized() *
-			(_keys.Contains(Key.Shift)?4.2f:2.302f);
-		_speed = _speed.MoveToward(target,dt*13.8f);
-		if (!animate && _speed==Vector2.Zero && _pace<=0 && IsEqualApprox(_elevation,Floor())) return;
-		Vector2 next = _space.Move(_here,_speed*dt);
+			(Down(Key.Shift)?4.2f:2.302f);
+		var distance=Travel(target,dt);
+		if (!animate && distance==Vector2.Zero && _pace<=0 && IsEqualApprox(_elevation,_floor)) return;
+		Vector2 next=distance==Vector2.Zero ? _here : _space.Move(_here,distance);
 		float d = next.DistanceTo(_here);
 		float previous = _travel;
 		_travel+=d;
-		_here = next;
+		if (d>0) Stand(next);
 		_pace = MoveToward(_pace, d>dt*.29f ? 1f : 0f,dt*6.7f);
 		_tilt = Sin(_travel*Pi/.87f);
-		if (FloorToInt(previous/.87f)!=FloorToInt(_travel/.87f)) _sounds.Step(_space.Ground(_here));
-		_elevation = MoveToward(_elevation,Floor(),dt*1.4f);
+		if (FloorToInt(previous/.87f)!=FloorToInt(_travel/.87f)) _sounds.Step(_surface);
+		_elevation = MoveToward(_elevation,_floor,dt*1.4f);
 		Pose();
 	}
 
@@ -301,7 +285,7 @@ internal partial class GardenWalk : Camera3D
 		float sitting = SmoothStep(0,1,_sit);
 		position = position.Lerp(_benchPoint,sitting);
 		float height = Lerp(_elevation+1.452f,1.294f+rise,sitting);
-		height += (_tilt*_tilt-.5f)*.037f*_pace;
+		if (!_props.Still) height += (_tilt*_tilt-.5f)*.037f*_pace;
 		Position = new(position.X,height,position.Y);
 		float u = SmoothStep(0,1,_blend);
 		float angle = LerpAngle(_fromAngle,_yaw,u);
