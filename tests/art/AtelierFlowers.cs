@@ -130,25 +130,48 @@ internal sealed partial class MillJoinery
 				var mouth=p+axis*.162f;
 				Vector3 V(int k) => Perp(axis).Rotated(axis,Tau*k/5);
 				_pose=new(Change.Fold,p,axis,.088f,.061f,2.41f);
-				// Fluted bells with five reflexed tips and a golden style.
+				// Five flutes. Neighbours share the rim between their curled tips.
 				for (int k=0;k<5;k++)
 				{
 					var u=V(k);
 					var v=V(k+1);
+					var d=(u+v).Normalized();
+					var tip=mouth+d*(r*1.35f)+axis*(.061f+.009f*Wave(k,i));
 					Vector3 a=mouth+u*r, b=mouth+v*r;
-					var tip=mouth+(u+v).Normalized()*(r*1.26f)+axis*.067f;
-					if (far) Polygon(new[] { p,a,b },u+v,tint,Finish.Flower);
-					else
+					if (far)
 					{
-						var mid=p+axis*.072f;
-						var left=mid+u*r*.774f;
-						var right=mid+v*r*.774f;
-						Polygon(new[] { p,left,right },u+v,tint.Darkened(.17f),Finish.Flower);
-						Face(left,right,b,a,u+v,Tint(tint),Finish.Flower);
+						Polygon(new[] { p,a,b },d,tint,Finish.Flower);
+						Polygon(new[] {a,b,tip},d,tint.Lightened(.254f),Finish.Flower);
+						continue;
 					}
-					Polygon(new[] {a,b,tip},u+v,tint.Lightened(.254f),Finish.Flower);
+					var throat=p+axis*.063f;
+					var belly=p+axis*.123f;
+					var lip=mouth+d*r*1.109f+axis*.035f;
+					foreach (var radial in new[] {u,v})
+					{
+						var mid=(radial+d).Normalized();
+						var left=throat+radial*r*.662f;
+						var centre=throat+d*r*.746f;
+						var right=belly+radial*r*.839f;
+						var high=belly+d*r*.948f;
+						var edge=mouth+radial*r;
+						var seam=edge.Lerp(tip,.586f)+mid*.003f+axis*.011f;
+						Polygon(new[] {p,left,centre},mid,tint.Darkened(.22f),Finish.Flower);
+						Face(left,centre,high,right,mid,Tint(tint,.094f),Finish.Flower);
+						Face(right,high,lip,edge,mid,tint.Lightened(.131f),Finish.Flower);
+						Polygon(new[] {edge,lip,seam},mid,tint.Lightened(.249f),Finish.Flower);
+						Polygon(new[] {seam,lip,tip},mid,tint.Lightened(.417f),Finish.Flower);
+					}
 				}
 				_pose=default;
+				if (far)
+				{
+					var style=mouth+axis*.028f;
+					var wing=Perp(axis)*.025f;
+					Face(style+wing,style+axis*.023f,style-wing,style-axis*.081f,
+						axis.Cross(wing),GoldPollen,Finish.Pollen);
+					continue;
+				}
 				Twig(p,mouth+axis*.028f,.011f,.008f,Pearl,Finish.Pollen,3);
 				Gem(mouth+axis*.028f,Vector3.One*.022f,GoldPollen,Finish.Pollen);
 			}
@@ -171,23 +194,55 @@ internal sealed partial class MillJoinery
 			}
 			float r=.091f+.035f*Wave(i,3);
 			var tint=palette[(i*3)%palette.Length];
-			_pose=new(Change.Fold,o,axis,.026f,.141f,.352f/r);
+			// Three outer and three inner tepals, with their seams staggered.
+			// The cup curves in both directions. Keep a small, rounded mouth
+			// in the closed pose so the edges do not collapse into one spike.
+			_pose=new(Change.Fold,o,axis,.032f,.07f,.218f/r);
 			for (int ring=0;ring<(far?1:2);ring++)
-			for (int j=0;j<5;j++)
+			for (int j=0;j<3;j++)
 			{
-				Vector3 d=Perp(axis).Rotated(axis,Tau*j/5+i+ring*.623f);
-				Vector3 s=axis.Cross(d);
-				var m=o+d*r*(1-ring*.245f)+axis*r;
-				var tip=o+d*r*(.88f-.47f*ring)+axis*r*(2.25f+ring*.132f);
-				Vector3 a=m-s*r*.672f,b=m+s*r*.672f;
-				var c=tint.Darkened(ring*.125f);
-				Polygon(new[] {o,a,b},d,c.Darkened(.13f),Finish.Flower);
-				if (far) { Polygon(new[]{a,b,tip},d,c,Finish.Flower); continue; }
-				var cap=tip-axis*.051f+d*.012f;
-				Face(a,b,cap+s*r*.441f,cap-s*r*.441f,d,Tint(c),Finish.Flower);
-				Polygon(new[]{cap-s*r*.441f,cap+s*r*.441f,tip},d,c.Lightened(.332f),Finish.Flower);
+				Vector3 d=Perp(axis).Rotated(axis,Tau*j/3+i+ring*Pi/3);
+				float lift=2.213f+ring*.086f+.143f*Wave(i+j,ring);
+				int divisions=far?2:4;
+				var c=tint.Darkened(ring*.125f).Lerp(new Color("ffd8b1"),.161f*Wave(i-j,ring));
+				Vector3 At(int t,int s)
+				{
+					float v=2f*s/divisions-1f;
+					float width=t==3?1.06f:t==4?.871f:1.215f;
+					float height=t switch {1=>.215f,2=>.489f,3=>.798f,_=>1f-.176f*v*v};
+					float radius=t switch {1=>.745f,2=>1.009f,3=>.955f,_=>1.09f-.24f*Abs(v)};
+					radius*=1-(.207f+.129f*height)*ring;
+					if (t==4) radius+=.079f*Wave(i+j,ring);
+					var ray=d.Rotated(axis,width*v+height*.139f);
+					return o+(axis*(height*lift)+ray*(radius+.048f*v))*r;
+				}
+				for (int k=0;k<divisions;k++)
+				{
+					var light=c.Lightened(.056f*(1-(k%2)));
+					var normal=d.Rotated(axis,(k+.5f)*2.34f/divisions-1.17f);
+					Vector3 a=At(far?2:1,k),b=At(far?2:1,k+1);
+					Polygon(new[]{o,a,b},normal,light.Darkened(.252f),Finish.Flower);
+					for (int t=far?4:2;t<=4;t++)
+					{
+						Vector3 end=At(t,k),side=At(t,k+1);
+						Color shade=t==2?light.Darkened(.114f):t==3?light:light.Lightened(.201f);
+						Face(a,b,side,end,normal,shade,Finish.Flower);
+						a=end;
+						b=side;
+					}
+				}
 			}
 			_pose=default;
+			if (far) continue;
+			var pistil=o+axis*r*1.697f;
+			Twig(o,pistil,.014f,.01f,SpringLeaf,Finish.Pollen,4);
+			Gem(pistil,Vector3.One*.024f,GoldPollen,Finish.Pollen);
+			for (int k=0;k<6;k++)
+			{
+				var end=o+(Perp(axis).Rotated(axis,Tau*k/6)*.395f+axis*1.497f)*r;
+				Twig(o+axis*r*.313f,end,.005f,.004f,PeachGold,Finish.Pollen,3);
+				Gem(end,new(.011f,.023f,.011f),Shade,Finish.Pollen);
+			}
 		}
 	}
 

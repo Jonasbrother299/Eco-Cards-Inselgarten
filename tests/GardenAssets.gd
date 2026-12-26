@@ -232,6 +232,24 @@ func verify():
 					check(styles.has(17) and styles.has(18),file+" getrennte Blätter und Blüten für den Wind")
 				if kind=="RimLight":
 					check(styles.has(14) and styles.has(15) and styles.has(5),file+" beleuchtetes Glas, Kerze und Halter")
+			if kind=="Tulip":
+				var cup={}
+				var stamens=0
+				for i in arrays[Mesh.ARRAY_VERTEX].size():
+					var tag=arrays[Mesh.ARRAY_TEX_UV2][i]
+					if tag.y<-.5:cup[arrays[Mesh.ARRAY_VERTEX][i]]=true
+					if roundi(tag.x)==45:stamens+=1
+				if lod=="":
+					check(stamens>110,file+" mit eigenen Staubgefäßen im Kelch")
+					check(cup.size()>=770,file+" gebogene und überlappende Blütenblätter")
+				else:check(cup.size()>=141 and faces<=600,file+" Kelche in der Übersicht")
+			if kind=="Bellflower":
+				if lod=="":
+					var lips={}
+					for i in arrays[Mesh.ARRAY_VERTEX].size():
+						if arrays[Mesh.ARRAY_TEX_UV2][i].y<-.5:lips[arrays[Mesh.ARRAY_VERTEX][i]]=true
+					check(lips.size()>=860,file+" gerundete Röhren mit fünf nach außen gebogenen Spitzen")
+				else:check(faces<=790,file+" vereinfachte Stempel und Staubgefäße")
 			if kind in PAINT:
 				var present=false
 				for attr in arrays[Mesh.ARRAY_TEX_UV2]:
