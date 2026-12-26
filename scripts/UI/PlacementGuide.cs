@@ -65,15 +65,19 @@ public partial class PlacementGuide : Control
 
 	private readonly HashSet<HexCoord> _mirrors=new();
 
-	internal void Pattern(HexCoord at,GardenPattern mode,HexCoord? origin=null)
+	private bool _quay;
+
+	internal void Pattern(HexCoord at,GardenPattern mode,HexCoord? origin,GardenPiece brush)
 	{
-		if (_mirrors.Count==0 && mode==GardenPattern.Single && origin==null) return;
+		bool changed=_quay!=brush.Quay;
+		_quay=brush.Quay;
+		if (!changed && _mirrors.Count==0 && mode==GardenPattern.Single && origin==null) return;
 		_mirrors.Clear();
 		if (origin is { } first) _mirrors.Add(first);
 		if (mode!=GardenPattern.Single && !at.Equals(default))
 		{
 			Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
-			int n=GardenPlan.Copies(at,default,mode,points);
+			int n=GardenPlan.Copies(at,brush,mode,points);
 			for (int i=1;i<n;i++) _mirrors.Add(points[i].At);
 		}
 		QueueRedraw();
@@ -145,8 +149,9 @@ public partial class PlacementGuide : Control
 			if (camera.IsPositionBehind(position))
 				continue;
 			bool selected = target.Tile == _selected || _mirrors.Contains(target.Tile.Coord);
-			if (OnlySelection && !selected) continue;
-			Color accent = target.Helpful ? ForestUI.Gold : new Color("f6ffb5");
+			bool shore=_quay && GardenShore.Free(target.Tile.Coord);
+			if (OnlySelection && !selected && !shore) continue;
+			Color accent = _quay ? (shore ? ForestUI.Water : ForestUI.Danger) : target.Helpful ? ForestUI.Gold : new Color("f6ffb5");
 			Vector2 center = canvas * camera.UnprojectPosition(position);
 			for (int i = 0; i < 6; i++)
 				_outline[i] = canvas * camera.UnprojectPosition(position + _corners[i]);

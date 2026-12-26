@@ -1,0 +1,87 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
+#include "atelier.gdshaderinc"
+
+void vertex() {
+	finish=int(round(UV2.x));
+	course=UV2.y;
+	point=VERTEX;
+	slope=NORMAL.y;
+	phase=dot(MODEL_MATRIX[3].xz,vec2(.781,1.494));
+	int ink=preview_dye>0?preview_dye:int(round(INSTANCE_CUSTOM.z));
+	pigment=stain(pow(max(COLOR.rgb,vec3(.001)),vec3(2.2)),finish,ink);
+	float t=garden_clock;
+	if (!gallery && (finish==29 || finish==30)) {
+		// All four sails share one angular velocity, including the hub.
+		// The phase offsets neighbouring mills without a separate timer.
+		float angle=t*.763+phase+.219*sin(.671*t+phase)+.083*sin(1.37*t);
+		mat2 spin=bend(-angle);
+		vec2 pivot=vec2(0.,2.357);
+		VERTEX.xy=pivot+spin*(point.xy-pivot);
+		NORMAL.xy=spin*NORMAL.xy;
+		if (finish==29) VERTEX.z+=.011*sin(t*3.71+point.y*7.)*(1.+SHOWER);
+	} else if (!gallery && (finish==52 || (finish==48 && course>0.))) {
+		// Rigid heave, pitch and roll around the centre of buoyancy.
+		// Hull, seats, rowlocks and oars are a single boat.
+		vec3 keel=vec3(.418,-.151,2.562);
+		float wave=t*1.871+phase;
+		float cross_wave=t*2.675+phase*1.617;
+		float storm=1.+SHOWER*.544;
+		mat2 roll=bend(.056*sin(wave)*storm);
+		mat2 pitch=bend(.026*cos(cross_wave)*storm);
+		VERTEX-=keel;
+		VERTEX.xy=roll*VERTEX.xy;
+		VERTEX.yz=pitch*VERTEX.yz;
+		NORMAL.xy=roll*NORMAL.xy;
+		NORMAL.yz=pitch*NORMAL.yz;
+		VERTEX+=keel;
+		VERTEX.y+=(.023*cos(wave)+.011*sin(cross_wave))*storm;
+	} else if (finish==53) {
+		mat2 spin=bend(gallery?.97:1.027*t+phase);
+		vec2 pivot=vec2(0.,2.794);
+		VERTEX.xz=pivot+spin*(VERTEX.xz-pivot);
+		NORMAL.xz=spin*NORMAL.xz;
+	} else if (finish==7 || finish==8) {
+		VERTEX.xz+=vec2(.018,.012)*sin(t*1.84+phase+point.x*2.97);
+	}
+	if (!gallery) VERTEX.y*=placement(INSTANCE_CUSTOM.y);
+}
+
+void fragment() {
+	vec3 base=pigment;
+	float grain=finish_wash(point);
+	vec3 glow=vec3(0.);
+	float shine=.825;
+	if (finish==1 || finish==30 || finish==52) {
+		float lines=distant?.5:texture(brush,UV*vec2(.445,5.1)+grain*.116).r;
+		base=mix(base,base*vec3(1.141,.982,.812),lines)*(.798+.435*lines);
+		float wet_line=1.-smoothstep(-.216,-.04,point.y+grain*.021);
+		base=mix(base,base*vec3(.52,.693,.72),wet_line);
+		shine-=.354*wet_line;
+	} else if (finish==2) {
+		base*=.492+.314*grain;
+	} else if (finish==4 || finish==5 || finish==9 || finish==48) {
+		shine=.371;
+	} else if (finish==7) {
+		base=mix(base,vec3(.694,.248,.041)*(.51+base.g),mill_season.z);
+	} else if (finish==29) {
+		if (!distant) base*=.968+.064*sin(35.*UV.y+17.*UV.x);
+		glow=base*.061;
+	} else if (finish==6 || finish==14) {
+		float power=finish==14?1.54:1.;
+		base=mix(base,vec3(1.,.452,.081),.869*DUSK);
+		glow=base*power*(.153+1.647*DUSK+.078*sin(garden_clock*3.74+phase));
+		shine=.196;
+	} else if (finish==53) {
+		// Glints on the rotating Fresnel lens brighten as its face
+		// crosses the camera. No extra light, transparent cone or pass.
+		float incidence=pow(max(0.,dot(VIEW,NORMAL)),4.);
+		float light=course>.5 ? incidence*3.29+.17 : .143;
+		glow=base*light*(.081+DUSK*2.795);
+		shine=.126;
+	}
+	if (finish!=6 && finish!=14 && finish!=53) base=weathered(base,grain,slope);
+	ALBEDO=base;
+	EMISSION=glow+base*.097;
+	ROUGHNESS=shine-SHOWER*.101;
+}

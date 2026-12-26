@@ -157,6 +157,12 @@ internal partial class GardenStudio : CanvasLayer
 			Hint("Die alte Eiche bleibt stehen. Wähle eine andere Stelle.");
 			return;
 		}
+		if (!Brush.Fits(coord))
+		{
+			Hint(coord.Equals(GardenShore.Landing) ? "Lass die Mühlenbrücke frei. Wähle eine andere Stelle am Ufer." :
+				"Hier ist es zu weit zum Wasser. Wähle eines der türkis markierten Uferfelder.");
+			return;
+		}
 		var plan = Plan.Stamp(coord,Brush,_pattern,Edging);
 		if (plan != Plan) _sounds.Place(BrushSound);
 		Commit(plan);

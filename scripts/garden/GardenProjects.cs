@@ -20,8 +20,8 @@ internal sealed record GardenProject(string Title, GardenTool Icon, string Hint,
 // gives the same answer as placing the pieces in a different order.
 internal static class GardenProjects
 {
-	internal const int Count=15;
-	private static readonly HexCoord Landing=new(4,-3);
+	internal const int Count=18;
+	private static readonly HexCoord Landing=GardenShore.Landing;
 
 	internal static GardenProject[] Survey(GardenPlan plan)
 	{
@@ -33,6 +33,7 @@ internal static class GardenProjects
 		var powered=new HashSet<GardenTool>();
 		var flora=new HashSet<GardenRim>();
 		int orchard=0, kitchen=0, shore=0;
+		int slips=0, boats=0, beacons=0, blooms=0, lakeside=0;
 		bool Kitchen(HexCoord p,GardenPiece plant) =>
 			plant.Rim is GardenRim.Wicker or GardenRim.Timber && water.Produce(plan,p)!=0;
 		int crown=0, arbors=0, pavilions=0, crossings=0, seats=0, fireside=0;
@@ -70,17 +71,29 @@ internal static class GardenProjects
 			if (water.Flows(p))
 			{
 				longest=Math.Max(longest,water.Depth(p));
+				if (piece.Aquatic) blooms|=1<<(piece.Tool-Iris);
 				if (piece.Powered) powered.Add(piece.Tool);
 				if (piece.Tool==Waterwheel) wheels++;
 			}
 			if (paths.Contains(p))
 			{
+				if (piece.Tool==Boathouse) slips++;
+				if (piece.Tool==Skiff) boats++;
+				if (piece.Tool==Beacon) beacons++;
 				if (piece.Tool==Pavilion) pavilions++;
 				if (piece.Tool==Arbor) arbors++;
 				if (piece.Tool==Pergola) pergolas++;
 				if (piece.Tool==Gate && Enclosed(plan,p,piece)) gates++;
 				if (piece.Tool==Footbridge && water.Flows(p) &&
 					System.Numerics.BitOperations.PopCount((uint)plan.Exits(p))==2) crossings++;
+			}
+			if (piece.Seat)
+			{
+				for (int edge=0;edge<6;edge++)
+				{
+					var neighbour=HexDirections.GetNeighbor(p,edge);
+					if (plan.At(neighbour).Pool && water.Flows(neighbour)) { lakeside++; break; }
+				}
 			}
 			if (piece.Seat && paths.Any(q=>Distance(p,q)==1))
 			{
@@ -94,6 +107,8 @@ internal static class GardenProjects
 		int hedges=Chain(plan,(_,a)=>a.Tool==Hedge,(a,b,edge)=>a.Railing(b,edge));
 		int beds=kitchen>0 ? Chain(plan,Kitchen,(a,b,_)=>a.Rim==b.Rim) : 0;
 		int trail=Chain(plan,(p,a)=>a.Rim==GardenRim.Light && paths.Contains(p),(a,b,edge)=>a.Road(b,edge));
+		int lake=blooms!=0 || shore>0 || counts[(int)Pond]>0 ?
+			Chain(plan,(p,a)=>a.Pool && water.Flows(p),(_,_,_)=>true) : 0;
 		int Of(GardenTool type) => counts[(int)type];
 		return new GardenProject[]
 		{
@@ -156,7 +171,19 @@ internal static class GardenProjects
 			new("Frühlingshain",Swing,"U öffnet die Ränder. Pflanze alle fünf Sorten unter Kirsch- oder Apfelbäumen. Mit J stellst du den Frühling ein.",
 				new("Arten von Randpflanzen",flora.Count,5),
 				new("Obstbäume mit Pflanzensaum",orchard,6),
-				new("Schaukel im Frühling",plan.Season==Season.Spring?Of(Swing):0,1))
+				new("Schaukel im Frühling",plan.Season==Season.Spring?Of(Swing):0,1)),
+			new("Windhafen",Windtower,"Baue am Ufer ein Bootshaus und einen eigenen Anleger für ein Ruderboot. Verbinde beide mit der Mühlenbrücke. L zeigt das Wegenetz.",
+				new("Windmühlen",Of(Windtower),2),
+				new("Bootshaus am Weg",slips,1),
+				new("Ruderboot am Weg",boats,1)),
+			new("Lotusgarten",Lotus,"Lass eine Quelle durch den Teich fließen. Setze Schwertlilie, Lotus und Dotterblume ans Wasser und schaffe Sitzplätze direkt daneben.",
+				new("Teichfelder mit Zulauf am Stück",lake,7),
+				new("Arten von Uferblumen mit Zulauf",System.Numerics.BitOperations.PopCount((uint)blooms),3),
+				new("Sitzplätze am Teich mit Zulauf",lakeside,2)),
+			new("Leuchtbucht",Beacon,"Verbinde beide Leuchttürme über Wege mit der Mühlenbrücke. Setze mit U Windlichter auf den Weg und schalte mit F zum Abend.",
+				new("Leuchttürme am Weg",beacons,2),
+				new("Wege mit Windlicht am Stück",trail,5),
+				new("Abendlicht mit F",plan.Evening?1:0,1))
 		};
 	}
 

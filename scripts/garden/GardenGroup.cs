@@ -56,7 +56,7 @@ internal sealed class GardenGroup
 		if (_packed!=null) return _packed;
 		var result=new GardenPlan();
 		foreach (var (p,piece) in _members)
-			result=result.Place(p.Equals(default)?CentreKey:p,piece);
+			result=result.Place(p.Equals(default)?CentreKey:p,piece,relative:true);
 		return _packed=result;
 	}
 
@@ -75,9 +75,9 @@ internal sealed class GardenGroup
 		return group;
 	}
 
-	internal readonly record struct Placement(GardenPlan Preview,int Changes,int Occupied,int Outside,bool Oak)
+	internal readonly record struct Placement(GardenPlan Preview,int Changes,int Occupied,int Outside,bool Oak,bool Shore=false)
 	{
-		internal bool Fits => Outside==0 && !Oak;
+		internal bool Fits => Outside==0 && !Oak && !Shore;
 		internal bool CanSet => Fits && Changes>0;
 	}
 
@@ -85,12 +85,13 @@ internal sealed class GardenGroup
 	{
 		var preview=garden;
 		int changes=0, occupied=0, outside=0;
-		bool oak=false;
+		bool oak=false, shore=false;
 		foreach (var (p,piece) in _members)
 		{
 			var cell=new HexCoord(centre.Q+p.Q,centre.R+p.R);
 			if (cell.Equals(default)) { oak=true; continue; }
 			if (Range(cell)>GardenPlan.Radius) { outside++; continue; }
+			if (!piece.Fits(cell)) { shore=true; continue; }
 			var previous=garden.At(cell);
 			if (previous==piece) continue;
 			if (!previous.Empty)
@@ -101,7 +102,7 @@ internal sealed class GardenGroup
 			changes++;
 			preview=preview.Place(cell,piece);
 		}
-		if (oak || outside>0) return new(garden,0,occupied,outside,oak);
+		if (oak || outside>0 || shore) return new(garden,0,occupied,outside,oak,shore);
 		return new(preview,changes,occupied,0,false);
 	}
 }

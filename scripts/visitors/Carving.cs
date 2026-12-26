@@ -20,6 +20,8 @@ internal sealed class Carving : IDisposable
 
 	public void Dispose() => _mesh.Dispose();
 
+	public void SetTag(Vector2 tag) => _mesh.SetUV2(tag);
+
 	public void Face(Vector3 a, Vector3 b, Vector3 c, Color color, Vector3 outward)
 	{
 		var normal = (b - a).Cross(c - a);

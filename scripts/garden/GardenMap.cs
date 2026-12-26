@@ -114,6 +114,15 @@ internal partial class GardenMap : Control
 		Coast(1.16f,new("987056"));
 		Coast(1.03f,Slate);
 		Bridge();
+		foreach (var cell in GardenPlan.Fields)
+		{
+			if (!_plan.At(cell).Quay) continue;
+			Vector2 p=Point(cell), d=GardenShore.Forward(cell);
+			Vector2 end=p+d*r*1.332f;
+			_shapes.Strip(p,end,r*.433f,Ink);
+			_shapes.Strip(p,end,r*.299f,new("d99a58"));
+			_shapes.Strip(end-d.Orthogonal()*r*.304f,end+d.Orthogonal()*r*.304f,r*.218f,Gold);
+		}
 		_shapes.Hex(Center,r*.967f,MarkGroup(default)??new Color("edca76"));
 		System.Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
 		var at=_hovered??_active;
@@ -135,6 +144,8 @@ internal partial class GardenMap : Control
 				else if (market && _flow.Supply(_plan,_active,cell)!=0) fill=Gold;
 				else fill=_flow.Irrigates(cell) ? new("aadb81") : fill.Lerp(Slate,.55f);
 			}
+			bool shore=_brush.Quay && GardenShore.Free(cell);
+			if (_brush.Quay) fill=shore ? fill.Lerp(Water,.74f) : fill.Lerp(Slate,.568f);
 			bool hovered=_hovered?.Equals(cell)==true;
 			if (_origin?.Equals(cell)==true && !selected)
 			{
@@ -151,7 +162,7 @@ internal partial class GardenMap : Control
 			}
 			else if (_groupSource!=null) fill=fill.Lerp(Slate,.436f);
 			if (hovered) _shapes.Hex(p,r,Colors.White);
-			if (selected) _shapes.Hex(p,r,Gold);
+			if (selected) _shapes.Hex(p,r,_brush.Fits(cell)?Gold:Danger);
 			_shapes.Hex(p,r*(selected ? .798f : hovered || ring.HasValue ? .827f : .942f),selected?Paper:fill);
 			if (piece.Rim!=0)
 				DrawRim(_shapes,p,r,piece.Rim,GardenEdging.Mask(_plan,cell,_landing));
@@ -178,7 +189,9 @@ internal partial class GardenMap : Control
 			bool selected=cell.Equals(_active);
 			var piece=selected && _brush.Rotates ? _brush : _plan.At(cell);
 			if (!selected && ((_paths && !piece.Path) || (_water && !piece.Water))) continue;
-			if (piece.Rotates)
+			if ((piece.Quay || selected && _brush.Quay) && GardenShore.Free(cell))
+				Arrow(Point(cell),GardenShore.Forward(cell),selected);
+			else if (piece.Rotates)
 			{
 				float angle=piece.Turn*Pi/3;
 				Arrow(Point(cell),new(Sin(angle),Cos(angle)),selected);

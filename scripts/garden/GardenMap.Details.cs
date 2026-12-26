@@ -154,8 +154,10 @@ internal partial class GardenMap
 			for (int n=1;n<count;n++)
 				if (!Matches(plan.At(points[n].At),points[n].Brush)) same=false;
 		}
-		_set.Disabled=oak || same;
-		_set.Text=oak ? "Die Eiche bleibt" : same ? "Schon gesetzt" :
+		bool blocked=!_brush.Fits(active) || origin is { } from && !piece.Fits(from);
+		_set.Disabled=oak || same || blocked;
+		_set.Text=oak ? "Die Eiche bleibt" : blocked ? active.Equals(_landing) ? "Brücke freihalten" :
+			"Nur am Ufer" : same ? "Schon gesetzt" :
 			edging ? brush.Rim==0 ? "Rand weg   ·   Enter" : "Säumen   ·   Enter" :
 			brush.Tool==GardenTool.Erase ? "Entfernen   ·   Enter" :
 			count>1 ? $"{count} Felder   ·   Enter" : piece.Tool==GardenTool.Erase ? "Setzen   ·   Enter" :
@@ -163,7 +165,15 @@ internal partial class GardenMap
 			piece.Tool==brush.Tool ? "Ausrichten  ·  Enter" : "Ersetzen   ·   Enter";
 		_move.Disabled=origin==null && (oak || empty);
 		_move.Text=origin!=null?"Abbruch · Esc":"Versetzen · M";
-		if (origin!=null)
+		if (_brush.Quay || blocked)
+		{
+			if (origin!=null && !blocked && !oak && !same)
+				_set.Text=empty?"Versetzen   ·   Enter":"Tauschen   ·   Enter";
+			_pathCount.Text="Am Ufer";
+			_pathTip.Text=_brush.Quay ? "Türkis zeigt die Bauplätze. Die Mühlenbrücke bleibt frei." :
+				"Beim Tausch muss der Steg am Wasser bleiben.";
+		}
+		else if (origin!=null)
 		{
 			if (!oak && !same) _set.Text=empty?"Versetzen   ·   Enter":"Tauschen   ·   Enter";
 			if (active.Equals(origin.Value)) _set.Text="Ziel wählen";

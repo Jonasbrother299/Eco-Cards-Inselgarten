@@ -32,6 +32,11 @@ internal partial class GardenProps
 		{
 			GardenTool.Lantern => new(.23f,1.22f,0),
 			GardenTool.Garland => new(0,2.214f,0),
+			GardenTool.Windtower => new(0,.962f,.934f),
+			GardenTool.Pier => new(-.826f,.763f,3.273f),
+			GardenTool.Skiff => new(-.826f,.763f,3.546f),
+			GardenTool.Boathouse => new(.824f,1.552f,3.667f),
+			GardenTool.Beacon => new(0,3.59f,2.794f),
 			GardenTool.Greenhouse => new(0,1.076f,.928f),
 			GardenTool.Pavilion => new(0,1.791f,0),
 			GardenTool.Cottage => new(.345f,1.24f,.958f),

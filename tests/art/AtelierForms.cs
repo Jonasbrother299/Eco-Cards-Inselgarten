@@ -68,6 +68,15 @@ internal sealed partial class MillJoinery
 			case "Raised": RaisedBed(); break;
 			case "Rose": Rosebush(); break;
 			case "Parasol": Parasol(); break;
+			case "Iris": IrisBed(); break;
+			case "Lotus": LotusBed(); break;
+			case "Marigold": MarigoldBed(); break;
+			case "Windtower": TowerMill(); break;
+			case "Pier": Wharf(GardenTool.Pier); break;
+			case "Seabench": Wharf(GardenTool.Seabench); break;
+			case "Skiff": Wharf(GardenTool.Skiff); break;
+			case "Boathouse": Wharf(GardenTool.Boathouse); break;
+			case "Beacon": Wharf(GardenTool.Beacon); break;
 			default: throw new System.ArgumentException(item);
 		}
 	}

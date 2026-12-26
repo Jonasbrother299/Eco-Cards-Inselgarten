@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
 
 global uniform vec4 mill_season;
 
+uniform int moorings=0;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 varying vec3 paint;
 varying vec2 grain;
@@ -18,6 +19,8 @@ void vertex() {
 	float blade = smoothstep(0.08, 0.48, height);
 	VERTEX.y += (1.0 - blade) * 0.012 * swell;
 	VERTEX.xz += height * height * vec2(0.042, 0.025) * wind;
+	if (moorings!=0 && (moorings & (int(UV2.x) | (int(UV2.y)<<12)))!=0)
+		VERTEX=vec3(0.,-.31,0.);
 	paint = pow(COLOR.rgb, vec3(2.2));
 	grain = (p + VERTEX.y * vec2(0.14, 0.22)) * 0.91;
 }

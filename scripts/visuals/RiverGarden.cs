@@ -9,7 +9,7 @@ internal static class RiverGarden
 	private static readonly Color Bud = new("92b458");
 	private static readonly Color Stem = new("547338");
 
-	public static void Plant(BoardManager board, Chapter chapter)
+	public static void Plant(BoardManager board, Chapter chapter,bool gardening=false)
 	{
 		using var mesh = new Carving();
 		using var random = new RandomNumberGenerator { Seed = 9961 };
@@ -29,6 +29,13 @@ internal static class RiverGarden
 				Vector3 point = center + tangent * ((j - 1) * .81f) + radial * (j % 2 == 0 ? -.44f : .52f);
 				point += Vector3.Up * (.009f * j);
 				float radius = j == 1 ? .64f : random.RandfRange(.31f, .56f);
+				if (gardening)
+				{
+					// All vertices of the same leaf carry the same mask.
+					// The finished mesh is scaled with the island at the end.
+					int mask=GardenShore.Under(point,1.25f,radius);
+					mesh.SetTag(new(mask&4095,mask>>12));
+				}
 				Pad(mesh, point, radius, angle + j * 2.4f, i + j);
 				bool bloom = chapter == Chapter.Butterfly && (j == 1 || (j == 2 && i % 2 == 0));
 				if (bloom || (chapter == Chapter.Duck && j == 1 && i % 2 == 0) || (chapter == Chapter.Owl && j == 1 && i % 3 != 0) ||

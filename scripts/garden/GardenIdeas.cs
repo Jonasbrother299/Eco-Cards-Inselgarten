@@ -5,7 +5,8 @@ internal static partial class GardenIdeas
 	public static readonly string[] Titles = { "Rosengang", "Abendrunde", "Winterbrunnen",
 		"Kirschquell", "Erntehof", "Lichterhain", "Nebelsteg", "Winterfeuer", "Blütenrad",
 		"Rosenhof", "Markttag", "Weinlaube",
-		"Küchengarten", "Lichtersee", "Frühlingshain" };
+		"Küchengarten", "Lichtersee", "Frühlingshain",
+		"Windhafen", "Lotusgarten", "Leuchtbucht" };
 
 	// Positions are defined on the same axial board as the player brushes.
 	public static GardenPlan Make(int index)

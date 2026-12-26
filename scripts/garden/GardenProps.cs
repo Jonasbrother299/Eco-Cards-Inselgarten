@@ -16,6 +16,7 @@ internal partial class GardenProps : Node3D
 	private BoardManager _board;
 	private Camera3D _camera;
 	private Vector3 _eye;
+	private int _moorings;
 	private float _threshold;
 	internal float Clock { get; private set; } = 1;
 	private static readonly StringName DyeKey="preview_dye";
@@ -30,12 +31,13 @@ internal partial class GardenProps : Node3D
 	}
 
 	internal GardenWater Water { get; private set; }
-	private enum Coat { Old, Leaf, Wood, Water, Crown, Court, Edge }
+	private enum Coat { Old, Leaf, Wood, Water, Crown, Court, Harbour, Edge }
 	private sealed class Item(string kind,Transform3D pose,Coat paint,Color data)
 	{
 		public readonly string Kind = kind;
 		public readonly Transform3D Pose = pose;
-		public readonly Vector3 Centre = kind.EndsWith("Link") ? pose.Origin+pose.Basis.Z*(kind=="WaterLink"?.5f:1.08253f) : pose.Origin;
+		public readonly Vector3 Centre = kind.EndsWith("Link") ? pose.Origin+pose.Basis.Z*(kind=="WaterLink"?.5f:1.08253f) :
+			paint==Coat.Harbour && kind!="Windtower" ? pose.Origin+pose.Basis.Z*1.737f : pose.Origin;
 		public readonly Color Data = data;
 		public readonly Coat Paint = paint;
 		public bool Far = true;
@@ -53,7 +55,7 @@ internal partial class GardenProps : Node3D
 		_camera = camera;
 		var detail = _board.GetTileView(default).GraphicsDetailLevel;
 		_threshold = detail == GraphicsDetail.Full ? 17f : detail == GraphicsDetail.Balanced ? 14f : 11f;
-		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard","edging" };
+		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard","harbour","edging" };
 		var brush = GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres");
 		for (int group=0;group<shaders.Length;group++)
 		{
@@ -82,13 +84,14 @@ internal partial class GardenProps : Node3D
 			int through=exits & (exits>>3);
 			turn=1+System.Numerics.BitOperations.TrailingZeroCount((uint)(through!=0?through:exits));
 		}
-		return new(new Basis(Vector3.Up,turn*Pi/3),tile.Position+Vector3.Up*Surface);
+		float angle=piece.Quay ? GardenShore.Angle(tile.Coord) : turn*Pi/3;
+		return new(new Basis(Vector3.Up,angle),tile.Position+Vector3.Up*Surface);
 	}
 
 	private static Coat Family(GardenPiece piece) => piece.Tool<=GardenTool.Well ? Coat.Old :
 		piece.Tool is GardenTool.Cherry or GardenTool.Apple or GardenTool.Willow or GardenTool.Maple
 			? Coat.Crown : piece.Botanical ? Coat.Leaf : piece.Water ? Coat.Water :
-			piece.Tool>=GardenTool.Cottage ? Coat.Court : Coat.Wood;
+			piece.Tool>=GardenTool.Windtower ? Coat.Harbour : piece.Tool>=GardenTool.Cottage ? Coat.Court : Coat.Wood;
 
 	internal void Preview(HexTile tile,GardenPiece piece,GardenPattern pattern=GardenPattern.Single,
 		GardenPlan plan=null)
@@ -143,6 +146,14 @@ internal partial class GardenProps : Node3D
 			PlaceGlows();
 			LightNearest(_eye);
 			return;
+		}
+		var (decks,boats)=GardenShore.Occupied(plan);
+		_board.OpenShore(decks);
+		if (_moorings!=boats)
+		{
+			if (_board.GetNodeOrNull<MeshInstance3D>("Ufergarten")?.Mesh?.SurfaceGetMaterial(0) is ShaderMaterial waterPlants)
+				waterPlants.SetShaderParameter("moorings",boats);
+			_moorings=boats;
 		}
 		Water = new GardenWater(plan);
 		_items.Clear();

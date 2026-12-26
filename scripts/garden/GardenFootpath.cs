@@ -31,6 +31,10 @@ internal sealed class GardenFootpath
 				GardenTool.Hedge => d.LengthSquared()<.52f*.52f,
 				GardenTool.Garland or GardenTool.Fence => d.LengthSquared()<.26f*.26f,
 				GardenTool.Windmill => d.LengthSquared()<.44f*.44f,
+				GardenTool.Windtower => d.LengthSquared()<.925f*.925f ||
+					Abs(side)<1.296f && depth>.63f && depth<1.097f,
+				GardenTool.Beacon => d.LengthSquared()<.805f*.805f,
+				GardenTool.Seabench => Abs(side)<.796f && depth>-.524f && depth<.453f,
 				GardenTool.Firepit => d.LengthSquared()<.66f*.66f,
 				GardenTool.Swing => Abs(side)<1.01f && Abs(depth)<.702f,
 				GardenTool.Cottage => Abs(side)<1.017f && Abs(depth)<.919f,
@@ -45,7 +49,8 @@ internal sealed class GardenFootpath
 					.LengthSquared()<.259f*.259f,
 				GardenTool.Greenhouse => Abs(side)<.942f && Abs(depth)<.897f,
 				GardenTool.Footbridge => Abs(Abs(side)-.538f)<.196f && Abs(depth)<.87f,
-				GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => d.LengthSquared()<.876f*.876f,
+				GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds or
+					GardenTool.Iris or GardenTool.Lotus or GardenTool.Marigold => d.LengthSquared()<.876f*.876f,
 				GardenTool.Spout or GardenTool.Waterwheel or GardenTool.Jet or GardenTool.Spring =>
 					d.LengthSquared()<.724f*.724f,
 				GardenTool.Bench => Abs(side)<1.02f && depth>-.58f && depth<.53f,
@@ -79,6 +84,7 @@ internal sealed class GardenFootpath
 	private readonly GardenPlan _plan;
 	private readonly float _span, _size;
 	private readonly List<Fixture> _fixtures = new();
+	private readonly List<Fixture> _docks=new();
 	public Vector2 Forward { get; }
 	private static Vector2 Flat(Vector3 p) => new(p.X,p.Z);
 	public Vector2 Start => _bridge - Forward*Max(0,_span-.56f);
@@ -100,6 +106,14 @@ internal sealed class GardenFootpath
 				>=GardenTool.Lavender and <=GardenTool.Daisy or GardenTool.Lupin or GardenTool.Fern) continue;
 			float turn = obj.Turn*Pi/3;
 			var o = Point(cell);
+			if (obj.Quay)
+			{
+				var dock=new Fixture(o,obj.Tool,GardenShore.Forward(cell));
+				_docks.Add(dock);
+				if (obj.Tool is GardenTool.Seabench or GardenTool.Beacon)
+					_fixtures.Add(dock with { Center=o+dock.Forward*GardenShore.Distance(obj.Tool) });
+				continue;
+			}
 			_fixtures.Add(new(o,obj.Tool,new(Sin(turn),Cos(turn))));
 			// Include the full width of the shared edge of two ponds.
 			if (!obj.Pool && !obj.Border) continue;
@@ -130,7 +144,13 @@ internal sealed class GardenFootpath
 	// behind a lamp shade is not a useful way to begin a walk.
 	public bool Approach(Vector2 target,out Vector2 origin)
 	{
-		var piece = _plan.At(Nearest(target));
+		var cell=Nearest(target);
+		var piece = _plan.At(cell);
+		if (piece.Quay)
+		{
+			origin=target+GardenShore.Forward(cell)*.544f;
+			return Safe(origin);
+		}
 		Vector2 front = Vector2.Down.Rotated(-piece.Turn*Pi/3);
 		bool bench = piece.Seat;
 		float distance = bench ? 1.777f : 2.519f;
@@ -178,6 +198,30 @@ internal sealed class GardenFootpath
 		return _span>0 && z>=-_span+.12f && z<=_span+.62f && Abs(delta.Cross(Forward))<.754f;
 	}
 
+	// A slip has a narrow gangway to the left of the boat. Test in local
+	// metres, with a small inset for the rope, posts and roof supports.
+	internal Fixture? Dock(Vector2 p)
+	{
+		foreach (var item in _docks)
+		{
+			var delta=p-item.Center;
+			float z=delta.Dot(item.Forward);
+			if (z<0 || z>3.491f) continue;
+			float x=delta.Cross(item.Forward);
+			if (item.Tool is GardenTool.Skiff or GardenTool.Boathouse)
+			{
+				if (z<=1.2f ? x>-(z>.933f?.566f:.351f) && x<.341f :
+					x>-.63f && x<-.236f) return item;
+			}
+			else
+			{
+				float end=item.Tool==GardenTool.Pier?3.175f:item.Tool==GardenTool.Seabench?3.026f:3.475f;
+				if (z<end && Abs(x)<(z<1.613f?.351f:.654f)) return item;
+			}
+		}
+		return null;
+	}
+
 	private bool Island(Vector2 p)
 	{
 		var c = Nearest(p);
@@ -187,7 +231,8 @@ internal sealed class GardenFootpath
 	public bool Safe(Vector2 p)
 	{
 		if (!OnDeck(p,out _) && (!Island(p) || !Island(p+Vector2.Right*.252f) ||
-			!Island(p+Vector2.Left*.252f) || !Island(p+Vector2.Up*.252f) || !Island(p+Vector2.Down*.252f))) return false;
+			!Island(p+Vector2.Left*.252f) || !Island(p+Vector2.Up*.252f) || !Island(p+Vector2.Down*.252f)) &&
+			!Dock(p).HasValue) return false;
 		if (p.DistanceSquaredTo(_origin)<1.012f) return false;
 		foreach (var obstacle in _fixtures)
 			if (obstacle.Blocks(p)) return false;
@@ -216,7 +261,7 @@ internal sealed class GardenFootpath
 		Fixture? seat = null;
 		foreach (var item in _fixtures)
 		{
-			if (item.Tool is not (GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol)) continue;
+			if (item.Tool is not (GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol or GardenTool.Seabench)) continue;
 			float d = item.Center.DistanceSquaredTo(here);
 			if (d>=best) continue;
 			seat = item;
@@ -227,7 +272,7 @@ internal sealed class GardenFootpath
 
 	public Footing Ground(Vector2 here)
 	{
-		if (OnDeck(here,out var z) && z<=_span) return Footing.Deck;
+		if (OnDeck(here,out var z) && z<=_span || Dock(here).HasValue) return Footing.Deck;
 		var cell = Nearest(here);
 		var piece = _plan.At(cell);
 		if (!piece.Path) return Footing.Grass;

@@ -34,7 +34,16 @@ internal sealed class GardenPaint
 		(GardenTool.Pergola,49),
 		(GardenTool.Gate,47),
 		(GardenTool.Rose,18),
-		(GardenTool.Parasol,48)
+		(GardenTool.Parasol,48),
+		(GardenTool.Iris,46),
+		(GardenTool.Lotus,46),
+		(GardenTool.Marigold,46),
+		(GardenTool.Windtower,29),
+		(GardenTool.Pier,1),
+		(GardenTool.Seabench,1),
+		(GardenTool.Skiff,48),
+		(GardenTool.Boathouse,4),
+		(GardenTool.Beacon,48)
 	};
 
 	private static readonly int[] Rows = Index();

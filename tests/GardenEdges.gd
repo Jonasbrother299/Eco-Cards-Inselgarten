@@ -28,8 +28,8 @@ func run():
 	await scene_ready("MainMenu")
 	await load_garden(1)
 	var old=design()
-	check(control("Tray6")!=null,"Ränder im Werkzeugkasten")
-	if control("Tray6")==null:return
+	check(control("Tray7")!=null,"Ränder im Werkzeugkasten")
+	if control("Tray7")==null:return
 	await key(KEY_B)
 	await key(KEY_7)
 	await key(KEY_C)
@@ -65,7 +65,7 @@ func run():
 	await key(KEY_B)
 	check(segments()==10,"Zwei gleiche Beete teilen einen Außenring aus zehn Teilen")
 	await key(KEY_B)
-	press("Tray6")
+	press("Tray7")
 	press("ToolRimStar")
 	var plan=control("GardenMap")
 	button(plan.FieldCenter(-4,0),true,true)

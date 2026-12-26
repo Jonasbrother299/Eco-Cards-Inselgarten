@@ -172,8 +172,8 @@ public partial class WoodlandTests
 			var plan = new GardenPlan { Season = (Season)(direction%4), Evening = direction<3, Wheel = direction%2==1 };
 			foreach (var field in GardenPlan.Fields) plan = plan.Place(field,piece);
 			var copy = GardenPlan.Parse(plan.Code);
-			Check(copy == plan && copy.Count == (tool == GardenTool.Erase ? 0 : 60) &&
-				copy.At(new(4,-3)) == (piece.Rotates ? piece : piece with { Turn = 0 }),
+			Check(copy == plan && copy.Count == (tool == GardenTool.Erase ? 0 : piece.Quay ? 23 : 60) &&
+				copy.At(new(4,-2)) == (piece.Rotates ? piece : piece with { Turn = 0 }),
 				$"Garten mit {tool} in Richtung {direction} teilen");
 		}
 		var paving = new GardenPiece(GardenTool.Stones,0);

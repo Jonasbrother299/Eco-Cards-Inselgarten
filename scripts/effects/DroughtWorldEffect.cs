@@ -523,7 +523,7 @@ public partial class DroughtWorldEffect : WorldEnvironment
 
 	// Adapt the normal daylight values. Rain, heat and the day-night tween
 	// still use the same path and can always restore the chapter palette.
-	private void EnterChapter(Chapter chapter)
+	private void EnterChapter(Chapter chapter,bool gardening=false)
 	{
 		if (_boardManager?.ShowDecorativeOuterRing == true)
 			_horizon = ForestHorizon.Build(_boardManager);
@@ -560,7 +560,7 @@ public partial class DroughtWorldEffect : WorldEnvironment
 				break;
 		}
 		SetSkyNightAmount(0);
-		RiverGarden.Plant(_boardManager, chapter);
+		RiverGarden.Plant(_boardManager, chapter, gardening);
 	}
 
 	private void OnEventActivated(GameEventType eventType)

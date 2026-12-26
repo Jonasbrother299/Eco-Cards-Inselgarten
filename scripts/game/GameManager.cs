@@ -511,7 +511,8 @@ public partial class GameManager : Node
 
 		_mainTreeTile = _boardManager.GetTileView(mainTreeCoord);
 		_cameraRig.ConfigureBoardContext(_boardManager, _mainTreeTile);
-		if (_mill != null) _cameraRig.FrameMill(_gardenSlot!=null);
+		if (_mill != null) _cameraRig.FrameMill(_gardenSlot!=null,
+			_gardenSlot?.Plan is { } design && GardenShore.Occupied(design).Decks!=0);
 	}
 
 	public bool ContinueAfterVictory()

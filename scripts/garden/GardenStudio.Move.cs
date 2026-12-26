@@ -42,6 +42,11 @@ internal partial class GardenStudio
 		if (_origin is not { } from) return;
 		var next=Plan.Swap(from,to);
 		CancelMove();
+		if (!Plan.At(from).Fits(to) || !Plan.At(to).Fits(from))
+		{
+			Hint("Die Uferbauten brauchen ein Feld am Wasser. Die Mühlenbrücke bleibt frei.");
+			return;
+		}
 		if (next==Plan) return;
 		_sounds.Place(next.At(to).Tool);
 		Commit(next);

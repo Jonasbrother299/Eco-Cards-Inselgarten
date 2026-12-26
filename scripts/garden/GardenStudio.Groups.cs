@@ -204,7 +204,8 @@ internal partial class GardenStudio
 		else if (!proposal.Fits)
 		{
 			_groupTarget.Text="Kein Platz";
-			_groupInfo.Text=proposal.Oak?"Die Eiche steht im Weg. Wähle eine andere Stelle.":
+			_groupInfo.Text=proposal.Shore?"Stege und Türme brauchen ein freies Ufer. Drehe die Gruppe oder gehe an den Rand.":
+				proposal.Oak?"Die Eiche steht im Weg. Wähle eine andere Stelle.":
 				"Die Gruppe ragt ins Wasser. Drehe sie oder wähle ein Feld weiter innen.";
 		}
 		else

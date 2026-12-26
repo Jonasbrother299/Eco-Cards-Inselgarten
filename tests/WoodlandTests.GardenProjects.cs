@@ -10,8 +10,8 @@ public partial class WoodlandTests
 	{
 		var empty=new GardenPlan();
 		var blank=GardenProjects.Survey(empty);
-		Check(blank.Length==15 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"Fünfzehn freie Vorhaben, ein leeres Blatt");
-		Check(blank.Select(p=>p.Title).Distinct().Count()==15,"Eigene Ziele und Titel");
+		Check(blank.Length==18 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"Achtzehn freie Vorhaben, ein leeres Blatt");
+		Check(blank.Select(p=>p.Title).Distinct().Count()==18,"Eigene Ziele und Titel");
 		int[] examples={8,3,3,4,5,7,6};
 		for (int i=0;i<examples.Length;i++)
 		{
@@ -49,7 +49,7 @@ public partial class WoodlandTests
 		Check(!GardenProjects.Survey(village.Place(new(0,1),default))[8].Finished,
 			"Ein Rad ohne Wasser reicht für das Mühlendorf nicht");
 
-		if (blank.Length==15 && GardenIdeas.Titles.Length==15)
+		if (blank.Length==18 && GardenIdeas.Titles.Length==18)
 		{
 			for (int id=12;id<15;id++)
 			{
@@ -63,6 +63,26 @@ public partial class WoodlandTests
 					old=old.Stamp(cell,default,0,rimOnly:true);
 				Check(!GardenProjects.Survey(old)[id].Finished,"Das Projekt braucht passende Ränder in "+project.Title);
 			}
+			for (int id=15;id<18;id++)
+			{
+				var idea=GardenIdeas.Make(id);
+				var project=GardenProjects.Survey(idea)[id];
+				Check(project.Title==GardenIdeas.Titles[id] && project.Finished && idea.Count>=46 &&
+					idea.Code.StartsWith("Garten3-"),"Beispiel mit Ufer und drei erreichten Zielen in "+project.Title+
+					" · "+string.Join(" | ",project.Steps.Select(t=>t.Label+" "+t.Value)));
+			}
+			var port=GardenIdeas.Make(15);
+			Check(!GardenProjects.Survey(port.Place(new(4,-3),default))[15].Finished &&
+				!GardenProjects.Survey(port.Place(new(-3,0),default))[15].Finished,
+				"Die beiden Mühlen und der begehbare Zugang gehören zum Hafen");
+			var lake=GardenIdeas.Make(16);
+			foreach (var cell in GardenPlan.Fields)
+				if (lake.At(cell).Tool==Lotus) lake=lake.Place(cell,new(Pond,0));
+			Check(!GardenProjects.Survey(lake)[16].Finished,"Der Lotusgarten braucht alle drei Uferblumen");
+			var bay=GardenIdeas.Make(17);
+			Check(!GardenProjects.Survey(bay with { Evening=false })[17].Finished &&
+				!GardenProjects.Survey(bay.Place(new(4,-3),default))[17].Finished,
+				"Flusslichter brauchen die Abenddämmerung und den Zugang zu den Türmen");
 			var wet=empty.Place(new(0,-3),new(Spring,0)).Place(new(0,-2),new(Channel,0))
 				.Place(new(0,-1),new(Channel,0)).Place(new(0,1),new(Well,0));
 			foreach (var p in new[] { new HexCoord(1,-4),new(1,-3),new(1,-2),new(1,-1),new(-1,1) })

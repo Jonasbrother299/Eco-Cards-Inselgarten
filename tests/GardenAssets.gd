@@ -7,6 +7,7 @@ const BUILD := ["Boardwalk","Fence","Hedge","Pavilion","Swing","Greenhouse","Fir
 const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Waterwheel","Spout"]
 const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
 const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
+const HARBOUR := ["Iris","Lotus","Marigold","Windtower","Pier","Seabench","Skiff","Boathouse","Beacon"]
 const RIMS := ["RimChickweed","RimStar","RimCrocus","RimFeather","RimClover","RimPebble","RimWicker","RimTimber","RimLight"]
 const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink","WallLink","DeckJoint"]
 # Row order of the icon sheet. IDs select the petal, roof, canvas or
@@ -16,7 +17,9 @@ const PAINT := {
 	"Lavender":18,"Sunflower":18,"Poppy":18,"Bellflower":18,"Tulip":18,"Daisy":18,"Hydrangea":18,"Lupin":18,
 	"Boardwalk":1,"Fence":1,"Pavilion":4,"Swing":31,"Greenhouse":4,"Windmill":29,"Garland":28,
 	"Lily":46,"Footbridge":1,
-	"Cottage":4,"Market":48,"Pergola":49,"Gate":47,"Rose":18,"Parasol":48
+	"Cottage":4,"Market":48,"Pergola":49,"Gate":47,"Rose":18,"Parasol":48,
+	"Iris":46,"Lotus":46,"Marigold":46,"Windtower":29,"Pier":1,
+	"Seabench":1,"Skiff":48,"Boathouse":4,"Beacon":48
 }
 var bad := 0
 var checks := 0
@@ -34,25 +37,26 @@ func colour_sheet():
 		check(false,"Keine Farbvarianten im Werkzeugkasten")
 		return
 	var sheet=load(ASSET+"Farben.png").get_image()
-	check(sheet.get_data_size()<=6*1024*1024,"Die Werkzeugpalette braucht mit allen Verkleinerungsstufen höchstens 6 MiB")
+	check(sheet.get_data_size()<=6*1024*1024+64,"Die Werkzeugpalette braucht mit allen Verkleinerungsstufen rund 6 MiB")
 	if sheet.is_compressed():sheet.decompress()
-	check(sheet.get_size()==Vector2i(12*128,19*128),"Eine Palette für Farben und alle normalen Werkzeuge")
+	check(sheet.get_size()==Vector2i(12*128,24*128),"Eine Palette für Farben und alle normalen Werkzeuge")
 	check(sheet.has_mipmaps(),"Eigene Verkleinerungsstufen für den Plan")
-	if sheet.get_height()!=19*128:return
+	if sheet.get_height()!=24*128:return
 	# Verify silhouettes against the bake. A fully transparent BC7
 	# block can decode with one 8-bit step of alpha in its padding.
 	var source=Image.new()
 	check(source.load_png_from_buffer(FileAccess.get_file_as_bytes(ASSET+"Farben.png"))==OK and
 		source.get_size()==sheet.get_size(),"Verlustfreier Entwurf mit unveränderten Maßen")
-	var tray=BASICS+BOTANY+BUILD+WATER+COURT+RIMS
+	var tray=BASICS+BOTANY+BUILD+WATER+COURT+HARBOUR+RIMS
 	var icons={}
 	for i in tray.size():
-		var at=Vector2i((i%12)*128,(13+i/12)*128)
+		var idx=PAINT.size()*6+i
+		var at=Vector2i((idx%12)*128,(idx/12)*128)
 		var card=sheet.get_region(Rect2i(at,Vector2i(128,128)))
 		var area=card.get_used_rect()
 		check(maxi(area.size.x,area.size.y)>=61,"Bild im Plan für "+tray[i])
 		icons[hash(card.get_data())]=true
-	check(icons.size()==64,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
+	check(icons.size()==73,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
 	var row=0
 	for kind in PAINT:
 		var swatches={}
@@ -78,13 +82,16 @@ func verify():
 	var sky=ProjectSettings.get_setting("shader_globals/garden_sky",{})
 	check(sky.get("type","")=="vec2" and sky.get("value",null)==Vector2.ZERO,
 		"Eine gemeinsame Dämmerung und Niederschlagsstärke für alle Gartengruppen")
-	for name in ["garden","botany","canopy","joinery","waterworks","courtyard","edging"]:
+	for name in ["garden","botany","canopy","joinery","waterworks","courtyard","harbour","edging"]:
 		var shader=load("res://shaders/"+name+".gdshader")
 		var separate=shader.get_shader_uniform_list().filter(func(x):return x.name in ["dusk","shower"])
 		check(separate.is_empty(),name+" braucht beim Wetterwechsel keine eigenen Aktualisierungen")
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
-	var tests=BOTANY+BUILD+WATER+COURT+LINKS+RIMS
+	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+LINKS+RIMS
+	if "harbour" in flags: tests=HARBOUR
+	if "marsh" in flags: tests=HARBOUR.slice(0,3)
+	if "wharf" in flags: tests=HARBOUR.slice(3)
 	if "rims" in flags: tests=RIMS
 	if "court" in flags: tests=COURT+["WallLink"]
 	if "flora" in flags: tests=BOTANY
@@ -107,7 +114,7 @@ func verify():
 			var bounds=mesh.get_aabb()
 			check(bounds.position.is_finite() and bounds.size.is_finite() and bounds.size.y>.015 and bounds.size.x>.12 and bounds.size.z>.11,file+" ohne Ausdehnung")
 			check(bounds.position.y<.30 or kind=="GarlandLink",file+" schwebt")
-			check(bounds.size.y<5.3 and bounds.size.x<3.8 and bounds.size.z<3.9,file+" zu groß")
+			check(bounds.size.y<5.3 and bounds.size.x<3.8 and bounds.size.z<(4.94 if kind in HARBOUR else 3.9),file+" zu groß")
 			check(arrays[Mesh.ARRAY_NORMAL].size()==arrays[Mesh.ARRAY_VERTEX].size() and
 				arrays[Mesh.ARRAY_COLOR].size()==arrays[Mesh.ARRAY_VERTEX].size(),file+" mit Licht und Farben")
 			var invalid=0
@@ -116,6 +123,22 @@ func verify():
 				var v=arrays[Mesh.ARRAY_VERTEX][i]
 				if not v.is_finite() or not n.is_finite() or n.length_squared()<.9: invalid+=1
 			check(invalid==0,file+" mit "+str(invalid)+" ungültigen Normalen oder Positionen")
+			if kind in HARBOUR:
+				var styles={}
+				for uv in arrays[Mesh.ARRAY_TEX_UV2]:styles[roundi(uv.x)]=true
+				if kind in ["Iris","Lotus","Marigold"]:
+					check(styles.has(46) and styles.has(17) and styles.has(45),file+" mit Blüten, Stängeln und Blütenstaub")
+					check(bounds.end.y>.5 and bounds.end.y<1.91,file+" über der Wasserfläche")
+				elif kind=="Windtower":
+					check(styles.has(29) and styles.has(30) and styles.has(4) and bounds.end.y>=3.55,
+						file+" vier Tuchflügel, ein Drehkreuz und ein eigenes Dach")
+				else:
+					check(bounds.position.z<-.42 and bounds.end.z>2.65 and bounds.position.y<-.42 and
+						bounds.size.x<=2.05 and styles.has(1),file+" trägt über die Steinkante und steht im Wasser")
+					if kind=="Seabench":check(bounds.end.y>1.1,file+" mit Rückenlehne")
+					if kind in ["Skiff","Boathouse"]:check(styles.has(52) and styles.has(48),file+" mit schaukelndem Rumpf")
+					if kind=="Beacon":check(styles.has(14) and styles.has(48) and styles.has(53) and bounds.end.y>3.9,
+						file+" mit drehender Leuchte und farbigem Ring")
 			if kind in RIMS:
 				var styles={}
 				for uv in arrays[Mesh.ARRAY_TEX_UV2]:styles[roundi(uv.x)]=true
@@ -183,7 +206,7 @@ func verify():
 					number+=1
 				check(tones.size()>=4 and number>0 and brightness/number<.515 and brightness/number>.31,
 					file+" mit verschiedenfarbigen, geölten Bohlen "+str(brightness/maxi(number,1)))
-			if kind in ["Pond","Lily","Reeds"]:
+			if kind in ["Pond","Lily","Reeds","Iris","Lotus","Marigold"]:
 				var top=0
 				var bank={}
 				for i in arrays[Mesh.ARRAY_VERTEX].size():

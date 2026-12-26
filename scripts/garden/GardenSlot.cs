@@ -22,25 +22,25 @@ internal sealed class GardenSlot
 		Number = number;
 	}
 
-	internal GardenSlot(string path)
+	internal GardenSlot(string path,bool relative=false)
 	{
 		_path=path;
-		Plan = Read(_path);
+		Plan = Read(_path,relative);
 		_rotate = Plan != null;
 		if (Plan == null)
 		{
-			Plan = Read(_path+".bak");
+			Plan = Read(_path+".bak",relative);
 			Recovered = Plan != null;
 			Damaged = Plan == null && (File.Exists(_path) || File.Exists(_path+".bak"));
 		}
 	}
 
-	private static GardenPlan Read(string path)
+	private static GardenPlan Read(string path,bool relative)
 	{
 		try
 		{
 			if (!File.Exists(path) || new FileInfo(path).Length>GardenPlan.MaxInput+3) return null;
-			return GardenPlan.Parse(File.ReadAllText(path));
+			return GardenPlan.Parse(File.ReadAllText(path),relative);
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{

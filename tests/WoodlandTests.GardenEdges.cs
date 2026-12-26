@@ -56,8 +56,9 @@ public partial class WoodlandTests
 		foreach (var tool in Enum.GetValues<GardenTool>())
 		{
 			var value=new GardenPiece(tool,-1,6,rim).Normalized();
-			var candidate=new GardenPlan().Place(at,value);
-			Check(GardenPlan.Parse(candidate.Code)==candidate && candidate.At(at)==value &&
+			var spot=value.Quay ? a : at;
+			var candidate=new GardenPlan().Place(spot,value);
+			Check(GardenPlan.Parse(candidate.Code)==candidate && candidate.At(spot)==value &&
 				candidate.Code.Length==(rim!=GardenRim.None ? 189 : (int)tool<=9 && value.Tint==0 ? 69:129),
 				$"Zwei Ebenen zur Post und zurück · {tool}, {rim}");
 		}

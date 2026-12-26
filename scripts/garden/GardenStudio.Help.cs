@@ -4,7 +4,7 @@ using static ForestUI;
 internal partial class GardenStudio
 {
 	private Panel _help;
-	private Control _keys, _waterHelp, _courtHelp, _edgingHelp;
+	private Control _keys, _waterHelp, _courtHelp, _edgingHelp, _harbourHelp;
 	private Button _closeHelp, _helpNext;
 
 	private void BuildHelp(Control frame)
@@ -104,7 +104,21 @@ internal partial class GardenStudio
 			"R dreht, X spiegelt. Die Leertaste erlaubt das Ersetzen belegter Felder. Wähle ein Ziel und setze die Gruppe mit Enter.");
 		Tip(1,2,GardenTool.Rose,"Behalte deine Lieblingsbeete",
 			"Umschalt + 1 bis 3 speichert deine Gruppe für alle drei Gärten. Hole sie im Gruppenplan mit 1 bis 3 wieder hervor.");
-		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:_courtHelp.Visible?3:0));
+		page=_harbourHelp=Add(_help,new Control { Name="HarbourHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
+		Text(page,"Am Ufer",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		Tip(0,0,GardenTool.Lotus,"Lass den Teich wachsen",
+			"Setze Schwertlilien, Lotus und Dotterblumen nebeneinander. Sie teilen sich das Wasser. Mit F schließt der Lotus seine Blüten.");
+		Tip(0,1,GardenTool.Windtower,"Setze die Segel",
+			"Die Windmühle passt auch mitten in den Garten. R dreht das Gebäude, mit C färbst du die Flügel.");
+		Tip(0,2,GardenTool.Pier,"Baue am Fluss",
+			"Wähle einen Steg und suche ein türkis markiertes Feld. Der Steg zeigt von selbst nach außen. Die Mühlenbrücke bleibt frei.");
+		Tip(1,0,GardenTool.Seabench,"Nimm am Wasser Platz",
+			"Zeige auf die Seebank und drücke Tab. Geh mit W ein Stück vor und setz dich mit E. Mit P hältst du die Aussicht fest.");
+		Tip(1,1,GardenTool.Skiff,"Lege einen Hafen an",
+			"Verbinde Bootshaus und Ruderboot durch Holzwege am Ufer. Mit Tab kannst du auf den Stegen spazieren.");
+		Tip(1,2,GardenTool.Beacon,"Schalte das Leuchtfeuer ein",
+			"Drücke F für den Abend und beobachte den Turm bei Nebel. Mit T stellst du das Wetter ein, mit V hältst du die Bewegung an.");
+		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:_courtHelp.Visible?3:_edgingHelp.Visible?4:0));
 		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
 		Text(_help,"Mit F1 öffnest du die Hilfe. Am Steg öffnet E die Werkstatt. Mit Strg+V holst du die letzte Gruppe zurück.",345,678,562,92,19,Fog,wrap:true);
 	}
@@ -114,8 +128,9 @@ internal partial class GardenStudio
 		_waterHelp.Visible=page==1;
 		_courtHelp.Visible=page==2;
 		_edgingHelp.Visible=page==3;
+		_harbourHelp.Visible=page==4;
 		_keys.Visible=page==0;
-		_helpNext.Text=page switch { 0=>"Wasser und Verbindungen", 1=>"Hof und Wochenmarkt", 2=>"Beetränder und Gruppen", _=>"Tasten und Steuerung" };
+		_helpNext.Text=page switch { 0=>"Wasser und Verbindungen", 1=>"Hof und Wochenmarkt", 2=>"Beetränder und Gruppen", 3=>"Am Ufer", _=>"Tasten und Steuerung" };
 	}
 
 	private void Help()

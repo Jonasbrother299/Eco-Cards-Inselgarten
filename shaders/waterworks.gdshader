@@ -84,6 +84,25 @@ void vertex() {
 			} else if ((mask & (1 << (int(round(part))-1))) != 0) VERTEX.y=-.115;
 		}
 		if (finish==7) VERTEX.xz+=vec2(.011,.013)*sin(t*2.15+phase+point.x*4.);
+	} else if (part<-.5 && (finish==17 || finish==44 || finish==45)) {
+		if (finish==44 && part>-3.5 && DUSK>.25) {
+			// A lotus folds in towards the pod. Raising the tips by
+			// their shortening preserves each ray's length in 3D.
+			vec3 bud=part> -1.5 ? vec3(-.274,.587,-.176) :
+				part> -2.5 ? vec3(.327,.721,-.083) : vec3(.052,.421,.377);
+			vec3 ray=point-bud;
+			float fold=smoothstep(.25,.97,DUSK)*.667;
+			ray.xz*=1.-fold;
+			ray.y=sqrt(max(0.,dot(point-bud,point-bud)-dot(ray.xz,ray.xz)));
+			VERTEX=bud+ray;
+			NORMAL=normalize(NORMAL*vec3(1.,1.-fold,1.));
+		}
+		float wind=t*1.63+phase+part*.73;
+		vec2 gust=vec2(.064,.037)*(sin(wind)+.28*sin(wind*1.83+phase));
+		float h=max(0.,VERTEX.y-.066);
+		VERTEX.xz+=gust*h*h;
+		NORMAL.y-=dot(gust,NORMAL.xz)*2.*h;
+		NORMAL=normalize(NORMAL);
 	} else if (finish==17) {
 		VERTEX.xz+=vec2(.061,.035)*sin(t*1.65+phase+dot(point.xz,vec2(2.1,2.4)))*point.y*point.y;
 	} else if (finish==30) {
@@ -216,7 +235,7 @@ void fragment() {
 			base*=.749+.45*lines;
 		}
 		if (finish==5 || finish==9 || finish==38) shine=.446;
-		if (finish==44) glow=base*.118;
+		if (finish==44 || finish==45) glow=base*.118;
 		if (finish==7 || finish==17) base=mix(base,vec3(.68,.279,.041)*(.459+base.g),mill_season.z*.78);
 		base=weathered(base,grain,slope);
 	}

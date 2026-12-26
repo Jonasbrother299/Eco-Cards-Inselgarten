@@ -12,11 +12,26 @@ func run():
 	await load_garden(1)
 	var before=design()
 	await key(KEY_ESCAPE)
-	check(control("NextIdeas")!=null,"Fünf Vorlagenseiten im Gartenmenü")
+	check(control("NextIdeas")!=null,"Sechs Vorlagenseiten im Gartenmenü")
 	if not control("NextIdeas"):return
 	press("PrevIdeas")
-	check(control("Idea15")!=null and control("Idea15").is_visible_in_tree() and not control("Idea1").is_visible_in_tree(),"Vor der ersten Seite kommt die letzte")
-	if not control("Idea15"):return
+	check(control("Idea18")!=null and control("Idea18").is_visible_in_tree() and not control("Idea1").is_visible_in_tree(),"Vor der ersten Seite kommt die letzte")
+	if not control("Idea18"):return
+	press("Idea18")
+	var port=control("Code").text
+	check(port.count("_")>=2 and port.begins_with("Garten3-"),"Leuchtbucht mit zwei Leuchtfeuern")
+	press("Apply")
+	await process_frame
+	await key(KEY_N)
+	press("Project18")
+	check(not control("StampProject").disabled,"Das Projekt aus der Bucht ist vollständig")
+	press("StampProject")
+	check(design("user://gartenalbum-18.txt")==port,"Der Hafen ist als eigenes Projekt im Album")
+	await key(KEY_N)
+	await key(KEY_Z,true)
+	check(design()==before,"Nach dem Leuchtfeuer zurück zum eigenen Garten")
+	await key(KEY_ESCAPE)
+	press("PrevIdeas")
 	press("Idea15")
 	var orchard=control("Code").text
 	check(orchard.begins_with("Garten3-") and orchard.length()==189,"Der Hain nutzt die zweite Ebene")
@@ -31,6 +46,7 @@ func run():
 	await key(KEY_Z,true)
 	check(design()==before,"Zurück zum eigenen Garten nach der Aufnahme ins Album")
 	await key(KEY_ESCAPE)
+	press("NextIdeas")
 	press("NextIdeas")
 	press("NextIdeas")
 	press("Idea4")
@@ -53,6 +69,8 @@ func run():
 	check(control("CourtHelp").is_visible_in_tree(),"Dritte Hilfeseite zum Hof")
 	press("HelpNext")
 	check(control("EdgingHelp").is_visible_in_tree(),"Vierte Hilfeseite für Beetränder und Gruppen")
+	press("HelpNext")
+	check(control("HarbourHelp").is_visible_in_tree(),"Fünfte Hilfeseite für die Uferbauten")
 	press("HelpNext")
 	check(control("Shortcuts").is_visible_in_tree(),"Zu den Tastenkürzeln zurück")
 	await key(KEY_ESCAPE)

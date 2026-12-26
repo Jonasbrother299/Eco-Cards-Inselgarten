@@ -158,6 +158,7 @@ func run():
 	await flight(before)
 	await key(KEY_ESCAPE)
 	press("PrevIdeas")
+	press("PrevIdeas")
 	press("Idea15")
 	press("Apply")
 	await process_frame

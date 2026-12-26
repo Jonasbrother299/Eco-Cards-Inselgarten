@@ -67,7 +67,7 @@ internal partial class GardenStudio
 		{
 			int slot=i;
 			int x=19+i*474;
-			_groupFiles[i]=new GardenSlot(ProjectSettings.GlobalizePath($"user://baugruppe-{i+1}.txt"));
+			_groupFiles[i]=new GardenSlot(ProjectSettings.GlobalizePath($"user://baugruppe-{i+1}.txt"),relative:true);
 			_remembered[i]=GroupCard(_groupFoot,x,16,164);
 			_slotText[i]=Text(_groupFoot,"",x+181,7,268,43,21,Gold,true);
 			_takeStored[i]=Tool(_groupFoot,"GroupUse"+(i+1),"Laden   ·   "+(i+1),

@@ -377,6 +377,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 	private sealed class StoneMeshTemplate
 	{
+		public MultiMesh Draw;
 		public Mesh Mesh;
 		public Transform3D LocalTransform;
 		public GeometryInstance3D.ShadowCastingSetting CastShadow;
@@ -3368,6 +3369,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 					TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
 					Mesh = meshTemplate.Mesh
 				};
+				meshTemplate.Draw = multiMesh;
 				multiMesh.InstanceCount = batch.Instances.Count;
 				multiMesh.VisibleInstanceCount = -1;
 
@@ -3522,6 +3524,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 		_bankShadow=null;
 		_outerCanopyInk=null;
 		_stoneSceneBatches.Clear();
+		_shoreStones=null;
+		_landings=0;
 		_outerTreeInstanceCount = 0;
 		_outerDetailInstanceCount = 0;
 	}

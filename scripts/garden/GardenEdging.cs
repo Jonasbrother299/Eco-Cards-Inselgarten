@@ -6,7 +6,7 @@ internal enum GardenRim { None, Chickweed, Star, Crocus, Feather, Clover, Pebble
 
 internal static class GardenEdging
 {
-	internal const int Tab=6;
+	internal const int Tab=7;
 	internal static readonly string[] Names={
 		"Rand weg","Sternmiere","Blaustern","Krokus","Federgras","Rotklee","Kiesel","Flechtzaun","Holzrand","Windlicht"
 	};
@@ -18,7 +18,7 @@ internal static class GardenEdging
 		int face=Mathf.PosMod(edge+1-piece.Turn,6);
 		return piece.Tool switch
 		{
-			GardenTool.Cottage or GardenTool.Market or GardenTool.Greenhouse => face==0,
+			GardenTool.Cottage or GardenTool.Market or GardenTool.Greenhouse or GardenTool.Windtower => face==0,
 			GardenTool.Arbor or GardenTool.Gate or GardenTool.Footbridge or GardenTool.Pergola => face%3==0,
 			_ => false
 		};
@@ -38,7 +38,7 @@ internal static class GardenEdging
 			if (other.Rim==here.Rim || here.Road(other,edge) || GardenWater.Linked(here,other) ||
 				here.Railing(other,edge) || Entrance(here,edge) ||
 				(here.Path && Entrance(other,(edge+3)%6))) continue;
-			if (here.Path && landing?.Equals(cell)==true && GardenGroup.Range(neighbor)>GardenPlan.Radius) continue;
+			if ((here.Quay || here.Path && landing?.Equals(cell)==true) && GardenGroup.Range(neighbor)>GardenPlan.Radius) continue;
 			mask|=1<<edge;
 		}
 		return mask;

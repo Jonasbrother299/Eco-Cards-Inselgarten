@@ -15,7 +15,7 @@ internal partial class GardenProps
 			return;
 		}
 		Basis board = tile.Basis;
-		Basis turn = new(Vector3.Up,-prop.Turn*Pi/3);
+		Basis turn = new(Vector3.Up,prop.Quay ? -GardenShore.Angle(tile.Coord) : -prop.Turn*Pi/3);
 		var paths = new (Vector2 Ray,float Width)[System.Numerics.BitOperations.PopCount((uint)(exits|water))];
 		int n=0;
 		for (int edge=0;edge<6;edge++)
@@ -72,7 +72,9 @@ internal partial class GardenProps
 				GardenTool.Boardwalk => rr<.484f,
 				GardenTool.Footbridge => x<.631f && z<.89f,
 				GardenTool.Channel => rr<.171f,
-				GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => rr<.874f,
+				GardenTool.Windtower => rr<.702f,
+				_ when prop.Quay => rr<.484f || local.Z>.314f && x<.591f,
+				_ when prop.Pool => rr<.874f,
 				_ when prop.Water => rr<.594f,
 				_ => rr<.22f
 			};

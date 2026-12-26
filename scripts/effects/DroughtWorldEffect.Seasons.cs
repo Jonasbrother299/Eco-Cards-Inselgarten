@@ -14,7 +14,7 @@ public partial class DroughtWorldEffect
 	// Reading the calendar never touches the day, plant ages, gate or score.
 	internal void BeginGarden(Season season)
 	{
-		EnterChapter(Chapter.Mill);
+		EnterChapter(Chapter.Mill,true);
 		PreviewSeason(season);
 		(_drift.MaterialOverride as ShaderMaterial)?.SetShaderParameter("garden",true);
 	}

@@ -9,7 +9,7 @@ public partial class WoodlandTests
 	{
 		var empty=new GardenPlan();
 		Check((int)Spout==45 && (int)Cottage==46 && (int)Parasol==54 &&
-			GardenPiece.Pages.Length==6 && GardenPiece.Count==55,"Eigene Gruppe für neun Hofstücke");
+			GardenPiece.Pages[5]=="Hof" && GardenPiece.Count>=55,"Eigene Gruppe für neun Hofstücke");
 		var plain=GardenPlan.Parse("Garten2-8k.l.m.n.o.p.q.r.s."+new string('.',102));
 		Check(plain!=null && plain.Count==9,"Jedes Stück passt im bisherigen Format auf eine Postkarte");
 		for (int i=1;i<=9;i++)

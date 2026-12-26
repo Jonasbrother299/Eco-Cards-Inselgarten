@@ -5,9 +5,9 @@ internal partial class GardenStudio
 {
 	// The old page indices double as save codes. The shelf can lay them out
 	// independently, keeping Q for water and E for flowers at the start.
-	private static readonly int[] Order={0,1,2,3,GardenEdging.Tab,5,4};
+	private static readonly int[] Order={0,1,2,3,GardenEdging.Tab,6,5,4};
 	private readonly GardenTool[] _lastTool =
-		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage };
+		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage,GardenTool.Iris };
 	private readonly Button[] _tabs = new Button[Order.Length];
 	private readonly TextureRect[] _pictures = new TextureRect[10];
 	private Button _patternButton, _weatherButton, _waterButton, _motionButton;
@@ -18,17 +18,17 @@ internal partial class GardenStudio
 	{
 		float x=13;
 		Tool(_shelf,"PrevTray","Q",x,11,45,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
-		x+=53;
-		int[] widths={108,82,132,88,89,56,87};
+		x+=51;
+		int[] widths={101,77,122,82,82,60,49,78};
 		for (int i=0;i<widths.Length;i++)
 		{
 			int id=Order[i];
 			bool rim=id==GardenEdging.Tab;
 			string label=rim ? "Ränder" : GardenPiece.Pages[id];
-			_tabs[id]=Tool(_shelf,"Tray"+id,label,x,11,widths[i],43,() => PickTray(id),19);
+			_tabs[id]=Tool(_shelf,"Tray"+id,label,x,11,widths[i],43,() => PickTray(id),18);
 			_tabs[id].TooltipText=rim ? "Um Häuser und Pflanzen einen Rand ziehen   ·   U" :
 				label+"   ·   Q und E blättern";
-			x+=widths[i]+8;
+			x+=widths[i]+6;
 		}
 		Tool(_shelf,"NextTray","E",x,11,45,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
 		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",814,11,167,43,NextPattern,19);
@@ -99,7 +99,7 @@ internal partial class GardenStudio
 	{
 		if (_shownTab==_tab) return;
 		for (int i=0;i<_tabs.Length;i++)
-			Style(_tabs[i],19,_tab==i,i!=_tab);
+			Style(_tabs[i],18,_tab==i,i!=_tab);
 		_shownTab=_tab;
 		for (int i=0;i<10;i++)
 		{
@@ -156,6 +156,11 @@ internal partial class GardenStudio
 		GardenTool.Channel => "Ziehe mit Umschalt einen Bach von der Quelle bis zum Rad oder Brunnen.",
 		GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds => "Hält stilles Wasser und leitet einen angeschlossenen Bach weiter.",
 		GardenTool.Cottage or GardenTool.Firepit or GardenTool.Greenhouse => "Mit F zum Abend wechseln und den warmen Lichtschein ansehen.",
+		GardenTool.Iris or GardenTool.Marigold => "Pflanze sie neben einem Teich. Die Ufer gehen im Wasser ineinander über.",
+		GardenTool.Lotus => "Wächst im Teich und schließt bei Einbruch der Nacht die Blüten. F wechselt zum Abend.",
+		GardenTool.Windtower => "Mit R die Flügel ausrichten. Mit C färbst du die Segel.",
+		GardenTool.Seabench => "Am äußeren Ufer setzen. Mit Tab zur Bank gehen und mit E den Blick genießen.",
+		_ when p.Quay => "Setze das Bauwerk am türkis markierten Ufer. Der Steg führt automatisch zum Fluss.",
 		GardenTool.Windmill => "R richtet das Windrad aus. Es dreht sich auch ohne Wasser.",
 		GardenTool.Gate => "Mit R zum Weg drehen. Das Tor öffnet sich, wenn du hindurchgehst.",
 		GardenTool.Wall or GardenTool.Fence => "Ziehe mit Umschalt eine Reihe. Ein Gartentor verbindet die Enden.",

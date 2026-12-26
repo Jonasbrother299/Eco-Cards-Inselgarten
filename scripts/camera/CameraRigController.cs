@@ -279,16 +279,17 @@ public partial class CameraRigController : Node3D
 		UpdateTransitionTargets();
 	}
 
-	internal void FrameMill(bool garden=false)
+	internal void FrameMill(bool garden=false,bool harbour=false)
 	{
 		// Leave space for the hand in a match and both rows of the tool
 		// shelf in the garden. Keep the same pitch and landing to the right.
 		var right = new Vector3(Mathf.Cos(_targetYaw),0,-Mathf.Sin(_targetYaw));
-		FocusOffset = 2.72f * right + Vector3.Down * (garden?3.194f:1.03f);
+		if (garden) MaxDistance=Mathf.Max(MaxDistance,32f);
+		FocusOffset = (harbour?2.25f:2.72f) * right + Vector3.Down * (harbour?4.23f:garden?3.194f:1.03f);
 		_currentPivot = _targetPivot = GetDefaultPivotPosition();
-		_currentPitch = _targetPitch = Mathf.DegToRad(36f);
+		_currentPitch = _targetPitch = Mathf.DegToRad(harbour?34.8f:36f);
 		_resolvedCollisionDistance = _currentDistance = _targetDistance =
-			Mathf.Min(27f, GetMaximumDistanceForPitch(_targetPitch));
+			Mathf.Min(harbour?31.78f:27f, GetMaximumDistanceForPitch(_targetPitch));
 		UpdateCameraPosition(0f);
 	}
 

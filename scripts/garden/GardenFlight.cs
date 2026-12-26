@@ -31,9 +31,9 @@ internal sealed class GardenFlight
 	{
 		_size=size;
 		_landing=Point(landing);
-		_centre=Point(chosen);
 		var subject=plan.At(chosen);
-		_focusHeight=chosen.Equals(default) ? 2.12f : Height(subject.Tool) switch
+		_centre=Subject(chosen,subject);
+		_focusHeight=chosen.Equals(default) ? 2.12f : subject.Tool==GardenTool.Beacon ? 2.19f : Height(subject.Tool) switch
 		{
 			>3f => 1.65f,
 			>1.8f => 1.13f,
@@ -46,7 +46,7 @@ internal sealed class GardenFlight
 			float tall=Height(obj.Tool);
 			if (tall<=1.5f) continue;
 			float radius=tall>3 ? 1.46f : obj.Tool==GardenTool.Lantern ? .67f : 1.09f;
-			_cover.Add(new(Point(cell),radius,tall));
+			_cover.Add(new(Subject(cell,obj),radius,tall));
 		}
 		if (_landing.LengthSquared()>.1f)
 			_cover.Add(new(_landing.Normalized()*15.76f,3.55f,7.23f));
@@ -70,6 +70,10 @@ internal sealed class GardenFlight
 	{
 		GardenTool.Willow or GardenTool.Birch or GardenTool.Fir => 4.65f,
 		GardenTool.Cherry or GardenTool.Apple or GardenTool.Maple => 4.08f,
+		GardenTool.Beacon => 4.65f,
+		GardenTool.Windtower => 3.98f,
+		GardenTool.Boathouse => 2.93f,
+		GardenTool.Iris => 1.69f,
 		GardenTool.Cottage => 3.32f,
 		GardenTool.Pergola or GardenTool.Pavilion or GardenTool.Windmill or GardenTool.Arbor => 2.94f,
 		GardenTool.Parasol or GardenTool.Market or GardenTool.Greenhouse or GardenTool.Swing or GardenTool.Garland => 2.54f,
@@ -79,6 +83,9 @@ internal sealed class GardenFlight
 	};
 
 	private Vector2 Point(HexCoord p) => new Vector2(1.5f*p.Q,Sqrt(3f)*(p.R+.5f*p.Q))*_size;
+	private Vector2 Subject(HexCoord p,GardenPiece item) => item.Quay ?
+		Point(p)+GardenShore.Forward(p)*GardenShore.Distance(item.Tool) : Point(p);
+
 	private static Vector3 Above(Vector2 xy,float y) => new(xy.X,y,xy.Y);
 
 	// Breadth first from the pier or all springs together. In a cycle the

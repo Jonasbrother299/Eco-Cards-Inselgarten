@@ -9,7 +9,7 @@ internal sealed record GardenPlan
 	public const int Radius = 4;
 	internal const int LegacyLength = 69, ExtendedLength = 129, LayeredLength = 189, MaxInput = 192;
 	private const string Legacy = "Garten1-", Extended = "Garten2-", Layered = "Garten3-";
-	private const string Symbols = ".123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+	private const string Symbols = ".123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 	public static readonly IReadOnlyList<HexCoord> Fields = Coordinates();
 	private static readonly Dictionary<HexCoord,int> Index = Fields
 		.Select((field,i) => (field,i)).ToDictionary(x => x.field,x => x.i);
@@ -123,19 +123,25 @@ internal sealed record GardenPlan
 	internal static int Copies(HexCoord at,GardenPiece brush,GardenPattern pattern,
 		Span<(HexCoord At,GardenPiece Brush)> points)
 	{
+		// If the original is blocked, do not place a surprise copy on
+		// the opposite bank. Other stamps skip the permanent bridge.
+		if (!brush.Fits(at)) return 0;
 		points[0]=(at,brush.Normalized());
 		if (pattern==GardenPattern.Mirror && at.Q!=0)
 		{
-			points[1]=(new(-at.Q,at.Q+at.R),(brush with { Turn=-brush.Turn }).Normalized());
+			var copy=new HexCoord(-at.Q,at.Q+at.R);
+			if (!brush.Fits(copy)) return 1;
+			points[1]=(copy,(brush with { Turn=-brush.Turn }).Normalized());
 			return 2;
 		}
 		int jump = pattern==GardenPattern.Triple ? 2 : pattern==GardenPattern.Wreath ? 1 : 6;
+		int count=1;
 		for (int i=1;i<6 && jump<6;i++)
 		{
 			at=new(at.Q+at.R,-at.Q);
-			if (i%jump==0) points[i/jump]=(at,(brush with { Turn=brush.Turn+i }).Normalized());
+			if (i%jump==0 && brush.Fits(at)) points[count++]=(at,(brush with { Turn=brush.Turn+i }).Normalized());
 		}
-		return 6/jump;
+		return count;
 	}
 
 	// Place() transfers a complete cell (move, group, file). Stamping
@@ -172,13 +178,13 @@ internal sealed record GardenPlan
 	internal GardenPlan Swap(HexCoord from,HexCoord to)
 	{
 		if (!Index.ContainsKey(from) || !Index.ContainsKey(to) || from.Equals(to) ||
-			At(from).Empty || At(from)==At(to)) return this;
+			At(from).Empty || At(from)==At(to) || !At(from).Fits(to) || !At(to).Fits(from)) return this;
 		return Place(to,At(from)).Place(from,At(to));
 	}
 
-	public GardenPlan Place(HexCoord coord, GardenPiece piece)
+	public GardenPlan Place(HexCoord coord, GardenPiece piece,bool relative=false)
 	{
-		if (!Index.TryGetValue(coord,out int i) || !Enum.IsDefined(piece.Tool)) return this;
+		if (!Index.TryGetValue(coord,out int i) || !Enum.IsDefined(piece.Tool) || (!relative && !piece.Fits(coord))) return this;
 		piece=piece.Normalized();
 		char symbol = (char)((int)piece.Tool | (piece.Turn<<6) | (piece.Tint<<9) | ((int)piece.Rim<<12));
 		if (Beds[i] == symbol) return this;
@@ -187,7 +193,7 @@ internal sealed record GardenPlan
 		return this with { Beds = new(result) };
 	}
 
-	public static GardenPlan Parse(string code)
+	public static GardenPlan Parse(string code,bool relative=false)
 	{
 		if (code==null || code.Length>MaxInput) return null;
 		code=code.Trim();
@@ -207,7 +213,7 @@ internal sealed record GardenPlan
 			int rim=layered ? Symbols.IndexOf(code[offset++]) : 0;
 			if (type>=GardenPiece.Count || style<0 || (uint)rim>=GardenEdging.Names.Length) return null;
 			var piece=new GardenPiece((GardenTool)type,style&7,style>>3,(GardenRim)rim);
-			if (piece.Normalized()!=piece) return null;
+			if (piece.Normalized()!=piece || (!relative && !piece.Fits(Fields[i]))) return null;
 			beds[i]=(char)(type | (style<<6) | (rim<<12));
 		}
 		return new GardenPlan

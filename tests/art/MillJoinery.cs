@@ -19,7 +19,9 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 		// 45–46 · separate pollen from dyeable petals on land and water
 		Pollen, WaterPetal,
 		// 47–51 · gate hinges, cloth, wisteria, produce and the chimney
-		Hinge, Awning, Raceme, Goods, Smoke
+		Hinge, Awning, Raceme, Goods, Smoke,
+		// 52–53 · rocking hull and lighthouse optics
+		Hull, Lens
 	}
 	private bool _atelier;
 	private float _part;

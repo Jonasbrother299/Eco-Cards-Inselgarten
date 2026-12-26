@@ -30,8 +30,9 @@ internal partial class GardenStudio
 			_map.Present(Plan,_field?.Coord ?? default,piece,_tab,pattern,_paths,_water,_origin,project);
 			return;
 		}
-		_guide.Pattern(_field?.Coord ?? default,pattern,_origin);
-		_props.Preview(_field,piece,pattern,Plan);
+		_guide.Pattern(_field?.Coord ?? default,pattern,_origin,piece);
+		bool swap=_origin is not { } from || _field==null || Plan.At(_field.Coord).Fits(from);
+		_props.Preview(swap?_field:null,piece,pattern,Plan);
 	}
 
 	// Select the horizontal hex, not the first branch or lantern struck by a

@@ -83,7 +83,7 @@ internal static partial class GardenIdeas
 			Rim(GardenRim.Star,(-3,0),(-4,0),(-4,1),(1,-1),(-1,0),(1,-3),(-4,2),(4,-2),(0,-2),(-1,-1),(-2,-1),(-1,-2),(0,-1));
 			Rim(GardenRim.Light,(4,-3),(3,-2),(1,0),(0,1),(-1,1),(-2,1),(-3,2),(-2,2),(-1,2),(-3,4),(-3,1),(2,-1),(-3,3));
 		}
-		else
+		else if (index==14)
 		{
 			plan=plan with { Season=Season.Spring };
 			Set(Stones,0,0,(4,-3),(3,-2),(2,-1),(1,0),(1,2),(0,2),(-1,2),(-2,2),(-2,0),(-2,-1),(-1,-2),(0,-2),(2,-2));
@@ -115,6 +115,132 @@ internal static partial class GardenIdeas
 			Rim(GardenRim.Crocus,(-4,2),(-3,1),(-2,-2),(1,-4),(3,-4),(3,0),(0,3),(-4,3),(1,-3),(3,-3),(4,-2));
 			Rim(GardenRim.Feather,(-3,-1),(-1,-3),(2,-3),(4,-1),(1,3),(4,0),(-4,4),(-3,3),(-1,1),(0,-4),(-4,1));
 			Rim(GardenRim.Clover,(2,1),(2,2),(3,1),(-2,4),(-1,4),(-1,3),(3,-1));
+		}
+		else if (index==15)
+		{
+			plan=plan with { Season=Season.Summer };
+			Set(Pier,0,0,(-4,1));
+			Set(Seabench,0,0,(-4,3));
+			Set(Boathouse,0,0,(-3,4));
+			Set(Skiff,0,1,(-1,4));
+			Set(Beacon,0,0,(2,2));
+			Set(Windtower,1,0,(-3,0));
+			Set(Windtower,0,4,(1,-3));
+			Set(Stones,0,0,(4,-3),(3,-2),(2,-1),(2,0),(2,1),(1,2),(0,2),(0,3));
+			Set(Boardwalk,0,0,(-4,2),(-3,3),(-2,3),(-1,3));
+			Set(Pavilion,1,2,(-2,4));
+			Set(Cottage,5,4,(1,1));
+			Set(Cottage,1,4,(-3,2));
+			Set(Rose,0,6,(-2,2),(-4,4));
+			Set(Rose,0,0,(1,3));
+			Set(Rose,0,2,(3,-1));
+			Set(Parasol,1,1,(-2,1));
+			Set(Parasol,4,4,(4,-1));
+			Set(Sunflower,0,0,(-4,0),(-3,-1),(-2,-1),(0,-3),(2,-4),(1,-4));
+			Set(Lavender,0,0,(-2,0),(-3,1),(4,-4));
+			Set(Spring,1,0,(0,-4));
+			Set(Reeds,0,0,(-1,-3));
+			Set(Iris,0,0,(-1,-2));
+			Set(Lotus,0,0,(0,-2));
+			Set(Marigold,0,0,(1,-2));
+			Set(Waterwheel,5,0,(2,-3));
+			Set(Pond,0,0,(0,-1));
+			Set(Channel,0,0,(2,-2));
+			Set(Bench,4,4,(3,0));
+			Set(Willow,0,0,(-2,-2));
+			Set(Apple,0,0,(-1,1));
+			Set(Lupin,0,0,(4,0),(4,-2));
+			Set(Tulip,0,0,(-1,0),(-1,2));
+			Set(Lantern,0,0,(0,1),(3,-3),(1,-1));
+			Set(Cherry,0,0,(-1,-1));
+			Set(Arbor,1,6,(1,0));
+			Set(Fern,0,0,(0,4),(3,-4));
+			Rim(GardenRim.Chickweed,(-2,1),(3,0),(4,-1),(3,1));
+			Rim(GardenRim.Clover,(-4,0),(2,-4),(-2,-2));
+			Rim(GardenRim.Wicker,(-3,0),(1,-3));
+			Rim(GardenRim.Timber,(1,1),(-3,2));
+			Rim(GardenRim.Light,(-2,3),(-3,3),(-4,2),(1,2),(0,3),(1,0));
+		}
+		else if (index==16)
+		{
+			plan=plan with { Season=Season.Spring };
+			Set(Stones,0,0,(4,-3),(3,-2),(2,-1),(1,-1),(0,-1),(-1,-1),(1,0),(-1,0));
+			Set(Boardwalk,0,0,(-3,1),(-4,1),(-4,2),(2,0),(3,0),(3,1));
+			Set(Seabench,0,0,(-4,3),(2,2));
+			Set(Pavilion,0,4,(-3,0));
+			Set(Pergola,2,4,(0,-2));
+			Set(Spring,1,0,(-2,-2));
+			Set(Channel,0,0,(-2,-1));
+			Set(Reeds,0,0,(-1,1),(1,1));
+			Set(Marigold,0,0,(-3,2),(-1,3),(1,2));
+			Set(Lotus,0,0,(-2,2),(-2,3),(-1,2),(0,2));
+			Set(Pond,0,0,(-2,4),(0,3));
+			Set(Iris,0,0,(-3,3),(0,1),(2,1),(-2,1));
+			Set(Lily,0,6,(0,4));
+			Set(Jet,0,0,(-1,4));
+			Set(Bench,3,3,(-3,4));
+			Set(Bench,4,4,(1,3));
+			Set(Fern,0,0,(-4,4));
+			Set(Cherry,0,0,(-3,-1),(-1,-2),(1,-3));
+			Set(Willow,0,0,(4,-4));
+			Set(Maple,0,0,(-4,0));
+			Set(Hydrangea,0,0,(3,-1),(4,-1));
+			Set(Lantern,0,0,(4,0),(4,-2));
+			Set(Lavender,0,0,(1,-4),(2,-4),(3,-4));
+			Set(Swing,0,0,(0,-3));
+			Set(Hedge,0,0,(0,-4),(-1,-3),(2,-3),(3,-3),(2,-2),(1,-2));
+			Set(Footbridge,2,2,(-2,0));
+			Rim(GardenRim.Star,(3,-1),(4,-1),(4,-2));
+			Rim(GardenRim.Crocus,(-1,-2),(1,-3),(0,-3),(1,0));
+			Rim(GardenRim.Feather,(-4,4),(1,3),(-3,4));
+			Rim(GardenRim.Pebble,(-2,1),(-4,2),(-3,0),(-1,-1),(0,1));
+			Rim(GardenRim.Timber,(0,-2),(3,1));
+		}
+		else
+		{
+			plan=plan with { Season=Season.Autumn, Evening=true };
+			Set(Beacon,0,0,(-4,2));
+			Set(Beacon,0,4,(1,3));
+			Set(Seabench,0,6,(-2,4));
+			Set(Pier,0,0,(4,-1));
+			Set(Skiff,0,2,(-4,4));
+			Set(Boathouse,0,4,(3,1));
+			Set(Stones,0,0,(4,-3),(3,-2),(2,-1),(2,0),(1,1),(0,2),(-1,2),(-2,2),(-3,2));
+			Set(Boardwalk,0,0,(4,-2),(3,0),(2,1),(2,2),(0,3),(0,4),(-1,4),(-2,3),(-3,3),(-4,3));
+			Set(Pergola,3,6,(0,1));
+			Set(Parasol,2,6,(-3,4));
+			Set(Bench,0,0,(-1,1));
+			Set(Bench,2,0,(1,2));
+			Set(Cottage,1,1,(-3,1));
+			Set(Cottage,5,4,(3,-1));
+			Set(Lavender,0,0,(-1,3),(4,0),(-4,1));
+			Set(Lantern,0,0,(1,0),(-4,0),(3,-3),(0,-1));
+			Set(Garland,0,4,(1,-1),(1,-2));
+			Set(Garland,0,2,(2,-2));
+			Set(Garland,0,0,(2,-3));
+			Set(Spring,1,0,(0,-4));
+			Set(Channel,0,0,(-1,-3));
+			Set(Iris,0,0,(-1,-2));
+			Set(Pond,0,0,(-2,-1));
+			Set(Lotus,0,6,(-2,0));
+			Set(Marigold,0,0,(-1,0));
+			Set(Jet,0,0,(-1,-1));
+			Set(Waterwheel,0,0,(-2,1));
+			Set(Spout,2,0,(-3,0));
+			Set(Rose,0,6,(4,-4));
+			Set(Rose,0,1,(1,-3));
+			Set(Rose,0,0,(3,-4));
+			Set(Cherry,0,0,(1,-4));
+			Set(Maple,0,0,(-3,-1));
+			Set(Apple,0,0,(2,-4));
+			Set(Windtower,1,2,(-2,-2));
+			Set(Hydrangea,0,0,(0,-3));
+			Set(Willow,0,0,(0,-2));
+			Rim(GardenRim.Chickweed,(-3,1),(3,-1),(-1,3),(-4,1));
+			Rim(GardenRim.Feather,(4,0),(-1,1));
+			Rim(GardenRim.Clover,(3,-4),(4,-4),(1,-3));
+			Rim(GardenRim.Pebble,(-4,3),(3,0),(0,1));
+			Rim(GardenRim.Light,(4,-3),(3,-2),(2,-1),(2,0),(1,1),(0,2),(-1,2),(-2,2),(-3,2),(-4,2),(-2,3),(-2,4),(0,3),(1,3));
 		}
 		return plan;
 	}

@@ -50,9 +50,10 @@ internal partial class GardenWalk : Camera3D
 		if (chosen is { } p && _space.Approach(p,out var position))
 		{
 			_here = position;
-			Vector2 view = p-position;
+			var dock=_space.Dock(p);
+			Vector2 view=dock?.Forward ?? p-position;
 			_yaw = Atan2(view.X,view.Y);
-			_pitch = -.214f;
+			_pitch = dock?.Tool==GardenTool.Beacon?.19f:dock.HasValue?-.361f:-.214f;
 			_elevation = Floor();
 			Pose();
 		}
@@ -228,6 +229,7 @@ internal partial class GardenWalk : Camera3D
 		if (_seat is { } seat)
 		{
 			float offset=seat.Tool==GardenTool.Parasol ? -.618f : .061f;
+			if (seat.Tool==GardenTool.Seabench) rise=.172f;
 			if (seat.Tool==GardenTool.Swing)
 			{
 				// Upright gaze, with the same pivot as the suspended seat.
