@@ -30,9 +30,11 @@ public partial class BakeGarden : Node
 				if (rim!=GardenRim.None) pieces.Add(GardenEdging.Model(rim));
 		if (Section("court")) pieces.Add("WallLink");
 		if (Section("water")) pieces.Add("WaterLink");
+		if (Section("harbour") || Section("wharf") || Section("voyage")) pieces.Add("Voyage");
 		foreach (bool far in new[] { false, true })
 		foreach (string item in pieces)
 		{
+			if (item=="Voyage" && far) continue;
 			using var joinery = new MillJoinery(far);
 			using var mesh = joinery.Furniture(item);
 			var path = GardenProps.Asset(item,far);

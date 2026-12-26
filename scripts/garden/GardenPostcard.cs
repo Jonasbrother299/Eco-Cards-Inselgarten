@@ -82,10 +82,23 @@ internal static class GardenPostcard
 		Span<byte> bytes = stackalloc byte[ViewBlock];
 		BinaryPrimitives.WriteInt32BigEndian(bytes,ViewBlock-12);
 		"ecVp"u8.CopyTo(bytes[4..]);
-		bytes[8] = 1;
-		bytes[9] = (byte)(view.Seated?1:0);
-		BinaryPrimitives.WriteSingleBigEndian(bytes[10..],view.Ground.X);
-		BinaryPrimitives.WriteSingleBigEndian(bytes[14..],view.Ground.Y);
+		if (view.Pass==default)
+		{
+			bytes[8] = 1;
+			bytes[9] = (byte)(view.Seated?1:0);
+			BinaryPrimitives.WriteSingleBigEndian(bytes[10..],view.Ground.X);
+			BinaryPrimitives.WriteSingleBigEndian(bytes[14..],view.Ground.Y);
+		}
+		else
+		{
+			// Version 4 stores an actual berth and a fraction of its
+			// route. A free position on the water is never deserialised.
+			bytes[8]=4;
+			bytes[9]=(byte)view.Pass.Mode;
+			BinaryPrimitives.WriteInt16BigEndian(bytes[10..],(short)view.Pass.Berth.Q);
+			BinaryPrimitives.WriteInt16BigEndian(bytes[12..],(short)view.Pass.Berth.R);
+			BinaryPrimitives.WriteSingleBigEndian(bytes[14..],view.Pass.Progress);
+		}
 		BinaryPrimitives.WriteSingleBigEndian(bytes[18..],view.Yaw);
 		BinaryPrimitives.WriteSingleBigEndian(bytes[22..],view.Pitch);
 		BinaryPrimitives.WriteSingleBigEndian(bytes[26..],view.Fov);
@@ -130,12 +143,21 @@ internal static class GardenPostcard
 			if (point.InRange) flight=point;
 			return null;
 		}
-		if (bytes[8]!=1 || bytes[9]>1) return null;
-		GardenView view = new(new(BinaryPrimitives.ReadSingleBigEndian(bytes[10..]),
-			BinaryPrimitives.ReadSingleBigEndian(bytes[14..])),
+		GardenPass pass=default;
+		Vector2 at=Vector2.Zero;
+		if (bytes[8]==4)
+		{
+			pass=new((GardenOuting)bytes[9],new(BinaryPrimitives.ReadInt16BigEndian(bytes[10..]),
+				BinaryPrimitives.ReadInt16BigEndian(bytes[12..])),BinaryPrimitives.ReadSingleBigEndian(bytes[14..]));
+			if (!pass.InRange) return null;
+		}
+		else if (bytes[8]==1 && bytes[9]<=1)
+			at=new(BinaryPrimitives.ReadSingleBigEndian(bytes[10..]),BinaryPrimitives.ReadSingleBigEndian(bytes[14..]));
+		else return null;
+		GardenView view = new(at,
 			BinaryPrimitives.ReadSingleBigEndian(bytes[18..]),
 			BinaryPrimitives.ReadSingleBigEndian(bytes[22..]),
-			BinaryPrimitives.ReadSingleBigEndian(bytes[26..]),bytes[9]!=0);
+			BinaryPrimitives.ReadSingleBigEndian(bytes[26..]),bytes[8]==1 && bytes[9]!=0,pass);
 		return view.InRange ? view : null;
 	}
 
@@ -158,7 +180,7 @@ internal static class GardenPostcard
 				BinaryPrimitives.ReadUInt32BigEndian(prefix[8..])!=13 ||
 				!prefix[12..16].SequenceEqual("IHDR"u8) ||
 				BinaryPrimitives.ReadUInt32BigEndian(prefix[29..])!=PngCrc(prefix[12..29])) return null;
-			// Only the two exact lengths may reach the stack allocation. The
+			// Only the three known lengths may reach the stack allocation. The
 			// viewpoint begins immediately after the validated tEXt block.
 			int size = BinaryPrimitives.ReadInt32BigEndian(prefix[Header..]);
 			if (size!=Block(GardenPlan.LegacyLength)-12 && size!=Block(GardenPlan.ExtendedLength)-12 &&
@@ -175,7 +197,12 @@ internal static class GardenPostcard
 			if (BinaryPrimitives.ReadUInt32BigEndian(end)!=0 || !end[4..8].SequenceEqual("IEND"u8) ||
 				BinaryPrimitives.ReadUInt32BigEndian(end[8..])!=0xae426082) return null;
 			var plan = GardenPlan.Parse(Encoding.ASCII.GetString(chunk[Label.Length..^4]));
-			if (plan!=null) { view=spot; flight=route; }
+			if (plan!=null)
+			{
+				if (spot is { Pass:var pass } && pass!=default && !pass.Accepts(plan.At(pass.Berth).Tool)) spot=null;
+				view=spot;
+				flight=route;
+			}
 			return plan;
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

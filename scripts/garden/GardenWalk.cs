@@ -4,14 +4,32 @@ using static Godot.Mathf;
 
 // All coordinates are relative to the island. Derive camera height and
 // collision from the live path instead of trusting a transform from a file.
-internal readonly record struct GardenView(Vector2 Ground, float Yaw, float Pitch, float Fov, bool Seated)
+internal enum GardenOuting { Walk, Boat, Bow, Tower }
+
+internal readonly record struct GardenPass(GardenOuting Mode,HexCoord Berth,float Progress)
+{
+	internal bool Sailing => Mode is GardenOuting.Boat or GardenOuting.Bow;
+	internal bool InRange => Mode is >=GardenOuting.Boat and <=GardenOuting.Tower &&
+		Berth.Q is >=-4 and <=4 && Berth.R is >=-4 and <=4 && GardenShore.Free(Berth) &&
+		Progress is >=0 and <=1 && (Sailing || Progress==0);
+
+	internal bool Accepts(GardenTool tool) => Mode==GardenOuting.Tower ?
+		tool==GardenTool.Beacon : Sailing && tool is GardenTool.Skiff or GardenTool.Boathouse;
+}
+
+internal readonly record struct GardenView(Vector2 Ground,float Yaw,float Pitch,float Fov,bool Seated,
+	GardenPass Pass=default)
 {
 	public bool InRange => Ground.IsFinite() && Ground.LengthSquared() <= 24*24 &&
-		Yaw is >= -Pi and <= Pi && Pitch is >= -1.23f and <= 1.30f && Fov is >= 34 and <= 86;
+		Yaw is >= -Pi and <= Pi && Pitch is >= -1.23f and <= 1.30f && Fov is >= 34 and <= 86 &&
+		(Pass==default || !Seated && Pass.InRange && Ground==Vector2.Zero &&
+			(Pass.Mode!=GardenOuting.Boat || Pitch<=-.09f));
 
 	public bool Fits(GardenFootpath walk)
 	{
-		if (!InRange || !walk.Safe(Ground)) return false;
+		if (!InRange) return false;
+		if (Pass!=default) return walk.Wharf(Pass.Berth) is { } dock && Pass.Accepts(dock.Tool);
+		if (!walk.Safe(Ground)) return false;
 		if (!Seated) return true;
 		return walk.Bench(Ground) is { } seat &&
 			Abs(AngleDifference(Atan2(seat.Forward.X,seat.Forward.Y),Yaw)) <= 2.201f;
@@ -62,6 +80,7 @@ internal partial class GardenWalk : Camera3D
 
 	internal void ResetView()
 	{
+		if (Outing) Disembark();
 		Release();
 		_blend=1;
 		Fov = 63f;
@@ -74,7 +93,7 @@ internal partial class GardenWalk : Camera3D
 		Pose();
 	}
 
-	internal GardenView View => new(_here,Wrap(_yaw,-Pi,Pi),_pitch,Fov,Seated);
+	internal GardenView View => new(Outing?Vector2.Zero:_here,Wrap(_yaw,-Pi,Pi),_pitch,Fov,Seated,Pass);
 
 	// A chair stores the walker's previous standing place. Getting up after
 	// entering a postcard should return to a legal spot facing the bench.
@@ -82,7 +101,16 @@ internal partial class GardenWalk : Camera3D
 	{
 		if (!view.Fits(_space)) return false;
 		ResetView();
-		_here = view.Ground;
+		if (view.Pass!=default)
+		{
+			if (_space.Wharf(view.Pass.Berth) is not { } dock || !_space.Approach(dock.Center,out var p)) return false;
+			_here=p;
+			_elevation=Floor();
+			_yaw=Atan2(dock.Forward.X,dock.Forward.Y);
+			_pitch=view.Pass.Sailing ? -.361f : .19f;
+			Embark(view.Pass,dock,true);
+		}
+		else _here = view.Ground;
 		_elevation = Floor();
 		if (view.Seated && _space.Bench(_here) is { } seat)
 		{
@@ -163,11 +191,39 @@ internal partial class GardenWalk : Camera3D
 		}
 	}
 
+	// A postcard describes a visitable spot. A half-finished climb or
+	// a step between two surfaces is not a reproducible camera position.
+	internal void FramePhoto()
+	{
+		Release();
+		if (Pass.Sailing) return;
+		if (Outing)
+		{
+			if (_descending) Disembark();
+			else { _climb=1; TowerView(); }
+			return;
+		}
+		_pace=0;
+		_blend=1;
+		_sit=Seated?1:0;
+		_elevation=Floor();
+		Pose();
+	}
+
 	internal bool Photograph(Key key)
 	{
 		switch (key)
 		{
-			case Key.Home: Fov = 63; ResetView(); return true;
+			case Key.Home when Outing:
+				Lens=Pass.Mode switch
+				{
+					GardenOuting.Boat=>new(.385f,-.41f,55),
+					GardenOuting.Bow=>new(0,-.183f,69),
+					_=>new(Wrap(GardenShore.Angle(Pass.Berth)+Pi,-Pi,Pi),-.279f,65)
+				};
+				Pose();
+				return true;
+			case Key.Home: ResetView(); return true;
 			case Key.Left: Aim(.075f,0); break;
 			case Key.Right: Aim(-.075f,0); break;
 			case Key.Up: Aim(0,.062f); break;
@@ -180,7 +236,7 @@ internal partial class GardenWalk : Camera3D
 	private void Aim(float yaw,float pitch)
 	{
 		_yaw = Wrap(_yaw+yaw,-Pi,Pi);
-		_pitch = Clamp(_pitch+pitch,-1.23f,1.30f);
+		_pitch = Clamp(_pitch+pitch,-1.23f,Pass.Mode==GardenOuting.Boat?-.09f:1.30f);
 		if (_seat is { } seat)
 		{
 			float start = Atan2(seat.Forward.X,seat.Forward.Y);
@@ -194,6 +250,7 @@ internal partial class GardenWalk : Camera3D
 	public override void _Process(double delta)
 	{
 		if (_space==null) return;
+		if (Outing) { ProcessOuting(Min((float)delta,.28f)); return; }
 		float dt = Min((float)delta,.14f);
 		float turn = Axis(Key.Left,Key.Right);
 		float pitch = Axis(Key.Up,Key.Down);
@@ -222,6 +279,8 @@ internal partial class GardenWalk : Camera3D
 
 	private void Pose()
 	{
+		if (Pass.Sailing) { BoatView(); return; }
+		if (Outing) { TowerView(); return; }
 		Vector2 position = _here;
 		// Blend the eye down and towards the seat. The reverse transition
 		// ends at the original, safe standing position.
@@ -247,8 +306,7 @@ internal partial class GardenWalk : Camera3D
 		float u = SmoothStep(0,1,_blend);
 		float angle = LerpAngle(_fromAngle,_yaw,u);
 		float pitch = Lerp(_fromPitch,_pitch,u);
-		Vector3 look = new(Sin(angle)*Cos(pitch),Sin(pitch),Cos(angle)*Cos(pitch));
-		Basis = Basis.LookingAt(look,Vector3.Up);
+		Basis = Basis.LookingAt(Look(angle,pitch),Vector3.Up);
 		_river = _space.OnDeck(position,out _) ? 1f : SmoothStep(3.55f,9f,position.Length());
 	}
 }

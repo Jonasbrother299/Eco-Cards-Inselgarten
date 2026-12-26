@@ -1,7 +1,7 @@
 extends "res://tests/GardenPlaythrough.gd"
 
-# Use a real renderer to test the camera. Take two actual
-# pictures, then load one from the gallery and one by dropping the PNG file.
+# Take actual pictures from the island, the air and the river. Reopen
+# them both from the gallery and by dropping PNG files in the window.
 const FOLDER := "user://Postkarten"
 
 func take(bench):
@@ -119,6 +119,59 @@ func flight(original, annual=false):
 	check(control("GardenMenu").visible and design()==original,"Zurück zur Postkarte, ohne den Garten zu ersetzen")
 	await key(KEY_ESCAPE)
 
+func outing(original, tower=false, onboard=false):
+	await key(KEY_B)
+	var at=control("GardenMap").FieldCenter(2,2) if tower else control("GardenMap").FieldCenter(-1,4)
+	var pick=InputEventMouseButton.new()
+	pick.position=at
+	pick.button_index=MOUSE_BUTTON_RIGHT
+	pick.pressed=true
+	root.push_input(pick,true)
+	pick.pressed=false
+	root.push_input(pick,true)
+	await key(KEY_TAB)
+	await key(KEY_E)
+	for i in 3:await process_frame
+	if tower:
+		await create_timer(1.54).timeout
+		check("Abstieg" in control("Sit").text,"Turm vor der Aufnahme")
+	else:
+		check(control("BoatTime").is_visible_in_tree(),"Boot vor der Aufnahme")
+		if onboard:await key(KEY_2)
+		control("BoatTime").value=.2391
+	await key(KEY_P)
+	await key(KEY_RIGHT)
+	await key(KEY_UP)
+	var frame=root.get_camera_3d().transform
+	var fov=root.get_camera_3d().fov
+	var num=DirAccess.get_files_at(FOLDER).size()
+	await key(KEY_ENTER)
+	for i in 4:await process_frame
+	var files=DirAccess.get_files_at(FOLDER)
+	check(files.size()==num+1,"Postkarte vom Ausflug")
+	var path=ProjectSettings.globalize_path(FOLDER.path_join(files[-1]))
+	await key(KEY_ESCAPE)
+	await key(KEY_TAB)
+	await key(KEY_B)
+	root.files_dropped.emit(PackedStringArray([path]))
+	await process_frame
+	press("VisitPlan")
+	for i in 3:await process_frame
+	var camera=root.get_camera_3d()
+	check(camera.name=="Gartenweg" and frame.is_equal_approx(camera.transform) and
+			is_equal_approx(fov,camera.fov),"Leuchtturm oder Boot mit Ausrichtung wiedergefunden")
+	if tower:
+		check("Abstieg" in control("Sit").text,"Aufnahme auf der Galerie öffnen")
+	else:
+		check("Weiter" in control("HoldBoat").text and is_equal_approx(control("BoatTime").value,.2391),
+			"Aufnahme am Boot lässt sich fortsetzen")
+		await key(KEY_SPACE)
+		for i in 3:await process_frame
+		check(control("BoatTime").value>.2391,"Weiter auf dem Fluss")
+	await key(KEY_ESCAPE)
+	check(control("GardenMenu").visible and design()==original,"Besuch ohne Änderungen am eigenen Hafen")
+	await key(KEY_ESCAPE)
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp + "/") or \
@@ -165,6 +218,14 @@ func run():
 	var spring=design()
 	check(spring.begins_with("Garten3-"),"Frühlingshain mit Rändern als Vorlage")
 	await flight(spring,true)
+	await key(KEY_ESCAPE)
+	press("NextIdeas")
+	press("Idea16")
+	press("Apply")
+	var port=design()
+	await outing(port)
+	await outing(port,false,true)
+	await outing(port,true)
 	await home()
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	print("PASS ",checks," Postkartenprüfungen")

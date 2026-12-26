@@ -75,6 +75,55 @@ func colour_sheet():
 		check(swatches.size()==6,"Sechs unterschiedliche Farbvorschauen von "+kind)
 		row+=1
 
+func freed_boat():
+	if not ResourceLoader.exists(ASSET+"Voyage.res"):
+		check(false,"Kein Boot für die Ausfahrt")
+		return
+	var river=load(ASSET+"Voyage.res")
+	check(river is ArrayMesh and river.get_surface_count()==1 and river.surface_get_array_index_len(0)/3<=3100,
+		"Ein Modell mit Riemen und Kielwasser")
+	var tags=river.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var points=river.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var oars={}
+	var glow=0
+	var foam=0
+	var walls=0
+	var beam=0.
+	var grip=0.
+	var deep=0.
+	for i in points.size():
+		var p=points[i]
+		var tag=roundi(tags[i].x)
+		if tag==54:
+			oars[roundi(tags[i].y)]=true
+			grip=maxf(grip,absf(p.x))
+		if tag==55:foam+=1
+		if tag==48 or tag==52:
+			walls+=1
+			beam=maxf(beam,absf(p.x))
+			deep=minf(deep,p.y)
+		if tag==48:glow+=1
+	# Cast through the actual floor strips, including the stern and bow.
+	# Even when the hull rolls, the sole must sit above the waterline.
+	var indexes=river.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var lowest=INF
+	for j in range(-9,10):
+		for x in [-.44,0.,.44]:
+			var z=j*.09
+			var w=.387*(1.-.547*z*z-.43*pow(maxf(0.,z),3))
+			var origin=Vector3(x*w,.38,z)
+			var floor_y=-1.
+			for i in range(0,indexes.size(),3):
+				if roundi(tags[indexes[i]].x)!=52:continue
+				var hit=Geometry3D.ray_intersects_triangle(origin,Vector3.DOWN,
+						points[indexes[i]],points[indexes[i+1]],points[indexes[i+2]])
+				if hit!=null:floor_y=maxf(hit.y,floor_y)
+			lowest=minf(lowest,floor_y)
+	check(lowest>.081,"Ein durchgehender, trockener Boden im Ruderboot "+str(lowest))
+	check(oars.size()==2 and oars.has(-1) and oars.has(1) and grip>1.113,"Zwei schwenkbare Ruder um die Dollen")
+	check(foam>72 and walls>450 and glow>250 and beam<.453 and deep<-.103,
+		"Offener Rumpf am Wasser mit Anstrich, schmal genug für die Pfosten "+str(beam))
+
 func _initialize():
 	verify.call_deferred()
 
@@ -88,7 +137,9 @@ func verify():
 		check(separate.is_empty(),name+" braucht beim Wetterwechsel keine eigenen Aktualisierungen")
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
+	if flags.is_empty() or "voyage" in flags:freed_boat()
 	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+LINKS+RIMS
+	if "voyage" in flags: tests=[]
 	if "harbour" in flags: tests=HARBOUR
 	if "marsh" in flags: tests=HARBOUR.slice(0,3)
 	if "wharf" in flags: tests=HARBOUR.slice(3)

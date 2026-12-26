@@ -90,6 +90,54 @@ internal sealed class GardenSound
 		player.Play();
 	}
 
+	private AudioStreamPlayer _stroke;
+	internal void Row(bool aboard)
+	{
+		if (_river==null) return;
+		if (_stroke==null)
+		{
+			_stroke=new AudioStreamPlayer { Name="Ruderschlag", Bus="Effects", Stream=OarSound() };
+			_river.GetParent().AddChild(_stroke);
+		}
+		_stroke.VolumeDb=(aboard?-10f:-15f)+_random.NextSingle()*1.23f;
+		_stroke.PitchScale=.94f+_random.NextSingle()*.111f;
+		_stroke.Play();
+	}
+
+	// The blade enters the water for about a third of a second. Follow
+	// the initial slap with low, turbulent flow and a softer trail of drops.
+	internal static AudioStreamWav OarSound()
+	{
+		const int rate=22050;
+		var pcm=new byte[2*(rate*86/100)];
+		var random=new Random(3048);
+		float low=0, mid=0, high=0;
+		for (int i=0;i<pcm.Length/2;i++)
+		{
+			float t=i/(float)rate;
+			float noise=random.NextSingle()*2-1;
+			low+=.062f*(noise-low);
+			mid+=.275f*(noise-mid);
+			high+=.751f*(noise-high);
+			float first=SmoothStep(0,.012f,t)*Exp(-t*16);
+			float pull=SmoothStep(0,.135f,t)*(1-SmoothStep(.136f,.477f,t));
+			float lift=SmoothStep(.292f,.366f,t)*(1-SmoothStep(.366f,.685f,t));
+			float wash=(mid-low)*.79f+high*.173f;
+			float value=first*(wash+low*1.21f)+pull*(low*1.383f+mid*.263f)+lift*(.319f*mid+.279f*wash);
+			for (int k=0;k<8;k++)
+			{
+				float age=t-.365f-.0064f*k*k;
+				if (age is <0 or >.144f) continue;
+				float hz=723f+263f*Cos(k*1.314f);
+				float ripple=Sin(Tau*age*(hz+2281f*age));
+				value+=ripple*SmoothStep(0,.003f,age)*Exp(-age*48f)*(.179f-.015f*k);
+			}
+			value*=1-SmoothStep(.729f,.856f,t);
+			BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(2*i,2),(short)(Clamp(value,-1,1)*27551));
+		}
+		return new AudioStreamWav { MixRate=rate, Format=AudioStreamWav.FormatEnum.Format16Bits, Data=pcm };
+	}
+
 	// Short foley samples, generated once. A damped thud and two
 	// filtered noise bursts distinguish grass, paving and wooden boards.
 	private static AudioStreamWav Footstep(Footing floor)

@@ -87,6 +87,25 @@ public partial class WoodlandTests
 			Check(GardenPostcard.Save(image,yearPath,grove,null,yearView) &&
 				GardenPostcard.Read(yearPath,out var visitor,out var moment)==grove &&
 				visitor==null && moment==yearView,"Jahreslauf und Beetränder in derselben Postkarte");
+			foreach (var mode in new[]{GardenOuting.Boat,GardenOuting.Bow,GardenOuting.Tower})
+			{
+				bool tower=mode==GardenOuting.Tower;
+				var field=tower?new HexCoord(2,2):new HexCoord(-1,4);
+				var boat=new GardenPass(mode,field,tower?0:.31325f);
+				var view=new GardenView(Vector2.Zero,-1.9364f,-.2433f,57,false,boat);
+				var harbor=GardenIdeas.Make(15);
+				string card=Path.Combine(dir.FullName,mode+".png");
+				var walkPath=new GardenFootpath(harbor,1.25f,Vector2.Zero,Transform3D.Identity,0);
+				var other=new GardenFootpath(new GardenPlan(),1.25f,Vector2.Zero,Transform3D.Identity,0);
+				Check(view.Fits(walkPath) && !view.Fits(other) && GardenPostcard.Save(image,card,harbor,view) &&
+					GardenPostcard.Read(card,out var fromBoat,out var fromFlight)==harbor && fromBoat==view &&
+					fromFlight==null,"Postkarte mit richtigem Anleger, Blick und Fahrtposition "+mode);
+				foreach (var invalid in new[]{boat with { Berth=GardenShore.Landing },
+					boat with { Berth=new(int.MaxValue,int.MinValue) }, boat with { Mode=(GardenOuting)26 },
+					boat with { Progress=float.NaN }, boat with { Progress=-.1f }, boat with { Progress=1.5f }})
+					Check(!(view with { Pass=invalid }).InRange,"Fehlerhafte Position an Bord "+mode);
+				Check(!(view with { Seated=true }).InRange,"Kein doppelter Sitzplatz bei Ausflügen");
+			}
 			var art=File.ReadAllBytes(movie);
 			int marker=art.AsSpan().IndexOf("ecVp"u8);
 			Check(marker>0,"Flug hat einen eigenen Aufnahmeort");

@@ -196,7 +196,7 @@ internal partial class GardenStudio : CanvasLayer
 		CancelMove();
 		Select(null);
 		if (_walk==null && OnMap) ToggleMap();
-		_walk?.Release();
+		_walk?.FramePhoto();
 		PostcardCamera.Open(this,_walk==null ? _palette : _stroll,portrait:_walk!=null);
 	}
 

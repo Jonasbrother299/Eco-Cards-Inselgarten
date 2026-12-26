@@ -21,7 +21,9 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 		// 47–51 · gate hinges, cloth, wisteria, produce and the chimney
 		Hinge, Awning, Raceme, Goods, Smoke,
 		// 52–53 · rocking hull and lighthouse optics
-		Hull, Lens
+		Hull, Lens,
+		// 54–56 · port and starboard oars, wake streaks, droplets
+		Oar, Wake, Spindrift
 	}
 	private bool _atelier;
 	private float _part;

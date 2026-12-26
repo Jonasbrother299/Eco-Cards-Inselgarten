@@ -47,7 +47,9 @@ internal static class GardenShore
 			var d=p-origin;
 			var axis=origin.Normalized();
 			float x=d.Cross(axis), z=d.Dot(axis);
-			if (pad>0 ? Abs(x-.418f)<.49f+pad && Abs(z-2.562f)<1.213f+pad :
+			// Include the entire straight approach to open water, even
+			// for a boat leaving the shorter sides of the hexagon.
+			if (pad>0 ? Abs(x-GardenVoyage.Offset)<.49f+pad && z>1.349f-pad && p.LengthSquared()<=15.34f*15.34f :
 				Abs(x)<.817f && z>.316f && z<1.947f) mask|=1<<i;
 		}
 		return mask;

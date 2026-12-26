@@ -23,15 +23,16 @@ internal sealed partial class MillJoinery
 		// Dark beams extend under both the planks and the first stone lip.
 		Rail(new(-.315f,.003f,.411f),new(-.315f,.003f,1.788f),.14f,.106f,Deep,Y);
 		Rail(new(.315f,.003f,.411f),new(.315f,.003f,start+.021f),.14f,.106f,Deep,Y);
-		Rail(new(left,-.046f,start+.126f),new(.724f,-.046f,start+.126f),.112f,.158f,Beam,Y);
+		Rail(new(left,-.046f,start+.126f),new(slip?.916f:.825f,-.046f,start+.126f),.112f,.158f,Beam,Y);
 		foreach (float x in new[]{left+.126f,right-.126f})
 			Rail(new(x,.002f,start),new(x,.002f,end),.119f,.13f,Deep,Y);
 		float inlet=slip?1.56f:1.785f;
 		foreach (int side in new[]{-1,1})
 		{
 			var at=X*side*.481f+Z*1.181f;
-			var next=X*side*.826f+Z*inlet;
-			var last=X*side*.826f+Z*(end-.151f);
+			var post=X*(slip && side>0?.918f:.826f*side);
+			var next=post+Z*inlet;
+			var last=post+Z*(end-.151f);
 			Pile(at,.486f);
 			Pile(next,.584f);
 			Pile(last,.534f);

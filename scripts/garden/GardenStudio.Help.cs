@@ -115,9 +115,9 @@ internal partial class GardenStudio
 		Tip(1,0,GardenTool.Seabench,"Nimm am Wasser Platz",
 			"Zeige auf die Seebank und drücke Tab. Geh mit W ein Stück vor und setz dich mit E. Mit P hältst du die Aussicht fest.");
 		Tip(1,1,GardenTool.Skiff,"Lege einen Hafen an",
-			"Verbinde Bootshaus und Ruderboot durch Holzwege am Ufer. Mit Tab kannst du auf den Stegen spazieren.");
-		Tip(1,2,GardenTool.Beacon,"Schalte das Leuchtfeuer ein",
-			"Drücke F für den Abend und beobachte den Turm bei Nebel. Mit T stellst du das Wetter ein, mit V hältst du die Bewegung an.");
+			"Gehe mit Tab zum Boot oder Bootshaus und lege mit E ab. 1 und 2 wechseln die Ansicht. Die Leertaste hält die Fahrt an.");
+		Tip(1,2,GardenTool.Beacon,"Steig auf den Leuchtturm",
+			"Gehe mit Tab zum Turm und drücke E für die Aussicht. F schaltet das Leuchtfeuer ein. P hält den Ausblick fest.");
 		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:_courtHelp.Visible?3:_edgingHelp.Visible?4:0));
 		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
 		Text(_help,"Mit F1 öffnest du die Hilfe. Am Steg öffnet E die Werkstatt. Mit Strg+V holst du die letzte Gruppe zurück.",345,678,562,92,19,Fog,wrap:true);

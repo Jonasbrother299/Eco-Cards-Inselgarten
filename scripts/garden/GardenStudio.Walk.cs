@@ -10,7 +10,6 @@ internal partial class GardenStudio
 	private Label _walkHelp;
 	private Button _sit, _time, _sky;
 	private GardenSound _sounds;
-	private bool _sitting, _atMill;
 
 	private void BuildWalk()
 	{
@@ -26,6 +25,7 @@ internal partial class GardenStudio
 		_walkingHint = Panel(_stroll,0,0,1170,59,new("102d2bee"),14,1);
 		_walkHelp = Text(_walkingHint,"",
 			14,3,1142,53,21,Paper,true,center:true);
+		BoatControls();
 		SetProcess(false);
 	}
 
@@ -41,6 +41,7 @@ internal partial class GardenStudio
 		_sky.Position = new(x+840,23);
 		_time.Position = new(x+1068,23);
 		_stroll.GetNode<Button>("WalkPhoto").Position = new(x+1275,23);
+		_boatBar.Position=new((_stroll.Size.X-1240)*.5f,_stroll.Size.Y-109);
 		_walkingHint.Position = new((_stroll.Size.X-1170)*.5f,_stroll.Size.Y-82);
 	}
 
@@ -66,17 +67,16 @@ internal partial class GardenStudio
 		_palette.Hide();
 		CancelMove();
 		_stroll.Show();
-		_sit.Hide();
-		_sitting = _atMill = false;
-		_sit.Text = "Hinsetzen   ·   E";
-		_walkHelp.Text = _tour!=null ?
+		_walkState=null;
+		_walking = _tour!=null ?
 			"Besichtigung    ·    WASD gehen    ·    Ziehen zum Umsehen    ·    Esc zurück zum Entwurf" :
 			"WASD gehen    ·    Ziehen oder Pfeiltasten zum Umsehen    ·    Mausrad zoomt    ·    H blendet Tipps aus";
-		_walkingHint.Visible = _hints;
+		_tipsOn=_hints;
 		_rig.SetInteractionEnabled(false);
 		_walk = new GardenWalk { Name = "Gartenweg" };
 		_board.AddChild(_walk);
 		_walk.Start(space,_trail,_sounds,focus,_props);
+		Activity();
 		_mill?.Detail(true);
 		_props.View(_walk);
 		SetProcess(true);
@@ -84,6 +84,7 @@ internal partial class GardenStudio
 
 	private void UseNearby()
 	{
+		if (_walk.Embark()) { Activity(); return; }
 		if (_walk.AtMill && _tour==null) Workshop();
 		else _walk.Sit();
 	}
@@ -92,15 +93,7 @@ internal partial class GardenStudio
 	{
 		if (_flight!=null) { Fly(delta); return; }
 		if (_walk==null) return;
-		bool atMill = _walk.AtMill && _tour==null;
-		bool seat = _walk.CanSit || atMill;
-		if (seat!=_sit.Visible) _sit.Visible=seat;
-		if (_sitting!=_walk.Seated || _atMill!=atMill)
-		{
-			_sitting = _walk.Seated;
-			_atMill = atMill;
-			_sit.Text = _atMill ? "Werkstatt   ·   E" : _sitting ? "Aufstehen   ·   E" : "Hinsetzen   ·   E";
-		}
+		Activity();
 		_sounds.Ambience(Plan.Evening,Plan.Season,_walk.River);
 	}
 
@@ -108,6 +101,7 @@ internal partial class GardenStudio
 	{
 		SetProcess(false);
 		_walk.Release();
+		_props.Moor();
 		_walk.QueueFree();
 		_walk = null;
 		_rig.SetInteractionEnabled(_tour==null && !OnMap);
@@ -134,7 +128,11 @@ internal partial class GardenStudio
 			{
 				switch (key.Keycode)
 				{
+					case Key.Escape when _walk.Outing && _tour==null: UseNearby(); break;
 					case Key.Tab or Key.Escape: FinishWalk(); break;
+					case Key.Key1: _walk.BoatCamera(GardenOuting.Boat); break;
+					case Key.Key2: _walk.BoatCamera(GardenOuting.Bow); break;
+					case Key.Space: PauseBoat(); break;
 					case Key.Home: _walk.ResetView(); break;
 					case Key.E: UseNearby(); break;
 					case Key.P: Photograph(); break;
@@ -144,7 +142,7 @@ internal partial class GardenStudio
 					case Key.V: Motion(); break;
 					case Key.F: Light(); break;
 					case Key.G: Wheel(); break;
-					case Key.H: _walkingHint.Visible = !_walkingHint.Visible; break;
+					case Key.H: HideWalk(); break;
 				}
 			}
 			GetViewport().SetInputAsHandled();

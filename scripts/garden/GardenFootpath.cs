@@ -132,7 +132,9 @@ internal sealed class GardenFootpath
 
 	public Vector2 Point(HexCoord cell) => _origin + new Vector2(1.5f*cell.Q,Sqrt(3f)*(cell.R+cell.Q*.5f))*_size;
 
-	private HexCoord Nearest(Vector2 p)
+	internal GardenPiece Piece(HexCoord p) => _plan.At(p);
+
+	internal HexCoord Nearest(Vector2 p)
 	{
 		var d = (p-_origin)/_size;
 		float q = d.X/1.5f;
@@ -196,6 +198,12 @@ internal sealed class GardenFootpath
 		var delta = p-_bridge;
 		z = delta.Dot(Forward);
 		return _span>0 && z>=-_span+.12f && z<=_span+.62f && Abs(delta.Cross(Forward))<.754f;
+	}
+
+	internal Fixture? Wharf(HexCoord p)
+	{
+		if (!GardenShore.Free(p) || !_plan.At(p).Quay) return null;
+		return new Fixture(Point(p),_plan.At(p).Tool,GardenShore.Forward(p));
 	}
 
 	// A slip has a narrow gangway to the left of the boat. Test in local

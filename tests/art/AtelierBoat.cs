@@ -6,22 +6,22 @@ internal sealed partial class MillJoinery
 	// An open clinker hull. A stitched pair of ribs defines the keel,
 	// three strakes, gunwale and inner face. The ends narrow at different
 	// rates to keep the overhanging bow distinct from the blunt transom.
-	private void Rowboat()
+	private void Rowboat(bool rowing=false)
 	{
-		var origin=new Vector3(.418f,-.151f,2.562f);
+		var origin=rowing ? Vector3.Zero : new Vector3(GardenVoyage.Offset,-.151f,2.562f);
 		Color navy=new("246483");
 		const Finish trim=Finish.Hull;
 		int n=far?7:16;
 		_part=1;
 		Vector3 Hull(float t,int side,float width,float height)
 		{
-			float r=.414f*(1-.547f*Pow(t,2)-.43f*Pow(Max(0,t),3));
+			float r=.387f*(1-.547f*Pow(t,2)-.43f*Pow(Max(0,t),3));
 			float z=t*(1.021f+.263f*height);
 			float sheer=.123f*t*t+.076f*t;
 			return origin+new Vector3(side*r*width,height+sheer,z);
 		}
 		float[] w=far?new[] {0,.913f,1,.884f,.672f}:new[] {0,.747f,.876f,.842f,.957f,.911f,1,1.048f,.953f,.824f,.676f};
-		float[] h=far?new[] {-.129f,.06f,.217f,.218f,.03f}:new[] {-.159f,-.067f,.059f,.061f,.129f,.13f,.209f,.222f,.241f,.155f,.03f};
+		float[] h=far?new[] {-.129f,.06f,.217f,.218f,.111f}:new[] {-.159f,-.067f,.059f,.061f,.129f,.13f,.209f,.222f,.241f,.155f,.111f};
 		foreach (int side in new[]{-1,1})
 		{
 			for (int k=0;k<n;k++)
@@ -40,15 +40,9 @@ internal sealed partial class MillJoinery
 						Tint(c,.038f),outer && !stripe?Finish.Awning:trim);
 				}
 			}
-			// A resting pair of ash sculls, one blade towards the bow.
-			var start=origin+new Vector3(side*.196f,.294f,-side*.718f);
-			var end=origin+new Vector3(side*.272f,.249f,side*.585f);
-			Rod(start,end,.024f,OakGold,trim,far?4:8);
-			Rail(end-Z*side*.084f,end+Z*side*.246f,.111f,.041f,Honey,Y,trim);
+			Scull(origin,side,rowing);
 			if (far) continue;
-			Rod(start,start+Z*side*.171f,.032f,Beam,trim,7);
-			Rod(end+Z*side*.107f,end+Z*side*.139f,.037f,Brass,trim,7);
-			var joint=origin+X*side*.401f+Y*.23f;
+			var joint=origin+X*side*.377f+Y*.23f;
 			Hoop(joint+Y*.031f,.058f,.016f,.038f,Brass,trim,9,-Pi,.13f);
 		}
 		foreach (int s in new[]{-1,1})
@@ -62,11 +56,60 @@ internal sealed partial class MillJoinery
 		}
 		foreach (float p in new[]{-.618f,.011f,.613f})
 			Rail(Hull(p,-1,.958f,.161f),Hull(p,1,.958f,.161f),.184f,.058f,Tint(OakGold),Y,trim);
+		// Spile the sole from the very same inner ribs. Five boards and
+		// four thin caulking seams close the bow from gunwale to gunwale.
 		int boards=far?1:5;
-		for (int i=0;i<boards;i++)
+		for (int i=0;i<2*boards-1;i++)
 		{
-			var start=origin+X*((i-boards/2)*.108f)+Y*.037f;
-			Rail(start-Z*.84f,start+Z*.792f,(far?.522f:.104f),.051f,Tint(Chestnut),Y,trim);
+			bool joint=(i&1)!=0;
+			Color colour=joint?Beam.Darkened(.26f):Tint(Chestnut);
+			float left=(i/2+(joint?.969f:0))/boards;
+			float right=(i/2+(i==2*boards-2 || joint?1f:.969f))/boards;
+			Vector3 Strip(int ring,float at) =>
+				Hull(2f*ring/n-1,1,(2*at-1)*w[^1],h[^1]);
+			for (int k=0;k<n;k++)
+				Face(Strip(k,left),Strip(k+1,left),Strip(k+1,right),Strip(k,right),Y,colour,trim);
+		}
+		_part=0;
+	}
+
+	private void Scull(Vector3 centre,int side,bool rowing)
+	{
+		var hinge=centre+X*side*.377f+Y*.261f;
+		var d=rowing ? X*side : new Vector3(-.171f*side,0,.98527f);
+		var kind=rowing?Finish.Oar:Finish.Hull;
+		_part=side;
+		Rod(hinge-d*.316f,hinge+d*.699f,.022f,OakGold,kind,far?4:8);
+		Rail(hinge+d*.547f,hinge+d*.805f,.131f,.041f,Honey,Y,kind);
+		if (!far)
+		{
+			Rod(hinge-d*.318f,hinge-d*.211f,.029f,Beam,kind,7);
+			Rod(hinge+d*.471f,hinge+d*.51f,.035f,Brass,kind,7);
+			Rail(hinge+d*.729f,hinge+d*.779f,.134f,.044f,Canvas,Y,kind,false);
+		}
+		_part=1;
+	}
+
+	private void Wake()
+	{
+		foreach (int side in new[]{-1,1})
+		{
+			for (int i=0;i<17;i++)
+			{
+				_part=side*(1+(i+.49f)/17f);
+				var p=new Vector3(side*Range(-.09f,.08f),Range(.078f,.105f),0);
+				var trail=new Vector3(.149f*side,0,-1).Normalized();
+				var extent=trail*Range(.063f,.245f);
+				var light=new Color("a4ece5").Lerp(Foam,Wave(i,side));
+				var w=X*Range(.014f,.037f);
+				Polygon(new[]{p-extent,p+w,p+extent,p-w},Y,light,Finish.Wake);
+			}
+			for (int j=0;j<6;j++)
+			{
+				_part=side*(1+(j+.53f)/6f);
+				var splash=new Vector3(.02f,.049f,.024f);
+				Gem(Vector3.Zero,splash*Range(.66f,1.4f),Foam,Finish.Spindrift);
+			}
 		}
 		_part=0;
 	}
@@ -77,7 +120,7 @@ internal sealed partial class MillJoinery
 		const Finish tile=Finish.Tile;
 		foreach (int side in new[]{-1,1})
 		{
-			var x=X*side*.826f;
+			var x=X*(side==1?.918f:-.826f);
 			var a=x+Z*early; var b=x+Z*last;
 			var eave=X*side*.985f+Y*roof;
 			var ridge=Y*peak;
@@ -133,9 +176,9 @@ internal sealed partial class MillJoinery
 		// The long opening faces the jetty. A painted starboard wall
 		// shelters the skiff without closing off the player's walkway.
 		for (int j=0;j<(far?1:7);j++)
-			Rail(new(.856f,far?.607f:.196f+j*.14f,early),new(.856f,far?.607f:.196f+j*.14f,last),
+			Rail(new(.914f,far?.607f:.196f+j*.14f,early),new(.914f,far?.607f:.196f+j*.14f,last),
 				far?.887f:.138f,.054f,Tint(Spruce),X);
-		Rail(new(.851f,1.13f,early),new(.851f,1.13f,last),.093f,.125f,Pine,X);
+		Rail(new(.914f,1.13f,early),new(.914f,1.13f,last),.093f,.125f,Pine,X);
 		Marker(new(.824f,1.337f,3.667f));
 		if (far) return;
 		// Lifebuoy and white binding on the first post.

@@ -156,6 +156,10 @@ internal partial class GardenStudio
 		_offeredFlight=flight;
 		if (flight!=null)
 			_message.Text="Besichtigen öffnet den Rundflug am Aufnahmeort. Mit der Leertaste fliegst du weiter.";
+		else if (view is { Pass.Sailing:true })
+			_message.Text="Besichtigen setzt dich ins Boot. Drücke die Leertaste, um weiterzufahren.";
+		else if (view is { Pass.Mode:GardenOuting.Tower })
+			_message.Text="Besichtigen öffnet den Ausblick vom Leuchtturm. Mit E steigst du wieder hinunter.";
 		else if (view!=null)
 		{
 			_message.Text = "Besichtige den Garten vom Aufnahmeort aus." +

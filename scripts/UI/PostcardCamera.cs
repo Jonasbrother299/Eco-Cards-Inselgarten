@@ -22,7 +22,7 @@ public partial class PostcardCamera : CanvasLayer
 	private bool _embed;
 	private CameraRigController _rig;
 	private ProcessModeEnum _previousMode;
-	private bool _wasPaused;
+	private bool _wasPaused, _panelWasVisible;
 	private bool _taking;
 	private bool _portrait;
 	private Control _hiddenPanel;
@@ -36,7 +36,7 @@ public partial class PostcardCamera : CanvasLayer
 		var camera = new PostcardCamera
 		{
 			Name = "PostcardCamera", Layer = 120, ProcessMode = ProcessModeEnum.Always,
-			_hiddenPanel = panel, _portrait = portrait, _visitor = source as ForestVisitor, _mill = source as MillView,
+			_hiddenPanel = panel, _panelWasVisible = panel?.Visible == true, _portrait = portrait, _visitor = source as ForestVisitor, _mill = source as MillView,
 			_garden = source as GardenStudio
 		};
 		scene.AddChild(camera);
@@ -200,7 +200,7 @@ public partial class PostcardCamera : CanvasLayer
 		if (_taking)
 			return;
 		if (_hiddenPanel != null)
-			_hiddenPanel.Show();
+			_hiddenPanel.Visible = _panelWasVisible;
 		else
 			_hud.Visible = true;
 		if (_rig != null)

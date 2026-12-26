@@ -159,6 +159,8 @@ internal partial class GardenStudio
 		GardenTool.Iris or GardenTool.Marigold => "Pflanze sie neben einem Teich. Die Ufer gehen im Wasser ineinander über.",
 		GardenTool.Lotus => "Wächst im Teich und schließt bei Einbruch der Nacht die Blüten. F wechselt zum Abend.",
 		GardenTool.Windtower => "Mit R die Flügel ausrichten. Mit C färbst du die Segel.",
+		GardenTool.Skiff or GardenTool.Boathouse => "Am Ufer bauen und mit Tab zum Steg gehen. E startet die Bootsfahrt.",
+		GardenTool.Beacon => "Am Ufer setzen und mit Tab zum Turm gehen. E bringt dich zur Aussicht.",
 		GardenTool.Seabench => "Am äußeren Ufer setzen. Mit Tab zur Bank gehen und mit E den Blick genießen.",
 		_ when p.Quay => "Setze das Bauwerk am türkis markierten Ufer. Der Steg führt automatisch zum Fluss.",
 		GardenTool.Windmill => "R richtet das Windrad aus. Es dreht sich auch ohne Wasser.",

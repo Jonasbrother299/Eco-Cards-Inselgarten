@@ -8,7 +8,7 @@ func positions():
 				a.append(Vector2i(q,r))
 	return a
 
-func survey(board):
+func survey(board,free=false):
 	var shelf=control("ToolFlower").get_parent().get_global_transform_with_canvas().origin.y
 	var camera=root.get_camera_3d()
 	var foot=0.
@@ -39,6 +39,9 @@ func survey(board):
 	var mask=shader.get_shader_parameter("moorings")
 	var flags=river.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
 	print("TEST Ufer ",count," Steine · Oberkante ",high," · Einstieg ",foot," / ",shelf," · Buchten ",mask)
+	if free:
+		check(count>=56 and high>.267 and int(mask)==0,"Nach dem Rückbau steht die ursprüngliche Steinkante wieder")
+		return mask
 	check(count>=56 and high<.178,"Alle Stegzugänge liegen über der Steinkante")
 	check(foot<shelf-root.size.y*.021,"Auch der Bug bleibt im Startbild über der Leiste")
 	check(mask!=null and int(mask)>0 and flags!=null,"Seerosen werden an den Booten ausgespart")
@@ -72,7 +75,7 @@ func run():
 		press("Yes")
 		var river=board.get_node("Ufergarten")
 		var after=river.mesh.surface_get_material(0).get_shader_parameter("moorings")
-		check(after==0,"Die Pflanzen wachsen nach dem Abbauen an derselben Stelle")
+		check(after==0 and survey(board,true)==0,"Die Pflanzen wachsen nach dem Abbauen an derselben Stelle")
 		await key(KEY_Z,true)
 		check(design()==old and survey(board)==mask,"Rückgängig gibt den ganzen Liegeplatz zurück")
 	await home()

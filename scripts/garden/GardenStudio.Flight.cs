@@ -46,17 +46,7 @@ internal partial class GardenStudio
 		_run=Tool(_playback,"FlightPause","",15,15,222,58,PauseFilm,20);
 		_speed=Tool(_playback,"FlightSpeed","",249,15,116,58,Faster,20);
 		_speed.TooltipText="Geschwindigkeit wechseln   ·   X";
-		_timeline=Add(_playback,new HSlider
-		{
-			Name="FlightTime", MinValue=0, MaxValue=1, Step=.0001, FocusMode=Control.FocusModeEnum.None,
-			MouseDefaultCursorShape=Control.CursorShape.Hsize,
-			TooltipText="Position wählen   ·   Pfeiltasten zum Feineinstellen", Scrollable=false
-		},389,21,380,46);
-		var track=Box(new Color("537c6c"),Colors.Transparent,5,0);
-		track.ContentMarginTop=track.ContentMarginBottom=5;
-		_timeline.AddThemeStyleboxOverride("slider",track);
-		_timeline.AddThemeStyleboxOverride("grabber_area",Box(Gold,Colors.Transparent,5,0));
-		_timeline.AddThemeStyleboxOverride("grabber_area_highlight",Box(Paper,Colors.Transparent,5,0));
+		_timeline=Timeline(_playback,"FlightTime","Position wählen   ·   Pfeiltasten zum Feineinstellen",389,21,380);
 		_timeline.DragStarted+=()=>_scrub=true;
 		_timeline.DragEnded+=_=>_scrub=false;
 		_timeline.ValueChanged+=value=>{ _fraction=(float)value; Frame(); };
@@ -94,10 +84,12 @@ internal partial class GardenStudio
 		{
 			_walk.Release();
 			_walk.SetProcess(false);
+			_props.Moor();
 			_stroll.Hide();
 			float q=_walk.Position.X/(1.5f*_board.HexSize);
 			var under=GardenPlan.Nearest(q,_walk.Position.Z/(Sqrt(3f)*_board.HexSize)-.5f*q);
 			focus=Max(Abs(under.Q),Max(Abs(under.R),Abs(under.Q+under.R)))<=GardenPlan.Radius ? under : landing;
+			if (_walk.Outing) focus=_walk.Pass.Berth;
 		}
 		_palette.Hide();
 		_props.Preview(null,Brush);
@@ -209,6 +201,7 @@ internal partial class GardenStudio
 		else
 		{
 			_walk.SetProcess(true);
+			_walk.ResumeOuting();
 			_walk.MakeCurrent();
 			_props.View(_walk);
 			_stroll.Show();
