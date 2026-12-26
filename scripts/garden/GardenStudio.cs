@@ -22,7 +22,7 @@ internal partial class GardenStudio : CanvasLayer
 	// The preview is never written to the slot or the editor's undo stack.
 	private GardenPlan _tour, _rendered;
 	internal GardenPlan Plan => _stroke ?? _scene ?? _tour ?? _history.Now;
-	private GardenPiece Brush => new(_tool,_rotation,_tints[(int)_tool]);
+	private GardenPiece Brush => Edging ? new(GardenTool.Erase,0,0,_rim) : new(_tool,_rotation,_tints[(int)_tool]);
 
 	internal void Start(GardenSlot slot, BoardManager board, WildlifeTrail trail, WaterMill mill,
 		CameraRigController rig, DroughtWorldEffect world)
@@ -36,7 +36,7 @@ internal partial class GardenStudio : CanvasLayer
 		_history = new GardenHistory(slot.Plan ?? new GardenPlan());
 		_props = new GardenProps { Name = "Gartenmöbel" };
 		board.AddChild(_props);
-		_props.Start(board,rig.Camera);
+		_props.Start(board,rig.Camera,_trail.LandingTile?.Coord);
 		_sounds = new GardenSound(this);
 		_trail.Light(true);
 		_world.BeginGarden(Plan.Season);
@@ -142,6 +142,7 @@ internal partial class GardenStudio : CanvasLayer
 	{
 		CancelMove();
 		_tool=tool;
+		if (Edging) _tab=_centreTab;
 		if (tool!=GardenTool.Erase)
 		{
 			_tab=GardenPiece.Page(tool);
@@ -158,8 +159,8 @@ internal partial class GardenStudio : CanvasLayer
 			Hint("Die alte Eiche bleibt stehen. Wähle eine andere Stelle.");
 			return;
 		}
-		var plan = Plan.Stamp(coord,Brush,_pattern);
-		if (plan != Plan) _sounds.Place(_tool);
+		var plan = Plan.Stamp(coord,Brush,_pattern,Edging);
+		if (plan != Plan) _sounds.Place(BrushSound);
 		Commit(plan);
 	}
 

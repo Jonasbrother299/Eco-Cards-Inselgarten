@@ -10,7 +10,7 @@ internal partial class GardenStudio
 	private void Pickup()
 	{
 		if (_origin!=null) { CancelMove(); return; }
-		if (_field==null || Plan.At(_field.Coord).Tool==GardenTool.Erase)
+		if (_field==null || Plan.At(_field.Coord).Empty)
 		{
 			Hint("Wähle zum Versetzen zuerst ein bepflanztes oder bebautes Feld.");
 			return;

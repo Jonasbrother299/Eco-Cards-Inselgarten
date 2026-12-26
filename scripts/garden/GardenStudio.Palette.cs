@@ -53,7 +53,7 @@ internal partial class GardenStudio
 		{
 			int id = (n+1)%10;
 			var tool = (GardenTool)id;
-			var button = _tools[id] = Tool(_shelf,"Tool"+tool,"",13+n*121,63,113,121,() => Choose(GardenPiece.Slot(_tab,id)));
+			var button = _tools[id] = Tool(_shelf,"Tool"+tool,"",13+n*121,63,113,121,() => PickSlot(id));
 			button.TooltipText = GardenPiece.Name(tool)+"   ·   "+id;
 			_numbers[id] = Text(button,id.ToString(),6,3,24,32,19,Gold,true,center:true);
 			_names[id] = Text(button,GardenPiece.Name(tool),1,86,111,30,id==8?16:18,Paper,true,center:true);
@@ -131,7 +131,7 @@ internal partial class GardenStudio
 
 	private void UpdatePalette()
 	{
-		int slot=_tool==GardenTool.Erase ? 0 : (int)_tool-_tab*GardenPiece.PerPage;
+		int slot=SelectedSlot;
 		bool toolChanged = _shownTab!=_tab || _highlighted!=slot;
 		if (toolChanged)
 		{
@@ -151,7 +151,7 @@ internal partial class GardenStudio
 		_rotate.Disabled = !Brush.Rotates;
 		_rotate.Text = Brush.Rotates ? $"R · {_rotation*60}°" : "Drehen R";
 		ShowColour();
-		if (toolChanged) Hint(Advice(Brush));
+		if (toolChanged) Hint(Edging ? RimAdvice(_rim) : Advice(Brush));
 		UpdatePreview();
 	}
 }

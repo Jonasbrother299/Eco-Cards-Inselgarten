@@ -25,6 +25,10 @@ internal partial class GardenChart : Control
 
 	public override void _Ready() => MouseFilter = MouseFilterEnum.Ignore;
 
+	internal static Color Fill(GardenPiece piece) =>
+		piece.Tool==GardenTool.Erase && piece.Rim!=0 ? GardenMap.RimTone(piece.Rim) :
+		piece.Tint==0 ? Colours[(int)piece.Tool] : Tints[piece.Tint];
+
 	public override void _Draw()
 	{
 		float radius = Size.Y / 16.4f;
@@ -34,7 +38,9 @@ internal partial class GardenChart : Control
 		{
 			var piece = Plan.At(cell);
 			Vector2 pos = center + new Vector2(1.5f*cell.Q,Sqrt(3)*(cell.R+.5f*cell.Q))*radius;
-			shapes.Hex(pos,radius*.92f,piece.Tint==0 ? Colours[(int)piece.Tool] : Tints[piece.Tint]);
+			shapes.Hex(pos,radius*.92f,Fill(piece));
+			if (piece.Rim!=0)
+				GardenMap.DrawRim(shapes,pos,radius,piece.Rim,GardenEdging.Mask(Plan,cell));
 			if (piece.Glows) shapes.Dot(pos,radius*.58f,new("fff7a4"));
 		}
 		shapes.Dot(center,1.63f*radius,new("244332"));

@@ -4,7 +4,7 @@ using static ForestUI;
 internal partial class GardenStudio
 {
 	private Panel _help;
-	private Control _keys, _waterHelp, _courtHelp;
+	private Control _keys, _waterHelp, _courtHelp, _edgingHelp;
 	private Button _closeHelp, _helpNext;
 
 	private void BuildHelp(Control frame)
@@ -52,12 +52,12 @@ internal partial class GardenStudio
 		_waterHelp = Add(_help,new Control { Name="WaterHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
 		Text(_waterHelp,"Wasser und Verbindungen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
 		var page=_waterHelp;
-		void Tip(int column,int row,GardenTool tool,string title,string hint)
+		void Tip(int column,int row,GardenTool tool,string title,string hint,GardenRim rim=0)
 		{
 			var panel=Panel(page,51+646*column,136+178*row,621,162,Spruce,16);
 			Add(panel,new TextureRect
 			{
-				Texture=Art(tool), TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+				Texture=rim==0 ? Art(tool) : _art.Tool(new(GardenTool.Erase,0,0,rim)), TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps,
 				StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,
 				ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter=Control.MouseFilterEnum.Ignore
 			},15,21,117,117);
@@ -90,17 +90,32 @@ internal partial class GardenStudio
 			"Rebe, Apfelbaum oder Beeren füllen den Obstkorb. Für den Gemüsekorb pflanzt du Tomate oder Kürbis.");
 		Tip(1,2,GardenTool.Raised,"Ziehe Kräuter im Hochbeet",
 			"Ein bewässertes Hochbeet füllt den dritten Korb. Wähle im Wasserplan K den Stand mit rechts, um seine Lieferanten zu sehen.");
-		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:0));
+		page=_edgingHelp=Add(_help,new Control { Name="EdgingHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
+		Text(page,"Beetränder und Gruppen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
+		Tip(0,0,default,"Säume deine Beete",
+			"U öffnet die Ränder. Setze Krokusse unter einen Baum oder auf freies Gras. Mit U kehrst du zum letzten Werkzeug zurück.",GardenRim.Crocus);
+		Tip(0,1,default,"Ziehe einen Flechtzaun",
+			"Halte Umschalt und ziehe über mehrere Felder. Gleiche Ränder verbinden sich. Wege und Wasserläufe bleiben offen.",GardenRim.Wicker);
+		Tip(0,2,default,"Ändere nur den Rand",
+			"Strg + Klick übernimmt den Rand. Mit Entf entfernst du ihn. Die Mitte bleibt dabei erhalten. Probiere am Abend Windlichter aus.",GardenRim.Light);
+		Tip(1,0,GardenTool.Cottage,"Kopiere eine Gruppe",
+			"D öffnet den Gruppenplan. Wähle mit Q einen Ring oder mit E zwei. C kopiert alle belegten Felder samt Rand.");
+		Tip(1,1,GardenTool.Gate,"Drehe die Gruppe",
+			"R dreht, X spiegelt. Die Leertaste erlaubt das Ersetzen belegter Felder. Wähle ein Ziel und setze die Gruppe mit Enter.");
+		Tip(1,2,GardenTool.Rose,"Behalte deine Lieblingsbeete",
+			"Umschalt + 1 bis 3 speichert deine Gruppe für alle drei Gärten. Hole sie im Gruppenplan mit 1 bis 3 wieder hervor.");
+		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:_courtHelp.Visible?3:0));
 		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
-		Text(_help,"Mit D kopierst du Gruppen aus mehreren Feldern. Strg+V holt die letzte Gruppe zurück. Am Steg öffnet E die Werkstatt.",345,678,562,92,19,Fog,wrap:true);
+		Text(_help,"Mit F1 öffnest du die Hilfe. Am Steg öffnet E die Werkstatt. Mit Strg+V holst du die letzte Gruppe zurück.",345,678,562,92,19,Fog,wrap:true);
 	}
 
 	private void HelpPage(int page)
 	{
 		_waterHelp.Visible=page==1;
 		_courtHelp.Visible=page==2;
+		_edgingHelp.Visible=page==3;
 		_keys.Visible=page==0;
-		_helpNext.Text=page switch { 0=>"Wasser und Verbindungen", 1=>"Hof und Wochenmarkt", _=>"Tasten und Steuerung" };
+		_helpNext.Text=page switch { 0=>"Wasser und Verbindungen", 1=>"Hof und Wochenmarkt", 2=>"Beetränder und Gruppen", _=>"Tasten und Steuerung" };
 	}
 
 	private void Help()

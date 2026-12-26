@@ -10,7 +10,7 @@ internal partial class GardenProps : Node3D
 	private readonly List<Vector3> _lanterns = new();
 	private readonly List<Vector3> _halos = new();
 	private readonly Dictionary<(string Kind,bool Far),InstanceBatch> _groups = new();
-	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[(int)Coat.Court+1,2];
+	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[(int)Coat.Edge+1,2];
 	private readonly MeshInstance3D[] _preview = new MeshInstance3D[6];
 	private readonly Dictionary<HexCoord,Animation> _motion = new();
 	private BoardManager _board;
@@ -24,7 +24,7 @@ internal partial class GardenProps : Node3D
 	public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(TimeKey,-1f);
 
 	internal GardenWater Water { get; private set; }
-	private enum Coat { Old, Leaf, Wood, Water, Crown, Court }
+	private enum Coat { Old, Leaf, Wood, Water, Crown, Court, Edge }
 	private sealed class Item(string kind,Transform3D pose,Coat paint,Color data)
 	{
 		public readonly string Kind = kind;
@@ -40,13 +40,14 @@ internal partial class GardenProps : Node3D
 	internal static string Asset(string kind,bool distant=false) =>
 		$"res://assets/garden/{kind}{(distant ? "-Insel" : "")}.res";
 
-	internal void Start(BoardManager board,Camera3D camera)
+	internal void Start(BoardManager board,Camera3D camera,HexCoord? landing)
 	{
 		_board = board;
+		_landing=landing;
 		_camera = camera;
 		var detail = _board.GetTileView(default).GraphicsDetailLevel;
 		_threshold = detail == GraphicsDetail.Full ? 17f : detail == GraphicsDetail.Balanced ? 14f : 11f;
-		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard" };
+		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard","edging" };
 		var brush = GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres");
 		for (int group=0;group<shaders.Length;group++)
 		{
@@ -86,6 +87,7 @@ internal partial class GardenProps : Node3D
 	internal void Preview(HexTile tile,GardenPiece piece,GardenPattern pattern=GardenPattern.Single,
 		GardenPlan plan=null)
 	{
+		EdgePreview(tile,piece,pattern,plan);
 		int used=0;
 		if (tile!=null && !tile.Coord.Equals(default) && piece.Tool>=GardenTool.Stones)
 		{
@@ -94,7 +96,7 @@ internal partial class GardenProps : Node3D
 			for (int i=0;i<n;i++)
 			{
 				var (at,look)=points[i];
-				if (plan?.At(at)==look) continue;
+				if (plan?.At(at) is { } existing && (existing with { Rim=0 })==(look with { Rim=0 })) continue;
 				if (_preview[used]==null)
 				{
 					_preview[used] = new MeshInstance3D
@@ -145,13 +147,20 @@ internal partial class GardenProps : Node3D
 		{
 			var piece=plan.At(field);
 			var old=before?.At(field) ?? default;
-			if (old.Tool<GardenTool.Stones && piece.Tool<GardenTool.Stones) continue;
+			if (old.Tool<GardenTool.Stones && piece.Tool<GardenTool.Stones && old.Rim==0 && piece.Rim==0) continue;
 			var tile=_board.GetTileView(field);
+			int rim=0, previous=0;
+			if (old.Rim!=0 || piece.Rim!=0)
+			{
+				rim=GardenEdging.Mask(plan,field,_landing);
+				previous=before==null ? 0 : GardenEdging.Mask(before,field,_landing);
+				Border(plan,tile,piece.Rim,rim,old.Rim==piece.Rim ? previous : 0,animate && before!=null);
+			}
 			int path=plan.Exits(field), water=GardenWater.Outlets(plan,field), banks=GardenWater.Banks(plan,field);
-			if (old!=piece || (before?.Exits(field)??0)!=path ||
+			if (old!=piece || rim!=previous || (before?.Exits(field)??0)!=path ||
 				(old.Water && before!=null && (GardenWater.Outlets(before,field)!=water ||
 					GardenWater.Banks(before,field)!=banks)))
-				Meadow(tile,piece,path,water,banks);
+				Meadow(tile,piece,path,water,banks,rim);
 			if (piece.Tool<GardenTool.Stones)
 			{
 				_motion.Remove(field);
@@ -223,7 +232,7 @@ internal partial class GardenProps : Node3D
 		// switches when the camera settles on a boundary.
 		foreach (var model in _items)
 		{
-			float radius = _threshold+(model.Far ? -.48f : .48f);
+			float radius = (model.Paint==Coat.Edge ? _threshold*.48f : _threshold)+(model.Far ? -.48f : .48f);
 			bool far = eye.DistanceSquaredTo(model.Centre)>radius*radius;
 			if (model.Far==far) continue;
 			model.Far = far;
@@ -240,6 +249,8 @@ internal partial class GardenProps : Node3D
 				{
 					Name = key.Kind+(key.Far?"Insel":""), MaterialOverride = _paint[(int)item.Paint,key.Far?1:0],
 					ExtraCullMargin = .52f,
+					CastShadow=item.Paint==Coat.Edge && key.Far ? GeometryInstance3D.ShadowCastingSetting.Off :
+						GeometryInstance3D.ShadowCastingSetting.On,
 					Multimesh = new MultiMesh
 					{
 						TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData=true,

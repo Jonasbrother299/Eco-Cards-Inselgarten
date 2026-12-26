@@ -90,11 +90,11 @@ internal partial class GardenMap : Control
 		if (_placingGroup==null)
 			return GardenGroup.Distance(cell,_active)<=_area ? new Color("ffe3a2") : null;
 		var stamp=_placingGroup.At(_active,cell);
-		if (stamp.Tool==GardenTool.Erase) return null;
+		if (stamp.Empty) return null;
 		if (!_fits) return Danger;
 		var current=_groupSource.At(cell);
 		if (current==stamp) return Paper;
-		if (current.Tool==GardenTool.Erase) return Water;
+		if (current.Empty) return Water;
 		return _plan.At(cell)==current ? Gold : new Color("ffa772");
 	}
 
@@ -153,7 +153,9 @@ internal partial class GardenMap : Control
 			if (hovered) _shapes.Hex(p,r,Colors.White);
 			if (selected) _shapes.Hex(p,r,Gold);
 			_shapes.Hex(p,r*(selected ? .798f : hovered || ring.HasValue ? .827f : .942f),selected?Paper:fill);
-			if (piece.Tool==GardenTool.Erase)
+			if (piece.Rim!=0)
+				DrawRim(_shapes,p,r,piece.Rim,GardenEdging.Mask(_plan,cell,_landing));
+			if (piece.Empty)
 				_shapes.Dot(p,r*.064f,fill.Darkened(.22f));
 			if (piece.Glows && _plan.Evening && !_water)
 				_shapes.Dot(p,r*.628f,new("ffe486"));
@@ -165,11 +167,11 @@ internal partial class GardenMap : Control
 		foreach (var cell in GardenPlan.Fields)
 		{
 			var piece=_plan.At(cell);
-			if (piece.Tool==GardenTool.Erase) continue;
+			if (piece.Empty) continue;
 			bool selected=cell.Equals(_active);
 			if (_paths && piece.Tool==GardenTool.Stones && !selected) continue;
 			bool dim=(_paths && !piece.Path || _water && !piece.Water && !_flow.Irrigates(cell)) && !selected;
-			Picture(Point(cell),piece,r*(piece.Rotates?1.38f:1.55f),new(1f,1f,1f,dim?.304f:1));
+			Picture(Point(cell),piece,r*(piece.Rim!=0?1.211f:piece.Rotates?1.38f:1.55f),new(1f,1f,1f,dim?.304f:1));
 		}
 		foreach (var cell in GardenPlan.Fields)
 		{
@@ -192,6 +194,27 @@ internal partial class GardenMap : Control
 		if (_groupSource!=null)
 			DrawArc(Point(_active),r*.761f,0,Tau,36,Ink,2.4f,true);
 		else if (_active.Equals(default)) DrawArc(Center,r*.76f,0,Tau,36,Ink,2.1f,true);
+	}
+
+	private static readonly Color[] Edges={
+		Colors.Transparent,new("fff7cc"),new("61cbff"),new("ca8df3"),new("e6c167"),
+		new("f486a4"),new("c6cec5"),new("df9552"),new("ad683a"),new("fff282")
+	};
+
+	internal static Color RimTone(GardenRim rim) => Edges[(int)rim];
+
+	internal static void DrawRim(MapShapes canvas,Vector2 at,float r,GardenRim rim,int mask)
+	{
+		for (int edge=0;edge<6;edge++)
+		{
+			if ((mask&(1<<edge))==0) continue;
+			float a=Pi/6-edge*Pi/3;
+			var normal=Vector2.FromAngle(a);
+			var centre=at+normal*(.71f*r);
+			var half=normal.Orthogonal()*(.421f*r);
+			canvas.Strip(centre-half,centre+half,Max(1.48f,r*.151f),Ink);
+			canvas.Strip(centre-half,centre+half,Max(.92f,r*.091f),RimTone(rim));
+		}
 	}
 
 	private void Coast(float size,Color tone)

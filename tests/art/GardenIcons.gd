@@ -18,7 +18,7 @@ func source_png(path):
 func tray(atlas):
     var field=source_png("res://assets/images/Waldzeichen.png")
     var basic=[0,3,2,4,1] # oak, moss, flower, mushroom, birch
-    var names=Pieces.BASICS+Pieces.BOTANY+Pieces.BUILD+Pieces.WATER+Pieces.COURT
+    var names=Pieces.BASICS+Pieces.BOTANY+Pieces.BUILD+Pieces.WATER+Pieces.COURT+Pieces.RIMS
     for i in names.size():
         var icon:Image
         if i<basic.size():
@@ -77,17 +77,19 @@ func capture():
     if "build" in args: pieces+=Pieces.BUILD
     if "court" in args: pieces+=Pieces.COURT
     if "water" in args: pieces+=Pieces.WATER
+    if "rims" in args: pieces+=Pieces.RIMS
     var swatches="swatches" in args
     var index=0
     var atlas:Image
     if swatches:
         pieces=Pieces.PAINT.keys()
-        atlas=Image.create(12*128,18*128,false,Image.FORMAT_RGBA8)
+        atlas=Image.create(12*128,19*128,false,Image.FORMAT_RGBA8)
     RenderingServer.global_shader_parameter_set("mill_season",Vector4(1,0,0,0))
     for name in pieces:
         if "only" in args and name not in args: continue
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT:
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.RIMS:
             var shader="botany" if name in Pieces.BOTANY else ("joinery" if name in Pieces.BUILD else "waterworks")
+            if name in Pieces.RIMS: shader="edging"
             if name in Pieces.COURT: shader="botany" if name in ["Rose","Raised","Vine"] else "courtyard"
             if name in ["Cherry","Apple","Maple","Willow"]: shader="canopy"
             colour.shader=load("res://shaders/"+shader+".gdshader")
@@ -124,11 +126,12 @@ func capture():
             "Lantern":
                 camera.size = 2.5
                 eye = Vector3(-1.61,.38,6.4)
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT:
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.RIMS:
             if name in ["Daisy","Fern","Poppy","Pumpkin","Strawberry","Pond","Lily","Reeds","Firepit","Footbridge","Boardwalk","Channel","Raised"]:
                 eye=Vector3(3.,5.25,4.2)
             elif name in ["Tulip","Lupin","Lavender","Sunflower","Waterwheel","Jet","Swing","Bellflower","Windmill","Fence","Garland","Gate","Market","Vine","Pergola","Parasol"]:
                 eye=Vector3(1.7,1.891,6.8)
+            if name in Pieces.RIMS: eye=Vector3(4.,4.,5.8)
             # Fit the projected silhouette, with a transparent margin even
             # around a single leaf. This also centres asymmetric models.
             var basis=Basis.looking_at(-eye)

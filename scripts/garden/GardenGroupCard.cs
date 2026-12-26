@@ -31,9 +31,10 @@ internal partial class GardenGroupCard : Control
 			var at=Point(q,z);
 			var part=_group?.At(new(q,z)) ?? default;
 			if (q==0 && z==0) _tiles.Hex(at,.993f*r,Gold);
-			bool blank=part.Tool==GardenTool.Erase;
+			bool blank=part.Empty;
 			var tone=blank ? new Color("29544a") : new Color("93b97e");
 			_tiles.Hex(at,(q==0 && z==0?.774f:.921f)*r,tone);
+			if (part.Rim!=0) GardenMap.DrawRim(_tiles,at,r,part.Rim,63);
 			if (blank) _tiles.Dot(at,.079f*r,q==0 && z==0?Gold:new("61816a"));
 		}
 		_tiles.Draw(GetCanvasItem());
@@ -42,8 +43,8 @@ internal partial class GardenGroupCard : Control
 		for (int z=-radius;z<=radius;z++)
 		{
 			var part=_group.At(new(q,z));
-			if (part.Tool==GardenTool.Erase) continue;
-			var size=Vector2.One*(1.51f*r);
+			if (part.Empty) continue;
+			var size=Vector2.One*((part.Rim!=0 ? 1.24f : 1.51f)*r);
 			DrawTextureRectRegion(Art.Sheet,new(Point(q,z)-size*.5f,size),GardenPaint.Region(GardenPaint.Index(part)));
 		}
 	}

@@ -5,10 +5,10 @@ internal partial class GardenStudio
 {
 	// The old page indices double as save codes. The shelf can lay them out
 	// independently, keeping Q for water and E for flowers at the start.
-	private static readonly int[] Order={0,1,2,3,5,4};
+	private static readonly int[] Order={0,1,2,3,GardenEdging.Tab,5,4};
 	private readonly GardenTool[] _lastTool =
 		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage };
-	private readonly Button[] _tabs = new Button[GardenPiece.Pages.Length];
+	private readonly Button[] _tabs = new Button[Order.Length];
 	private readonly TextureRect[] _pictures = new TextureRect[10];
 	private Button _patternButton, _weatherButton, _waterButton, _motionButton;
 	private int _shownTab=-1;
@@ -19,13 +19,15 @@ internal partial class GardenStudio
 		float x=13;
 		Tool(_shelf,"PrevTray","Q",x,11,45,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
 		x+=53;
-		int[] widths={123,102,148,101,70,105};
+		int[] widths={108,82,132,88,89,56,87};
 		for (int i=0;i<widths.Length;i++)
 		{
 			int id=Order[i];
-			_tabs[id]=Tool(_shelf,"Tray"+id,GardenPiece.Pages[id],x,11,widths[i],43,
-				() => Choose(_lastTool[id]),19);
-			_tabs[id].TooltipText=GardenPiece.Pages[id]+"   ·   Q und E blättern";
+			bool rim=id==GardenEdging.Tab;
+			string label=rim ? "Ränder" : GardenPiece.Pages[id];
+			_tabs[id]=Tool(_shelf,"Tray"+id,label,x,11,widths[i],43,() => PickTray(id),19);
+			_tabs[id].TooltipText=rim ? "Um Häuser und Pflanzen einen Rand ziehen   ·   U" :
+				label+"   ·   Q und E blättern";
 			x+=widths[i]+8;
 		}
 		Tool(_shelf,"NextTray","E",x,11,45,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
@@ -70,7 +72,7 @@ internal partial class GardenStudio
 	}
 
 	private void SwitchTab(int delta) =>
-		Choose(_lastTool[Order[Mathf.PosMod(System.Array.IndexOf(Order,_tab)+delta,Order.Length)]]);
+		PickTray(Order[Mathf.PosMod(System.Array.IndexOf(Order,_tab)+delta,Order.Length)]);
 
 	private void NextPattern()
 	{
@@ -100,21 +102,23 @@ internal partial class GardenStudio
 		_shownTab=_tab;
 		for (int i=0;i<10;i++)
 		{
-			var tool=GardenPiece.Slot(_tab,i);
-			_tools[i].Name="Tool"+tool;
-			var label=GardenPiece.Name(tool);
+			var rim=(GardenRim)i;
+			var tool=Edging ? GardenTool.Erase : GardenPiece.Slot(_tab,i);
+			_tools[i].Name="Tool"+(Edging ? GardenEdging.Model(rim) : tool.ToString());
+			var label=Edging ? GardenEdging.Name(rim) : GardenPiece.Name(tool);
 			_names[i].Text=label;
 			int size=19;
 			while (size>14 && Bold.GetStringSize(label,fontSize:size).X>106) size--;
 			_names[i].AddThemeFontSizeOverride("font_size",size);
-			_pictures[i].Texture=Painted(tool);
-			_tools[i].TooltipText=$"{label}   ·   {i}\n{Advice(new(tool,0))}";
+			_pictures[i].Texture=Edging ? _art.Tool(new(tool,0,0,rim)) : Painted(tool);
+			string advice=Edging ? RimAdvice(rim) : Advice(new(tool,0));
+			_tools[i].TooltipText=$"{label}   ·   {i}\n{advice}";
 		}
 	}
 
 	private void Highlight()
 	{
-		int current=_tool==GardenTool.Erase ? 0 : (int)_tool-_tab*GardenPiece.PerPage;
+		int current=SelectedSlot;
 		for (int i=0;i<_tools.Length;i++)
 		{
 			bool active=i==current;

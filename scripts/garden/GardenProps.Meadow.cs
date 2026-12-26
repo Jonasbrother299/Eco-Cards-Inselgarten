@@ -7,9 +7,9 @@ internal partial class GardenProps
 
 	// Tile variants can be rotated independently of the furniture. Express
 	// the six possible outgoing paths in board space, then test in metres.
-	private void Meadow(HexTile tile,GardenPiece prop,int exits,int water,int banks)
+	private void Meadow(HexTile tile,GardenPiece prop,int exits,int water,int banks,int rim)
 	{
-		if (prop.Tool<GardenTool.Stones)
+		if (prop.Tool<GardenTool.Stones && rim==0)
 		{
 			tile.SetGroundClearance(null,_ground,false);
 			return;
@@ -29,6 +29,18 @@ internal partial class GardenProps
 		bool Clear(Vector2 point)
 		{
 			var v = board*new Vector3(point.X,0,point.Y);
+			// Only clear the narrow footprint of a solid edging. A row of
+			// flowers grows among the existing blades and shares their wind.
+			if (rim!=0 && prop.Rim>=GardenRim.Pebble)
+			{
+				for (int edge=0;edge<6;edge++)
+				{
+					if ((rim & 1<<edge)==0) continue;
+					var axis=Outwards[edge];
+					if (v.Dot(axis)>.902f && Abs(v.Cross(axis).Y)<.658f) return true;
+				}
+			}
+			if (prop.Tool<GardenTool.Stones) return false;
 			var local = turn*v;
 			float x = Abs(local.X), z = Abs(local.Z);
 			float rr=v.LengthSquared();

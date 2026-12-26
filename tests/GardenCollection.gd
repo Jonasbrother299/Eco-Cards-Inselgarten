@@ -37,6 +37,8 @@ func run():
 	press("HelpNext")
 	check(control("CourtHelp").is_visible_in_tree(),"Dritte Hilfeseite zum Hof")
 	press("HelpNext")
+	check(control("EdgingHelp").is_visible_in_tree(),"Vierte Hilfeseite für Beetränder und Gruppen")
+	press("HelpNext")
 	check(control("Shortcuts").is_visible_in_tree(),"Zu den Tastenkürzeln zurück")
 	await key(KEY_ESCAPE)
 	await key(KEY_ESCAPE)

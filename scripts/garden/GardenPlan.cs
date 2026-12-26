@@ -7,8 +7,8 @@ using System.Linq;
 internal sealed record GardenPlan
 {
 	public const int Radius = 4;
-	internal const int LegacyLength = 69, ExtendedLength = 129, MaxInput = 192;
-	private const string Legacy = "Garten1-", Extended = "Garten2-";
+	internal const int LegacyLength = 69, ExtendedLength = 129, LayeredLength = 189, MaxInput = 192;
+	private const string Legacy = "Garten1-", Extended = "Garten2-", Layered = "Garten3-";
 	private const string Symbols = ".123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 	public static readonly IReadOnlyList<HexCoord> Fields = Coordinates();
 	private static readonly Dictionary<HexCoord,int> Index = Fields
@@ -25,20 +25,22 @@ internal sealed record GardenPlan
 	{
 		get
 		{
-			bool compact = Weather==GardenWeather.Clear && Beds.All(c=>(c&63)<=9 && c<512);
-			Span<char> code = stackalloc char[compact ? LegacyLength : ExtendedLength];
-			string prefix = compact ? Legacy : Extended;
+			bool layered=Beds.Any(c=>c>=4096);
+			bool compact = !layered && Weather==GardenWeather.Clear && Beds.All(c=>(c&63)<=9 && c<512);
+			Span<char> code = stackalloc char[layered ? LayeredLength : compact ? LegacyLength : ExtendedLength];
+			string prefix = layered ? Layered : compact ? Legacy : Extended;
 			prefix.AsSpan().CopyTo(code);
 			int i = prefix.Length;
 			code[i++] = Symbols[(int)Season + (Evening?4:0) + (Wheel?8:0) + ((int)Weather<<4)];
 			foreach (char c in Beds)
 			{
-				int tool=c&63, style=c>>6;
+				int tool=c&63, style=(c>>6)&63;
 				if (compact) code[i++] = Symbols[tool+10*style];
 				else
 				{
 					code[i++] = Symbols[tool];
 					code[i++] = Symbols[style];
+					if (layered) code[i++] = Symbols[c>>12];
 				}
 			}
 			return new string(code);
@@ -58,7 +60,7 @@ internal sealed record GardenPlan
 	{
 		if (!Index.TryGetValue(coord,out int i)) return default;
 		int n = Beds[i];
-		return new((GardenTool)(n&63),(n>>6)&7,n>>9);
+		return new((GardenTool)(n&63),(n>>6)&7,(n>>9)&7,(GardenRim)(n>>12));
 	}
 
 	public int Exits(HexCoord coord)
@@ -125,33 +127,41 @@ internal sealed record GardenPlan
 		return 6/jump;
 	}
 
-	internal GardenPlan Stamp(HexCoord at,GardenPiece brush,GardenPattern pattern)
+	// Place() transfers a complete cell (move, group, file). Stamping
+	// edits just one layer, even for rotations, empty centres and erasers.
+	private GardenPlan Paint(HexCoord at,GardenPiece brush,bool rimOnly)
 	{
-		if (pattern==GardenPattern.Single) return Place(at,brush);
+		var old=At(at);
+		return Place(at,rimOnly ? old with { Rim=brush.Rim } : brush with { Rim=old.Rim });
+	}
+
+	internal GardenPlan Stamp(HexCoord at,GardenPiece brush,GardenPattern pattern,bool rimOnly=false)
+	{
+		if (pattern==GardenPattern.Single) return Paint(at,brush,rimOnly);
 		if (!Index.ContainsKey(at)) return this;
 		Span<(HexCoord At,GardenPiece Brush)> cells = stackalloc (HexCoord,GardenPiece)[6];
 		int count=Copies(at,brush,pattern,cells);
 		var plan=this;
-		for (int n=0;n<count;n++) plan=plan.Place(cells[n].At,cells[n].Brush);
+		for (int n=0;n<count;n++) plan=plan.Paint(cells[n].At,cells[n].Brush,rimOnly);
 		return plan;
 	}
 
-	public GardenPlan Stroke(HexCoord start,HexCoord end,GardenPiece brush,GardenPattern pattern=GardenPattern.Single)
+	public GardenPlan Stroke(HexCoord start,HexCoord end,GardenPiece brush,GardenPattern pattern=GardenPattern.Single,bool rimOnly=false)
 	{
 		if ((!start.Equals(default) && !Index.ContainsKey(start)) ||
 			(!end.Equals(default) && !Index.ContainsKey(end))) return this;
 		int dq = end.Q-start.Q, dr = end.R-start.R;
 		int steps = Math.Max(Math.Max(Math.Abs(dq),Math.Abs(dr)),Math.Abs(dq+dr));
-		var plan = Stamp(start,brush,pattern);
+		var plan = Stamp(start,brush,pattern,rimOnly);
 		for (int i=1;i<=steps;i++)
-			plan = plan.Stamp(Nearest(start.Q+(float)(i*dq)/steps,start.R+(float)(i*dr)/steps),brush,pattern);
+			plan = plan.Stamp(Nearest(start.Q+(float)(i*dq)/steps,start.R+(float)(i*dr)/steps),brush,pattern,rimOnly);
 		return plan;
 	}
 
 	internal GardenPlan Swap(HexCoord from,HexCoord to)
 	{
 		if (!Index.ContainsKey(from) || !Index.ContainsKey(to) || from.Equals(to) ||
-			At(from).Tool==GardenTool.Erase || At(from)==At(to)) return this;
+			At(from).Empty || At(from)==At(to)) return this;
 		return Place(to,At(from)).Place(from,At(to));
 	}
 
@@ -159,7 +169,7 @@ internal sealed record GardenPlan
 	{
 		if (!Index.TryGetValue(coord,out int i) || !Enum.IsDefined(piece.Tool)) return this;
 		piece=piece.Normalized();
-		char symbol = (char)((int)piece.Tool | (piece.Turn<<6) | (piece.Tint<<9));
+		char symbol = (char)((int)piece.Tool | (piece.Turn<<6) | (piece.Tint<<9) | ((int)piece.Rim<<12));
 		if (Beds[i] == symbol) return this;
 		var result = Beds.ToCharArray();
 		result[i] = symbol;
@@ -171,7 +181,8 @@ internal sealed record GardenPlan
 		if (code==null || code.Length>MaxInput) return null;
 		code=code.Trim();
 		bool compact=code.Length==LegacyLength && code.StartsWith(Legacy,StringComparison.Ordinal);
-		if (!compact && (code.Length!=ExtendedLength || !code.StartsWith(Extended,StringComparison.Ordinal))) return null;
+		bool layered=code.Length==LayeredLength && code.StartsWith(Layered,StringComparison.Ordinal);
+		if (!compact && !layered && (code.Length!=ExtendedLength || !code.StartsWith(Extended,StringComparison.Ordinal))) return null;
 		int offset=Legacy.Length;
 		int sky=Symbols.IndexOf(code[offset++]);
 		if (sky<0 || sky>(compact ? 15 : 47)) return null;
@@ -182,10 +193,11 @@ internal sealed record GardenPlan
 			if (n<0) return null;
 			int type=compact ? n%10 : n;
 			int style=compact ? n/10 : Symbols.IndexOf(code[offset++]);
-			if (type>=GardenPiece.Count || style<0) return null;
-			var piece=new GardenPiece((GardenTool)type,style&7,style>>3);
+			int rim=layered ? Symbols.IndexOf(code[offset++]) : 0;
+			if (type>=GardenPiece.Count || style<0 || (uint)rim>=GardenEdging.Names.Length) return null;
+			var piece=new GardenPiece((GardenTool)type,style&7,style>>3,(GardenRim)rim);
 			if (piece.Normalized()!=piece) return null;
-			beds[i]=(char)(type | (style<<6));
+			beds[i]=(char)(type | (style<<6) | (rim<<12));
 		}
 		return new GardenPlan
 		{

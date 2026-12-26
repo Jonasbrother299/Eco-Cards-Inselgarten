@@ -7,6 +7,7 @@ const BUILD := ["Boardwalk","Fence","Hedge","Pavilion","Swing","Greenhouse","Fir
 const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Waterwheel","Spout"]
 const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
 const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
+const RIMS := ["RimChickweed","RimStar","RimCrocus","RimFeather","RimClover","RimPebble","RimWicker","RimTimber","RimLight"]
 const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink","WallLink"]
 # Row order of the icon sheet. IDs select the petal, roof, canvas or
 # other finish to tint, in the same shader that renders an edited garden.
@@ -35,15 +36,15 @@ func colour_sheet():
 	var sheet=load(ASSET+"Farben.png").get_image()
 	check(sheet.get_data_size()<=6*1024*1024,"Die Werkzeugpalette braucht mit allen Verkleinerungsstufen höchstens 6 MiB")
 	if sheet.is_compressed():sheet.decompress()
-	check(sheet.get_size()==Vector2i(12*128,18*128),"Eine Palette für Farben und alle normalen Werkzeuge")
+	check(sheet.get_size()==Vector2i(12*128,19*128),"Eine Palette für Farben und alle normalen Werkzeuge")
 	check(sheet.has_mipmaps(),"Eigene Verkleinerungsstufen für den Plan")
-	if sheet.get_height()!=18*128:return
+	if sheet.get_height()!=19*128:return
 	# Verify silhouettes against the bake. A fully transparent BC7
 	# block can decode with one 8-bit step of alpha in its padding.
 	var source=Image.new()
 	check(source.load_png_from_buffer(FileAccess.get_file_as_bytes(ASSET+"Farben.png"))==OK and
 		source.get_size()==sheet.get_size(),"Verlustfreier Entwurf mit unveränderten Maßen")
-	var tray=BASICS+BOTANY+BUILD+WATER+COURT
+	var tray=BASICS+BOTANY+BUILD+WATER+COURT+RIMS
 	var icons={}
 	for i in tray.size():
 		var at=Vector2i((i%12)*128,(13+i/12)*128)
@@ -51,7 +52,7 @@ func colour_sheet():
 		var area=card.get_used_rect()
 		check(maxi(area.size.x,area.size.y)>=61,"Bild im Plan für "+tray[i])
 		icons[hash(card.get_data())]=true
-	check(icons.size()==55,"Eigene Symbole für jede Pflanze, jedes Bauwerk und die Eiche")
+	check(icons.size()==64,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
 	var row=0
 	for kind in PAINT:
 		var swatches={}
@@ -76,7 +77,8 @@ func _initialize():
 func verify():
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
-	var tests=BOTANY+BUILD+WATER+COURT+LINKS
+	var tests=BOTANY+BUILD+WATER+COURT+LINKS+RIMS
+	if "rims" in flags: tests=RIMS
 	if "court" in flags: tests=COURT+["WallLink"]
 	if "flora" in flags: tests=BOTANY
 	if "flowers" in flags: tests=BOTANY.slice(0,9)
@@ -107,6 +109,17 @@ func verify():
 				var v=arrays[Mesh.ARRAY_VERTEX][i]
 				if not v.is_finite() or not n.is_finite() or n.length_squared()<.9: invalid+=1
 			check(invalid==0,file+" mit "+str(invalid)+" ungültigen Normalen oder Positionen")
+			if kind in RIMS:
+				var styles={}
+				for uv in arrays[Mesh.ARRAY_TEX_UV2]:styles[roundi(uv.x)]=true
+				check(faces<=(148 if lod!="" else 1080),file+" mit wenigen Dreiecken je Beetseite")
+				check(bounds.position.x<-.486 and bounds.end.x>.486 and bounds.size.x<1.375 and
+					bounds.size.z<=.41 and bounds.end.y<=.57 and bounds.end.y>.125 and bounds.position.y<=.022,
+					file+" niedrig am Feldrand und im Gras verwurzelt")
+				if kind in RIMS.slice(0,5):
+					check(styles.has(17) and styles.has(18),file+" getrennte Blätter und Blüten für den Wind")
+				if kind=="RimLight":
+					check(styles.has(14) and styles.has(15) and styles.has(5),file+" beleuchtetes Glas, Kerze und Halter")
 			if kind in PAINT:
 				var present=false
 				for attr in arrays[Mesh.ARRAY_TEX_UV2]:

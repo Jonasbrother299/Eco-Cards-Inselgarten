@@ -21,6 +21,7 @@ internal partial class GardenStudio
 				if (!tile.Coord.Equals(default))
 				{
 					var sample = Plan.At(tile.Coord);
+					if (Edging) { SelectRim(sample.Rim); return true; }
 					_rotation = sample.Turn;
 					_tints[(int)sample.Tool]=sample.Tint;
 					Choose(sample.Tool);
@@ -57,10 +58,10 @@ internal partial class GardenStudio
 	{
 		if (_lastCell?.Equals(tile.Coord) == true) return;
 		var before = Plan;
-		_stroke = Plan.Stroke(_lastCell ?? tile.Coord,tile.Coord,Brush,_pattern);
+		_stroke = Plan.Stroke(_lastCell ?? tile.Coord,tile.Coord,Brush,_pattern,Edging);
 		_lastCell = tile.Coord;
 		if (Plan==before) return;
-		_sounds.Place(_tool);
+		_sounds.Place(BrushSound);
 		_tip.Hide();
 		Refresh();
 		_saved.Text = $"{Plan.Count}/60   ·   Esc bricht ab";

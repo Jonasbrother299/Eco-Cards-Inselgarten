@@ -125,11 +125,12 @@ internal partial class GardenStudio
 		}
 		else if (key.Keycode is >=Key.Key0 and <=Key.Key9)
 		{
-			Choose(GardenPiece.Slot(_tab,(int)key.Keycode-(int)Key.Key0));
+			PickSlot((int)key.Keycode-(int)Key.Key0);
 			if (_field==null) Select(NextField(Vector2.Zero));
 		}
 		else switch (key.Keycode)
 		{
+			case Key.U: ToggleEdging(); break;
 			case Key.D: StartGroup(); break;
 			case Key.C: ToggleColours(); break;
 			case Key.N: Projects(); break;
@@ -169,7 +170,7 @@ internal partial class GardenStudio
 				else Select(NextField(Vector2.Zero));
 				break;
 			case Key.Delete or Key.Backspace:
-				if (_field!=null) Commit(Plan.Stamp(_field.Data.Coord,default,_pattern));
+				if (_field!=null) Commit(Plan.Stamp(_field.Data.Coord,default,_pattern,Edging));
 				break;
 			default: return;
 		}

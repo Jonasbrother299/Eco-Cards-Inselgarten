@@ -16,6 +16,7 @@ internal partial class GardenMap
 	private Button _set, _focus, _move;
 	private HexCoord? _origin;
 	private readonly int[] _numbers = new int[GardenPiece.Count];
+	private readonly int[] _rims = new int[GardenEdging.Names.Length];
 	private readonly Label[] _counts = new Label[10];
 
 	internal void Build(HexCoord landing, GardenPaint art, Action place, Action focus, Action move, Action duplicate)
@@ -96,28 +97,36 @@ internal partial class GardenMap
 		if (changed)
 		{
 			Array.Clear(_numbers);
+			Array.Clear(_rims);
 			_roads=0;
 			foreach (var cell in GardenPlan.Fields)
 			{
 				var content=plan.At(cell);
 				int type=(int)content.Tool;
 				_numbers[type]++;
+				_rims[(int)content.Rim]++;
 				if (content.Path) _roads++;
 			}
-			_free.Text=_numbers[0] switch { 0=>"Alle Felder belegt", 1=>"Noch ein freies Feld", _=>$"{_numbers[0]} freie Felder" };
 			_linked=plan.PathsFrom(_landing);
 			_flow=new GardenWater(plan);
 		}
+		bool edging=tab==GardenEdging.Tab;
 		if (_tab!=tab || changed)
 		{
-			_heading.Text=GardenPiece.Pages[tab];
+			int free=edging ? _rims[0] : _numbers[0];
+			_free.Text=edging ? $"{60-free} mit Rand" : free switch
+			{
+				0=>"Alle Felder belegt", 1=>"Ein Feld frei", _=>$"{free} freie Felder"
+			};
+			_heading.Text=edging?"Beetränder":GardenPiece.Pages[tab];
 			for (int i=1;i<=GardenPiece.PerPage;i++)
 			{
-				var tool=GardenPiece.Slot(tab,i);
-				_counts[i].Text=_numbers[(int)tool].ToString();
+				var tool=edging?GardenTool.Erase:GardenPiece.Slot(tab,i);
+				_counts[i].Text=(edging?_rims[i]:_numbers[(int)tool]).ToString();
 				if (_tab==tab) continue;
-				_titles[i].Text=GardenPiece.Name(tool);
-				_thumbs[i].Texture=_art.Tool(new(tool,0));
+				var rim=edging ? (GardenRim)i : GardenRim.None;
+				_titles[i].Text=edging?GardenEdging.Name(rim):GardenPiece.Name(tool);
+				_thumbs[i].Texture=_art.Tool(new(tool,0,0,rim));
 			}
 			_tab=tab;
 		}
@@ -129,24 +138,27 @@ internal partial class GardenMap
 		_origin=origin;
 		var piece=plan.At(active);
 		bool oak=active.Equals(default);
-		bool empty=!oak && piece.Tool==GardenTool.Erase;
+		bool empty=!oak && piece.Empty;
 		_currentIcon.Texture=empty ? null : _art.Picture(piece);
 		_existing.Text=oak ? "Alte Eiche" : empty ? "Freie Wiese" : Describe(piece);
-		_placing.Text=Describe(_brush);
+		_placing.Text=edging && origin==null ? GardenEdging.Name(brush.Rim) : Describe(_brush);
 		_brushIcon.Texture=_art.Tool(brush);
-		bool same=piece==_brush;
+		bool Matches(GardenPiece old,GardenPiece next) => origin!=null ? old==next :
+			edging ? old.Rim==next.Rim : old==(next with { Rim=old.Rim });
+		bool same=Matches(piece,_brush);
 		int count=1;
 		if (!oak && pattern!=GardenPattern.Single)
 		{
 			Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
 			count=GardenPlan.Copies(active,brush,pattern,points);
 			for (int n=1;n<count;n++)
-				if (plan.At(points[n].At)!=points[n].Brush) same=false;
+				if (!Matches(plan.At(points[n].At),points[n].Brush)) same=false;
 		}
 		_set.Disabled=oak || same;
 		_set.Text=oak ? "Die Eiche bleibt" : same ? "Schon gesetzt" :
+			edging ? brush.Rim==0 ? "Rand weg   ·   Enter" : "Säumen   ·   Enter" :
 			brush.Tool==GardenTool.Erase ? "Entfernen   ·   Enter" :
-			count>1 ? $"{count} Felder   ·   Enter" : empty ? "Setzen   ·   Enter" :
+			count>1 ? $"{count} Felder   ·   Enter" : piece.Tool==GardenTool.Erase ? "Setzen   ·   Enter" :
 			piece.Tool==brush.Tool && piece.Tint!=brush.Tint ? "Färben  ·  Enter" :
 			piece.Tool==brush.Tool ? "Ausrichten  ·  Enter" : "Ersetzen   ·   Enter";
 		_move.Disabled=origin==null && (oak || empty);
@@ -170,6 +182,11 @@ internal partial class GardenMap
 			_pathTip.Text=_flow.Wet==0 ? "Setze eine Quelle oder einen Brunnen an den Bach." :
 				_flow.Wet<_flow.Total ? "Blau fließt. Den braunen Feldern fehlt der Zulauf." :
 				$"{_flow.Running} in Betrieb\n{_flow.Watered} Beete bewässert";
+		}
+		else if (edging && !_paths)
+		{
+			_pathCount.Text="Zweite Ebene   ·   U";
+			_pathTip.Text="Gleiche Ränder verbinden sich. Die Mitte bleibt frei bebaubar.";
 		}
 		else if (!_paths && project!=null)
 		{
@@ -196,9 +213,11 @@ internal partial class GardenMap
 
 	private static string Describe(GardenPiece p)
 	{
+		if (p.Tool==GardenTool.Erase && p.Rim!=0) return GardenEdging.Name(p.Rim);
 		string name=GardenPiece.Name(p.Tool);
 		if (p.Rotates) name+=$"\n{p.Turn*60}°";
 		if (p.Tint!=0) name+=(p.Rotates ? " · " : "\n")+GardenPaint.Names[p.Tint];
+		if (p.Rim!=0) name+="\n+ "+GardenEdging.Name(p.Rim);
 		return name;
 	}
 }

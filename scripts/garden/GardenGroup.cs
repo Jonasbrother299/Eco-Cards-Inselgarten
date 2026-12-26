@@ -15,7 +15,7 @@ internal sealed class GardenGroup
 	internal static int Distance(HexCoord a,HexCoord b) => Range(new(a.Q-b.Q,a.R-b.R));
 	private void Add(HexCoord p,GardenPiece piece)
 	{
-		if (piece.Tool==GardenTool.Erase) return;
+		if (piece.Empty) return;
 		_members.Add(p,piece);
 		Radius=Math.Max(Radius,Range(p));
 	}
@@ -67,7 +67,7 @@ internal sealed class GardenGroup
 		foreach (var p in GardenPlan.Fields)
 		{
 			var piece=packed.At(p);
-			if (piece.Tool==GardenTool.Erase) continue;
+			if (piece.Empty) continue;
 			if (p.Equals(CentreKey)) group.Add(default,piece);
 			else if (Range(p)<=2) group.Add(p,piece);
 			else return null;
@@ -93,7 +93,7 @@ internal sealed class GardenGroup
 			if (Range(cell)>GardenPlan.Radius) { outside++; continue; }
 			var previous=garden.At(cell);
 			if (previous==piece) continue;
-			if (previous.Tool!=GardenTool.Erase)
+			if (!previous.Empty)
 			{
 				occupied++;
 				if (!replace) continue;
