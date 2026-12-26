@@ -21,6 +21,23 @@ internal partial class GardenProps
 		return new(0,0,surface*8+left,512+surface*8+right);
 	}
 
+	// Only one of the three tiles owns a given vertex (corner 0 or 1).
+	// Match a common plank finish and keep mixed-colour junctions in oak.
+	private void JoinDeck(GardenPlan plan,HexTile tile,GardenPiece here,int joints)
+	{
+		for (int i=0;i<2;i++)
+		{
+			if ((joints & (1<<i))==0) continue;
+			var a=plan.At(HexDirections.GetNeighbor(tile.Coord,i));
+			var b=plan.At(HexDirections.GetNeighbor(tile.Coord,i+1));
+			int ink=GardenPaint.Ink(here);
+			if (ink!=GardenPaint.Ink(a) || ink!=GardenPaint.Ink(b)) ink=0;
+			var offset=GardenFootpath.Corner(i,_board.HexSize);
+			_items.Add(new("DeckJoint",new(Basis.Identity,tile.Position+new Vector3(offset.X,Surface,offset.Y)),
+				Coat.Wood,new(0,0,ink,0)));
+		}
+	}
+
 	private void Connect(HexCoord field,Transform3D pose,GardenPiece piece,GardenPlan plan,int path,int water)
 	{
 		if (path==0 && water==0 && !piece.Border && !piece.Lamp) return;

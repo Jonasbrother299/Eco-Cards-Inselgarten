@@ -19,6 +19,7 @@ public partial class BakeGarden : Node
 				(tool<=GardenTool.Fern && Section("flowers")) || (tool>=GardenTool.Cherry && tool<=GardenTool.Tomato && Section("trees")))
 				pieces.Add(tool.ToString());
 		}
+		if (Section("build") || Section("joint")) pieces.Add("DeckJoint");
 		if (Section("build")) pieces.AddRange(new[]{"DeckLink","FenceLink","HedgeLink","GarlandLink"});
 		if (args.Length>0 && Section("pavilion") && !Section("build")) pieces.Add("Pavilion");
 		if (Section("rims"))

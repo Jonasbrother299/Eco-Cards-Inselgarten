@@ -60,6 +60,20 @@ internal sealed class GardenFootpath
 		}
 	}
 
+	private static readonly Vector2[] Corners={
+		Vector2.Right,Vector2.FromAngle(-Pi/3),Vector2.FromAngle(-2*Pi/3),
+		Vector2.Left,Vector2.FromAngle(2*Pi/3),Vector2.FromAngle(Pi/3)
+	};
+	internal static Vector2 Corner(int edge,float size) => Corners[edge]*size;
+
+	internal static bool OnJoint(Vector2 point,float size,int mask,float radius)
+	{
+		for (int i=0;i<6;i++)
+			if ((mask & (1<<i))!=0 && point.DistanceSquaredTo(Corner(i,size))<radius*radius) return true;
+		return false;
+	}
+
+	private readonly Dictionary<HexCoord,int> _joints=new();
 	private readonly Vector2 _bridge;
 	private readonly Vector2 _origin;
 	private readonly GardenPlan _plan;
@@ -80,6 +94,7 @@ internal sealed class GardenFootpath
 		foreach (var cell in GardenPlan.Fields)
 		{
 			var obj = plan.At(cell);
+			if (obj.Terrace && plan.DeckJoints(cell) is >0 and var joints) _joints[cell]=joints;
 			if (obj.Tool is <=GardenTool.Mushroom or GardenTool.Stones or GardenTool.Boardwalk or
 				GardenTool.Channel or GardenTool.Pumpkin or GardenTool.Strawberry or
 				>=GardenTool.Lavender and <=GardenTool.Daisy or GardenTool.Lupin or GardenTool.Fern) continue;
@@ -224,6 +239,7 @@ internal sealed class GardenFootpath
 			var v = offset.Rotated(piece.Turn*Pi/3);
 			if (Abs(v.X)<.531f && Abs(v.Y)<.973f) return Footing.Deck;
 		}
+		if (_joints.TryGetValue(cell,out int mask) && OnJoint(offset,_size,mask,.414f)) return Footing.Deck;
 		int exits = _plan.Exits(cell);
 		for (int i=0;i<6;i++)
 		{

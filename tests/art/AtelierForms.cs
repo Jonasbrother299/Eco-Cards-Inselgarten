@@ -36,6 +36,7 @@ internal sealed partial class MillJoinery
 			case "Tomato": Tomato(); break;
 			case "Boardwalk": TimberPath(false); break;
 			case "DeckLink": TimberPath(true); break;
+			case "DeckJoint": DeckJoint(); break;
 			case "Fence": Picket(false); break;
 			case "FenceLink": Picket(true); break;
 			case "Hedge": Topiary(false); break;

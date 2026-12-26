@@ -73,6 +73,17 @@ internal sealed record GardenPlan
 		return mask;
 	}
 
+	// A bit refers to the vertex between two consecutive edges. An open
+	// footbridge has handrails and cannot form a triangular junction.
+	internal int DeckJoints(HexCoord at)
+	{
+		if (!At(at).Terrace) return 0;
+		int neighbors=0;
+		for (int edge=0;edge<6;edge++)
+			if (At(HexDirections.GetNeighbor(at,edge)).Terrace) neighbors|=1<<edge;
+		return neighbors & ((neighbors>>1)|(neighbors<<5));
+	}
+
 	// The map reports paved connections only. Grass stays walkable even
 	// when there is no continuous stone path to the bridge.
 	internal HashSet<HexCoord> PathsFrom(HexCoord start)

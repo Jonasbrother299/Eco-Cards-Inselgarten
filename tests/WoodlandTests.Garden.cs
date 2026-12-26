@@ -35,6 +35,23 @@ public partial class WoodlandTests
 	{
 		var bridge = new Transform3D(new Basis(Vector3.Up,Mathf.DegToRad(-75)),new(12.55938f,0,-3.36528f));
 		GardenFootpath Walk(GardenPlan design) => new(design,1.25f,Vector2.Zero,bridge,4.088f);
+		// Every shared vertex of three wooden tiles needs a continuous deck.
+		var hub=new HexCoord(-2,1);
+		var floor=new GardenPiece(GardenTool.Boardwalk,0);
+		for (int edge=0;edge<6;edge++)
+		{
+			var b=HexDirections.GetNeighbor(hub,edge);
+			var c=HexDirections.GetNeighbor(hub,(edge+1)%6);
+			var patio=new GardenPlan().Place(hub,floor).Place(b,floor).Place(c,floor);
+			var wood=Walk(patio);
+			var joint=(wood.Point(hub)+wood.Point(b)+wood.Point(c))/3;
+			foreach (var cell in new[]{hub,b,c})
+				Check(wood.Ground(joint.Lerp(wood.Point(cell),.042f))==Footing.Deck,
+					"Holztritt an der gemeinsamen Ecke dreier Planken "+edge+" · "+cell);
+			Check(Walk(patio.Place(c,default)).Ground(joint)==Footing.Grass &&
+				Walk(patio.Place(c,new(GardenTool.Footbridge,0))).Ground(joint)==Footing.Grass,
+				"Kein dreifacher Brettanschluss neben Gras oder offener Bachbrücke");
+		}
 		var trail = Walk(GardenIdeas.Make(0));
 		Check(trail.Ground(trail.Start)==Footing.Deck && trail.Safe(trail.Start),"Am Mühlsteg losgehen");
 		var view = new GardenView(trail.Start,-.25f,.2f,58,false);

@@ -51,7 +51,8 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	// Edge 5 faces +Z. Walkers can only leave a bridge along its deck.
 	private bool Open(int edge) => Path && (Tool is not (GardenTool.Footbridge or GardenTool.Gate) || (Turn+2)%3==edge%3);
 	internal bool Road(GardenPiece other,int edge) => Open(edge) && other.Open((edge+3)%6);
-	public bool Timber => Tool is GardenTool.Boardwalk or GardenTool.Pavilion or GardenTool.Footbridge or GardenTool.Pergola;
+	internal bool Terrace => Tool is GardenTool.Boardwalk or GardenTool.Pavilion or GardenTool.Pergola;
+	public bool Timber => Terrace || Tool==GardenTool.Footbridge;
 	public bool Seat => Tool is GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol;
 	public bool Rotates => Tool is GardenTool.Bench or GardenTool.Lantern or GardenTool.Arbor or GardenTool.Well
 		or GardenTool.Sunflower or GardenTool.Willow or GardenTool.Pavilion or GardenTool.Swing

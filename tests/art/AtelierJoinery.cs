@@ -37,6 +37,44 @@ internal sealed partial class MillJoinery
 		}
 	}
 
+	// A flush oak insert at a three-way seam, with six small pieces
+	// of marquetry. Reuse the same grain and stain as the joined boards.
+	private void DeckJoint()
+	{
+		const float height=.112f;
+		Rod(Y*.021f,Y*height,.439f,far?Wood:Beam,Finish.Oak,6);
+		for (int i=0;i<6;i++)
+		{
+			var tip=X.Rotated(Y,i*Pi/3);
+			var next=X.Rotated(Y,(i+1)*Pi/3);
+			var centre=Y*(height+.004f);
+			var outwards=(tip+next).Normalized();
+			if (far)
+			{
+				Polygon(new[]{centre,centre+.255f*tip,centre+.255f*next},Y,
+					i%2==0?Honey:Beam);
+				continue;
+			}
+			var start=Y*height;
+			var up=centre;
+			Face(start+tip*.439f,start+next*.439f,up+next*.409f,up+tip*.409f,
+				outwards+Y,Tint(Wood));
+			Polygon(new[]{up,up+tip*.409f,up+next*.409f},Y,OiledPlank(i));
+			// Joined rhombi form a rosette with the grain along each ray.
+			var o=up+.0025f*Y;
+			var left=o+tip*.14f;
+			var right=o+next*.14f;
+			var leaf=o+outwards*.285f;
+			Polygon(new[]{o,leaf,left},Y,Honey.Lightened(.11f));
+			Polygon(new[]{o,leaf,right},Y,Honey.Darkened(.12f));
+			if (i%2==0)
+			{
+				var nail=tip*.335f;
+				Rod(nail+Y*.114f,nail+Y*.121f,.022f,Oxide,Finish.Iron,6);
+			}
+		}
+	}
+
 	private void Picket(bool link)
 	{
 		if (!link)

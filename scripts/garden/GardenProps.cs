@@ -157,10 +157,13 @@ internal partial class GardenProps : Node3D
 				Border(plan,tile,piece.Rim,rim,old.Rim==piece.Rim ? previous : 0,animate && before!=null);
 			}
 			int path=plan.Exits(field), water=GardenWater.Outlets(plan,field), banks=GardenWater.Banks(plan,field);
+			int joints=piece.Terrace ? plan.DeckJoints(field) : 0;
 			if (old!=piece || rim!=previous || (before?.Exits(field)??0)!=path ||
+				(old.Terrace && before.DeckJoints(field)!=joints) ||
 				(old.Water && before!=null && (GardenWater.Outlets(before,field)!=water ||
 					GardenWater.Banks(before,field)!=banks)))
-				Meadow(tile,piece,path,water,banks,rim);
+				Meadow(tile,piece,path,water,banks,rim,joints);
+			if ((joints&3)!=0) JoinDeck(plan,tile,piece,joints);
 			if (piece.Tool<GardenTool.Stones)
 			{
 				_motion.Remove(field);

@@ -72,6 +72,18 @@ func run():
 					masks.append(code_word>>6)
 		masks.sort()
 		check(masks==[2,2,17,18],"Gemeinsame Ränder auch beim gedrehten Schilf "+str(masks))
+	await key(KEY_ESCAPE)
+	await enter_code("Garten2-C"+"S.S.S......."+"S.S."+"..".repeat(52))
+	press("Apply")
+	await process_frame
+	check(batch_count("DeckJoint")==3,"Genau ein Einsatz je Dreieck in der Terrasse")
+	await key(KEY_ESCAPE)
+	await enter_code("Garten2-C"+"S.S.S......."+"..S."+"..".repeat(52))
+	press("Apply")
+	await process_frame
+	check(batch_count("DeckJoint")==1,"Beim Öffnen der Terrasse lösen sich beide Anschlüsse am entfernten Feld")
+	await key(KEY_Z,true)
+	check(batch_count("DeckJoint")==3,"Nach Rücknahme wieder genau drei Ecken")
 	await home()
 	print("PASS ",checks," Prüfungen zu Bauten und Verbindungen")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

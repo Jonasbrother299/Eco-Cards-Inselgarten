@@ -8,7 +8,7 @@ const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Wat
 const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
 const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
 const RIMS := ["RimChickweed","RimStar","RimCrocus","RimFeather","RimClover","RimPebble","RimWicker","RimTimber","RimLight"]
-const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink","WallLink"]
+const LINKS := ["DeckLink","FenceLink","HedgeLink","GarlandLink","WaterLink","WallLink","DeckJoint"]
 # Row order of the icon sheet. IDs select the petal, roof, canvas or
 # other finish to tint, in the same shader that renders an edited garden.
 const PAINT := {
@@ -83,7 +83,7 @@ func verify():
 	if "flora" in flags: tests=BOTANY
 	if "flowers" in flags: tests=BOTANY.slice(0,9)
 	if "trees" in flags: tests=BOTANY.slice(9)
-	if "build" in flags: tests=BUILD+LINKS.slice(0,4)
+	if "build" in flags: tests=BUILD+LINKS.slice(0,4)+["DeckJoint"]
 	if "water" in flags: tests=WATER+["WaterLink"]
 	for kind in tests:
 		var whole := 0
@@ -159,6 +159,10 @@ func verify():
 					if int(finish.x) in [2,7] and absf(at.x)<.526 and absf(at.z)<.854 and at.y>.17-.088*at.z*at.z:
 						clear=false
 				check(clear,file+" Boden ohne Ufersteine oder Klee auf den Brettern")
+			if kind=="DeckJoint":
+				check(faces<=(155 if lod=="" else 30) and bounds.size.x>.72 and bounds.size.z>.68 and
+					bounds.end.y>=.105 and bounds.end.y<=.134 and bounds.position.y<=.032,
+					file+" schließt nur die Fugen der drei Wege und liegt über den Nägeln")
 			if kind in ["Boardwalk","DeckLink"]:
 				var tones={}
 				var brightness=0.

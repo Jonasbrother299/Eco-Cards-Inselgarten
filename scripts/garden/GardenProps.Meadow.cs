@@ -7,7 +7,7 @@ internal partial class GardenProps
 
 	// Tile variants can be rotated independently of the furniture. Express
 	// the six possible outgoing paths in board space, then test in metres.
-	private void Meadow(HexTile tile,GardenPiece prop,int exits,int water,int banks,int rim)
+	private void Meadow(HexTile tile,GardenPiece prop,int exits,int water,int banks,int rim,int joints)
 	{
 		if (prop.Tool<GardenTool.Stones && rim==0)
 		{
@@ -78,6 +78,7 @@ internal partial class GardenProps
 			};
 			if (footprint) return true;
 			var p = new Vector2(v.X,v.Z);
+			if (joints!=0 && GardenFootpath.OnJoint(p,_board.HexSize,joints,.525f)) return true;
 			foreach (var (ray,width) in paths)
 				if (ray.Dot(p)>=0 && Abs(ray.Cross(p)) < width) return true;
 			return false;
