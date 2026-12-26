@@ -31,7 +31,7 @@ internal partial class GardenStudio
 			("Klick oder Enter", "Setzen oder ersetzen"),
 			("Umschalt + Ziehen", "Malen, mit Esc abbrechen"),
 			("Strg + Klick","Objekt, Farbe und Winkel holen"),
-			("M  /  Alt + Ziehen","Versetzen oder tauschen"),
+			("M  /  D","Versetzen / Gruppe kopieren"),
 			("X","Einzeln, Spiegel, Dreier, Kranz"),
 			("R  /  C","Drehen / Farbkasten öffnen"),
 			("Entf  /  0","Entfernen  /  Spaten wählen"),
@@ -92,7 +92,7 @@ internal partial class GardenStudio
 			"Ein bewässertes Hochbeet füllt den dritten Korb. Wähle im Wasserplan K den Stand mit rechts, um seine Lieferanten zu sehen.");
 		_helpNext = Action(_help,"HelpNext","",935,693,385,65,21,() => HelpPage(_keys.Visible?1:_waterHelp.Visible?2:0));
 		_closeHelp = Action(_help,"BackToMenu","Zurück   ·   Esc",52,693,267,65,23,ClosePage,true);
-		Text(_help,"Beim Spaziergang setzt du dich mit E auf eine Bank oder Schaukel. Am Steg öffnet E die Werkstatt.",345,678,562,92,19,Fog,wrap:true);
+		Text(_help,"Mit D kopierst du Gruppen aus mehreren Feldern. Strg+V holt die letzte Gruppe zurück. Am Steg öffnet E die Werkstatt.",345,678,562,92,19,Fog,wrap:true);
 	}
 
 	private void HelpPage(int page)

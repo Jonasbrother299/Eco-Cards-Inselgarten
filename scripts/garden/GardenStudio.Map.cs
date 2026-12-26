@@ -38,7 +38,7 @@ internal partial class GardenStudio
 			_map = new GardenMap { Name = "GardenMap" };
 			_mapLayer.AddChild(_map);
 			_map.Build(_trail.LandingTile?.Coord ?? default,_art,
-				() => { if (_field!=null) Put(_field.Coord); },Focus,Pickup);
+				() => { if (_field!=null) Put(_field.Coord); },Focus,Pickup,StartGroup);
 		}
 		_mapLayer.Visible = !OnMap;
 		_guide.Visible = !OnMap;

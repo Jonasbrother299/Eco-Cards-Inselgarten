@@ -18,7 +18,7 @@ internal partial class GardenMap
 	private readonly int[] _numbers = new int[GardenPiece.Count];
 	private readonly Label[] _counts = new Label[10];
 
-	internal void Build(HexCoord landing, GardenPaint art, Action place, Action focus, Action move)
+	internal void Build(HexCoord landing, GardenPaint art, Action place, Action focus, Action move, Action duplicate)
 	{
 		_landing = landing;
 		MouseFilter = MouseFilterEnum.Ignore;
@@ -26,7 +26,10 @@ internal partial class GardenMap
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		_stock = Panel(this,0,0,324,547,Ink,22,2);
 		_heading=Text(_stock,"",25,12,279,51,30,Paper,true);
-		_free = Text(_stock,"",26,60,270,35,21,Mint);
+		_free = Text(_stock,"",25,60,177,35,19,Mint);
+		var groups=Action(_stock,"GroupMode","Gruppe · D",201,55,108,46,17,duplicate);
+		groups.FocusMode=FocusModeEnum.None;
+		groups.TooltipText="Kopiere ein Beet mit einem oder zwei Ringen. Drehe, spiegle und bewahre es für weitere Gärten auf.";
 		_art=art;
 		for (int i=1;i<=GardenPiece.PerPage;i++)
 		{
@@ -67,6 +70,9 @@ internal partial class GardenMap
 		},x,y,size,size);
 	}
 
+	internal Vector2 LeftMargin => _stock.Position;
+	internal Vector2 RightMargin => _detail.Position;
+
 	private void Arrange()
 	{
 		float margin = Max(35,(Size.X-1500)*.5f+44);
@@ -78,7 +84,14 @@ internal partial class GardenMap
 	internal void Present(GardenPlan plan,HexCoord active,GardenPiece brush,int tab,GardenPattern pattern,
 		bool paths,bool water,HexCoord? origin,GardenProject project)
 	{
-		bool changed=!plan.SameBeds(_plan);
+		bool changed=_groupSource!=null || !plan.SameBeds(_plan);
+		if (_groupSource!=null)
+		{
+			_groupSource=null;
+			_placingGroup=null;
+			_stock.Show();
+			_detail.Show();
+		}
 		_plan=plan;
 		if (changed)
 		{

@@ -8,6 +8,10 @@ using static Godot.Mathf;
 internal partial class GardenMap : Control
 {
 	private GardenPlan _plan;
+	private GardenPlan _groupSource;
+	private GardenGroup _placingGroup;
+	private int _area;
+	private bool _fits;
 	private HexCoord _landing, _active;
 	private HexCoord? _hovered;
 	private GardenPiece _brush;
@@ -48,8 +52,11 @@ internal partial class GardenMap : Control
 		// pairs. Resolve a tie towards the centre to avoid diagonal drift.
 		float best = float.MaxValue;
 		HexCoord chosen = at;
-		foreach (var cell in GardenPlan.Fields)
+		// The oak can be a pivot for a wreath with an empty centre.
+		int first=_groupSource!=null?-1:0;
+		for (int i=first;i<GardenPlan.Fields.Count;i++)
 		{
+			var cell=i<0?default:GardenPlan.Fields[i];
 			var step = Flat(cell)-Flat(at);
 			float ahead = step.Dot(direction);
 			float lateral = Abs(step.Cross(direction));
@@ -58,6 +65,37 @@ internal partial class GardenMap : Control
 			if (score<best) { best=score; chosen=cell; }
 		}
 		return chosen;
+	}
+
+	internal void ShowGroup(GardenPlan garden,HexCoord centre,int radius,GardenGroup group,GardenGroup.Placement preview)
+	{
+		_stock.Hide();
+		_detail.Hide();
+		_active=centre;
+		_area=radius;
+		_groupSource=garden;
+		_placingGroup=group;
+		_fits=preview.Fits;
+		_plan=preview.Preview??garden;
+		_brush=default;
+		_pattern=GardenPattern.Single;
+		_paths=_water=false;
+		_origin=null;
+		QueueRedraw();
+	}
+
+	private Color? MarkGroup(HexCoord cell)
+	{
+		if (_groupSource==null) return null;
+		if (_placingGroup==null)
+			return GardenGroup.Distance(cell,_active)<=_area ? new Color("ffe3a2") : null;
+		var stamp=_placingGroup.At(_active,cell);
+		if (stamp.Tool==GardenTool.Erase) return null;
+		if (!_fits) return Danger;
+		var current=_groupSource.At(cell);
+		if (current==stamp) return Paper;
+		if (current.Tool==GardenTool.Erase) return Water;
+		return _plan.At(cell)==current ? Gold : new Color("ffa772");
 	}
 
 	public override void _Draw()
@@ -76,7 +114,7 @@ internal partial class GardenMap : Control
 		Coast(1.16f,new("987056"));
 		Coast(1.03f,Slate);
 		Bridge();
-		_shapes.Hex(Center,r*.967f,new Color("edca76"));
+		_shapes.Hex(Center,r*.967f,MarkGroup(default)??new Color("edca76"));
 		System.Span<(HexCoord At,GardenPiece Brush)> points=stackalloc (HexCoord,GardenPiece)[6];
 		var at=_hovered??_active;
 		bool market=_water && _plan.At(_active).Tool==GardenTool.Market;
@@ -105,9 +143,16 @@ internal partial class GardenMap : Control
 			}
 			for (int n=1;n<copies;n++)
 				if (points[n].At.Equals(cell)) { hovered=true; fill=Gold; break; }
+			var ring=MarkGroup(cell);
+			if (ring is { } tone)
+			{
+				_shapes.Hex(p,r,tone);
+				fill=fill.Lerp(tone,.53f);
+			}
+			else if (_groupSource!=null) fill=fill.Lerp(Slate,.436f);
 			if (hovered) _shapes.Hex(p,r,Colors.White);
 			if (selected) _shapes.Hex(p,r,Gold);
-			_shapes.Hex(p,r*(selected ? .798f : hovered ? .84f : .942f),selected?Paper:fill);
+			_shapes.Hex(p,r*(selected ? .798f : hovered || ring.HasValue ? .827f : .942f),selected?Paper:fill);
 			if (piece.Tool==GardenTool.Erase)
 				_shapes.Dot(p,r*.064f,fill.Darkened(.22f));
 			if (piece.Glows && _plan.Evening && !_water)
@@ -144,7 +189,9 @@ internal partial class GardenMap : Control
 			}
 		}
 		_shapes.Draw(GetCanvasItem());
-		if (_active.Equals(default)) DrawArc(Center,r*.76f,0,Tau,36,Ink,2.1f,true);
+		if (_groupSource!=null)
+			DrawArc(Point(_active),r*.761f,0,Tau,36,Ink,2.4f,true);
+		else if (_active.Equals(default)) DrawArc(Center,r*.76f,0,Tau,36,Ink,2.1f,true);
 	}
 
 	private void Coast(float size,Color tone)
