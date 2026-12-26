@@ -24,13 +24,13 @@ internal partial class GardenProps
 			}
 			var old=Parts[slot];
 			if (old.Kind==kind && old.Paint==paint && old.Pose==pose && old.Data==data) return;
-			old.Detach();
+			old.Remove();
 			Parts[slot]=new(kind,pose,paint,data);
 		}
 
 		internal void End()
 		{
-			for (int i=_cursor;i<Parts.Count;i++) Parts[i].Detach();
+			for (int i=_cursor;i<Parts.Count;i++) Parts[i].Remove();
 			if (_cursor<Parts.Count) Parts.RemoveRange(_cursor,Parts.Count-_cursor);
 			_cursor=0;
 		}

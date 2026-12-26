@@ -9,7 +9,9 @@ internal partial class GardenProps : Node3D
 	private readonly List<Item> _items = new(96);
 	private readonly List<Vector3> _lanterns = new();
 	private readonly List<Vector3> _halos = new();
-	private readonly Dictionary<(string Kind,bool Far),DetailBatch> _groups = new();
+	private readonly Dictionary<(string Kind,bool Far,bool Shadow),DetailBatch> _groups = new();
+	private Node3D _shadows;
+	private float _shadeRadius;
 	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[(int)Coat.Edge+1,2];
 	private readonly MeshInstance3D[] _preview = new MeshInstance3D[6];
 	private readonly Dictionary<HexCoord,Animation> _motion = new();
@@ -38,7 +40,18 @@ internal partial class GardenProps : Node3D
 		public readonly Vector3 Centre = kind.EndsWith("Link") ? pose.Origin+pose.Basis.Z*(kind=="WaterLink"?.5f:1.08253f) :
 			paint==Coat.Harbour && kind!="Windtower" ? pose.Origin+pose.Basis.Z*(kind.StartsWith("Span",System.StringComparison.Ordinal)?5.46f:1.737f) : pose.Origin;
 		public readonly Coat Paint = paint;
-		public bool Far = true;
+		// Keep tiny links and borders in the ordinary pass. A tall flower,
+		// wheel or house can cast a simpler shadow long before its visible
+		// mesh changes, without setting up a second visible surface.
+		public readonly DetailBatch.Part Shadow=paint==Coat.Edge || kind=="DeckJoint" ||
+			kind.EndsWith("Link",System.StringComparison.Ordinal) ? null : new(pose,data);
+		public bool Far=true, Simple=true;
+
+		public void Remove()
+		{
+			Detach();
+			Shadow?.Detach();
+		}
 	}
 
 	private readonly record struct Animation(GardenTool Tool,float Born,GardenDrive Drive,GardenHarvest Harvest=default,float Bloom=0);
@@ -52,6 +65,9 @@ internal partial class GardenProps : Node3D
 		_landing=landing;
 		_camera = camera;
 		var detail = _board.GetTileView(default).GraphicsDetailLevel;
+		_shadows=new Node3D { Name="Schatten" };
+		AddChild(_shadows);
+		_shadeRadius=detail==GraphicsDetail.Full ? 6.73f : detail==GraphicsDetail.Balanced ? 4.65f : 3.313f;
 		_threshold = detail == GraphicsDetail.Full ? 17f : detail == GraphicsDetail.Balanced ? 14f : 11f;
 		string[] shaders = { "garden","botany","joinery","waterworks","canopy","courtyard","harbour","village","edging" };
 		var brush = GD.Load<Texture2D>("res://shaders/leaves/windnoise.tres");
@@ -285,38 +301,52 @@ internal partial class GardenProps : Node3D
 		if (cut || (Lit && _lanterns.Count>_lights.Length && eye!=_eye))
 			LightNearest(eye,cut || eye.DistanceSquaredTo(_eye)>9);
 		_eye = eye;
-		// Two batches per piece at most. A small hysteresis prevents repeated
-		// switches when the camera settles on a boundary.
+		// Separate the two thresholds. The original, animated mesh is
+		// always used for the nearest shadows. The visible batch can cross
+		// independently further out. A dead band prevents oscillation.
 		bool upload=changed;
 		foreach (var item in _items)
 		{
+			float d=eye.DistanceSquaredTo(item.Centre);
 			float radius=(item.Paint==Coat.Edge ? _threshold*.48f : _threshold)+(item.Far?-.48f:.48f);
-			bool far=eye.DistanceSquaredTo(item.Centre)>radius*radius;
-			if (item.Owner!=null && item.Far==far) continue;
-			upload=true;
-			item.Far=far;
-			var key=(item.Kind,item.Far);
-			if (!_groups.TryGetValue(key,out var group))
+			bool far=d>radius*radius;
+			if (item.Owner==null || item.Far!=far)
 			{
-				var model = new MultiMeshInstance3D
-				{
-					Name = key.Kind+(key.Far?"Insel":""), MaterialOverride = _paint[(int)item.Paint,key.Far?1:0],
-					// Include the full vertical sweep of a rising lighthouse.
-					ExtraCullMargin = item.Paint==Coat.Edge && item.Data.B>0 ? 3.64f : .52f,
-					CastShadow=item.Paint==Coat.Edge && key.Far ? GeometryInstance3D.ShadowCastingSetting.Off :
-						GeometryInstance3D.ShadowCastingSetting.On,
-					Multimesh = new MultiMesh
-					{
-						TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData=true,
-						Mesh = GD.Load<Mesh>(Asset(key.Kind,key.Far))
-					}
-				};
-				AddChild(model);
-				_groups[key]=group=new DetailBatch(new(model));
+				item.Far=far;
+				Batch(item,far,false).Add(item);
+				upload=true;
 			}
-			group.Add(item);
+			if (item.Shadow==null) continue;
+			float cutoff=_shadeRadius+(item.Simple?-.339f:.339f);
+			bool simple=d>cutoff*cutoff;
+			if (item.Shadow.Owner!=null && item.Simple==simple) continue;
+			item.Simple=simple;
+			Batch(item,simple,true).Add(item.Shadow);
+			upload=true;
 		}
 		if (upload)
 			foreach (var group in _groups.Values) group.Submit();
+	}
+
+	private DetailBatch Batch(Item item,bool far,bool shadow)
+	{
+		var key=(item.Kind,far,shadow);
+		if (_groups.TryGetValue(key,out var existing)) return existing;
+		bool cast=item.Shadow==null && !(item.Paint==Coat.Edge && far);
+		var model = new MultiMeshInstance3D
+		{
+			Name=item.Kind+(far?"Insel":""),MaterialOverride=_paint[(int)item.Paint,far?1:0],
+			// Include the full vertical sweep of a rising lighthouse.
+			ExtraCullMargin=item.Paint==Coat.Edge && item.Data.B>0 ? 3.64f : .52f,
+			CastShadow=shadow ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly :
+				cast ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+			Multimesh = new MultiMesh
+			{
+				TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseCustomData=true,
+				Mesh=GD.Load<Mesh>(Asset(item.Kind,far))
+			}
+		};
+		(shadow?_shadows:this).AddChild(model);
+		return _groups[key]=new DetailBatch(new(model));
 	}
 }

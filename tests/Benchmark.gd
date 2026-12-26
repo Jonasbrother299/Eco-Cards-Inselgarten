@@ -4,6 +4,9 @@ extends SceneTree
 # mix as a stable baseline. The layered island uses sixty distinct pieces,
 # all nine borders, a connected pond and five landings on a rainy evening.
 const FULL = {
+	"market":"Garten4-8G.1H..r.....6..4..b1.3.MX119.Gs1....21Gue.c..9.GGfG9.GK.4D..d..r..EW59.G9.GBZM...2fMtm..1G9.GFeM9.G3.G4.JG..c..1.G9.M9.MG1HA..E.2b1.3.GAoG9.MGXG74.A.2J.39.M4mJF.11.G...9.M..H......",
+	"village":"Garten4-9...B5.6.G...5WG6.G6.G6.G1.GB1M8.G1.G6.G6.GwD79.G9.G9m.6.G6.Gc..1.G9.GC1GE9MB2MB1.w12c..6.G9.G9.G9.G...6.Gc..6.Gr..A2GDjHEXMA..6.Gb1.B.G9.M9.35WJEoG6.G2..9.MEWM8.G3.G1.G9.MA.2.1G...",
+	"plaza":"Garten4-E...A..71....1.GM..K.1BXMB.H9.PBZML.1J..9.MAnMHWP9.Pr.14..f..X1.9.M9.M9.P9.PEaJ...b1.d..v..AYP9.PB4ML.1L.1c..te.u..9.PB5H9.P......eW.u..9.P9.PG4Gr.1De2N1.AYPB5GEZJA..6..9.P.1Gr.....",
 	"edgings":"Garten3-T_.2M.74.3J.8x.4w28Z14k19K.5q.1-.6L.5X11W.6T.2o.7n.3R.8O.2p17P.3Q.8l24s.9B25z.1N.8b.4v.9t.5V.6Y.26.7a.3f.1e.6u.2d.7g235.8A.4y.9j.3c.8h.4829i55751r.69.5G.1m26U.2H.7E.3I.7S.3F.8D.4C.9",
 	"flowers":"Garten2-8A.F8CGHOEeBpG.D8AOFWCeHmE8BHGODWAmF.C8HGEWBjGmD.AGFOCWHeE.BBGGDOAeFmC.H8EOBXGeDmA8FGCOHWEmB5G8DGAWFeCmH.EGBRGWDeA.F8CGHO",
 	"grove":"Garten2-8J.K.L.M.N4J.K.L.M.N5J.K.L.M.N.J.K.L.M.N1J.K.L.M.N2J.K.L.M.N3J.K.L.M.N4J.K.L.M.N5J.K.L.M.N.J.K.L.M.N1J.K.L.M.N2J.K.L.M.N3",
