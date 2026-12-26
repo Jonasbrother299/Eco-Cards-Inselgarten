@@ -283,17 +283,17 @@ internal sealed class GardenFootpath
 		if (OnDeck(here,out var z) && z<=_span || Dock(here).HasValue) return Footing.Deck;
 		var cell = Nearest(here);
 		var piece = _plan.At(cell);
-		if (!piece.Path) return Footing.Grass;
+		if (!piece.Path && !piece.HasDoor) return Footing.Grass;
 		var surface = piece.Timber ? Footing.Deck : Footing.Rock;
 		var offset = here-Point(cell);
-		if (offset.LengthSquared()<(piece.Timber ? .381f : .196f)) return surface;
+		if (piece.Path && offset.LengthSquared()<(piece.Timber ? .381f : .196f)) return surface;
 		if (piece.Tool==GardenTool.Footbridge)
 		{
 			var v = offset.Rotated(piece.Turn*Pi/3);
 			if (Abs(v.X)<.531f && Abs(v.Y)<.973f) return Footing.Deck;
 		}
 		if (_joints.TryGetValue(cell,out int mask) && OnJoint(offset,_size,mask,.414f)) return Footing.Deck;
-		int exits = _plan.Exits(cell);
+		int exits = _plan.Paving(cell);
 		for (int i=0;i<6;i++)
 		{
 			if ((exits&(1<<i))==0) continue;

@@ -21,6 +21,7 @@ internal partial class GardenStudio
 	private void UpdatePreview()
 	{
 		if (Grouping) { ShowGroup(); return; }
+		if (Routing) { ShowRoute(); return; }
 		var piece=_origin is { } coord ? Plan.At(coord) : Brush;
 		var pattern=_origin==null ? _pattern : GardenPattern.Single;
 		var project=ShowProject();
@@ -89,6 +90,11 @@ internal partial class GardenStudio
 			if (GroupInput(e)) GetViewport().SetInputAsHandled();
 			return;
 		}
+		if (Routing)
+		{
+			if (RouteInput(e)) GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (_stroke==null && !_swatches.Visible && e is InputEventKey { Pressed:true,Echo:false } shortcut &&
 			(shortcut.CtrlPressed || shortcut.MetaPressed) && shortcut.Keycode is Key.C or Key.V)
 		{
@@ -142,6 +148,7 @@ internal partial class GardenStudio
 			case Key.I: Catalogue(); break;
 			case Key.U: ToggleEdging(); break;
 			case Key.D: StartGroup(); break;
+			case Key.W: StartRoute(); break;
 			case Key.C: ToggleColours(); break;
 			case Key.N: Projects(); break;
 			case Key.M: Pickup(); break;
@@ -190,6 +197,11 @@ internal partial class GardenStudio
 	public override void _UnhandledInput(InputEvent e)
 	{
 		if (InCatalogue || _menu.Visible || _walk!=null || _flight!=null || _swatches.Visible) return;
+		if (Routing)
+		{
+			RoutePointer(e);
+			return;
+		}
 		if (Grouping)
 		{
 			if (e is InputEventMouseMotion cursor) _map.Hover(Hit(cursor.Position)?.Coord);

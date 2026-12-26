@@ -19,16 +19,19 @@ internal partial class GardenMap
 	private readonly int[] _rims = new int[GardenEdging.Names.Length];
 	private readonly Label[] _counts = new Label[10];
 
-	internal void Build(HexCoord landing, GardenPaint art, Action place, Action focus, Action move, Action duplicate)
+	internal void Build(HexCoord landing, GardenPaint art, Action place, Action focus, Action move, Action duplicate, Action planRoute)
 	{
 		_landing = landing;
 		MouseFilter = MouseFilterEnum.Ignore;
 		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		_stock = Panel(this,0,0,324,547,Ink,22,2);
-		_heading=Text(_stock,"",25,12,279,51,30,Paper,true);
-		_free = Text(_stock,"",25,60,177,35,19,Mint);
-		var groups=Action(_stock,"GroupMode","Gruppe · D",201,55,108,46,17,duplicate);
+		_heading=Text(_stock,"",21,12,174,49,24,Paper,true);
+		_free = Text(_stock,"",22,59,171,35,18,Mint);
+		var routes=Action(_stock,"RouteMode","Planer · W",196,10,113,43,17,planRoute);
+		routes.FocusMode=FocusModeEnum.None;
+		routes.TooltipText="Wege, Bäche oder Zäune mit Start und Ziel anlegen. Über dem Bach entsteht eine Brücke.";
+		var groups=Action(_stock,"GroupMode","Gruppe · D",196,58,113,43,17,duplicate);
 		groups.FocusMode=FocusModeEnum.None;
 		groups.TooltipText="Kopiere ein Beet mit einem oder zwei Ringen. Drehe, spiegle und bewahre es für weitere Gärten auf.";
 		_art=art;
@@ -85,9 +88,12 @@ internal partial class GardenMap
 	internal void Present(GardenPlan plan,HexCoord active,GardenPiece brush,int tab,GardenPattern pattern,
 		bool paths,bool water,HexCoord? origin,GardenProject project)
 	{
-		bool changed=_groupSource!=null || !plan.SameBeds(_plan);
-		if (_groupSource!=null)
+		bool changed=_groupSource!=null || _routeSource!=null || !plan.SameBeds(_plan);
+		if (_groupSource!=null || _routeSource!=null)
 		{
+			_routeSource=null;
+			_track=null;
+			_routeMarks=null;
 			_groupSource=null;
 			_placingGroup=null;
 			_stock.Show();

@@ -131,7 +131,7 @@ internal partial class GardenStudio
 
 	private void Drop(string[] paths)
 	{
-		if (InCatalogue || Grouping || _flight!=null || _walk!=null || GetTree().Paused || _confirm.IsVisibleInTree() || _stroke != null || paths.Length!=1 ||
+		if (InCatalogue || Grouping || Routing || _flight!=null || _walk!=null || GetTree().Paused || _confirm.IsVisibleInTree() || _stroke != null || paths.Length!=1 ||
 			!paths[0].EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return;
 		if (!_menu.Visible) Menu();
 		_help.Hide();

@@ -154,13 +154,13 @@ internal partial class GardenMap : Control
 			}
 			for (int n=1;n<copies;n++)
 				if (points[n].At.Equals(cell)) { hovered=true; fill=Gold; break; }
-			var ring=MarkGroup(cell);
+			var ring=MarkGroup(cell)??MarkRoute(cell);
 			if (ring is { } tone)
 			{
 				_shapes.Hex(p,r,tone);
 				fill=fill.Lerp(tone,.53f);
 			}
-			else if (_groupSource!=null) fill=fill.Lerp(Slate,.436f);
+			else if (_groupSource!=null || _track?.Valid==true) fill=fill.Lerp(Slate,.436f);
 			if (hovered) _shapes.Hex(p,r,Colors.White);
 			if (selected) _shapes.Hex(p,r,_brush.Fits(cell)?Gold:Danger);
 			_shapes.Hex(p,r*(selected ? .798f : hovered || ring.HasValue ? .827f : .942f),selected?Paper:fill);
@@ -172,6 +172,7 @@ internal partial class GardenMap : Control
 				_shapes.Dot(p,r*.628f,new("ffe486"));
 		}
 		Connections();
+		DrawRoute();
 		_shapes.Draw(GetCanvasItem());
 		// All marker images, including painted variants, share the same atlas.
 		Picture(Center,default,r*1.62f,Colors.White);
@@ -204,7 +205,8 @@ internal partial class GardenMap : Control
 			}
 		}
 		_shapes.Draw(GetCanvasItem());
-		if (_groupSource!=null)
+		if (_routeSource!=null) DrawStops();
+		else if (_groupSource!=null)
 			DrawArc(Point(_active),r*.761f,0,Tau,36,Ink,2.4f,true);
 		else if (_active.Equals(default)) DrawArc(Center,r*.76f,0,Tau,36,Ink,2.1f,true);
 	}
@@ -267,7 +269,7 @@ internal partial class GardenMap : Control
 		foreach (var cell in GardenPlan.Fields)
 		{
 			var piece=_plan.At(cell);
-			if (!piece.Path && !piece.Water && !piece.Lamp && !piece.Border) continue;
+			if (!piece.Path && !piece.HasDoor && !piece.Water && !piece.Lamp && !piece.Border) continue;
 			var point=Point(cell);
 			var road=_paths ? _linked.Contains(cell)?Spruce:new("85412d") : new("9e896d");
 			for (int i=0;i<3;i++)
@@ -290,7 +292,7 @@ internal partial class GardenMap : Control
 							_shapes.Strip(hub,hub-d.Rotated(.733f*sign)*r*.261f,r*.078f,Ink);
 					}
 				}
-				if (piece.Road(other,i) && !_water) _shapes.Strip(point,end,r*.219f,road);
+				if (piece.Paved(other,i) && !_water) _shapes.Strip(point,end,r*.219f,road);
 				else if (!_paths && !_water)
 				{
 					if (piece.Cord(other)) _shapes.Strip(point,end,r*.106f,Gold);

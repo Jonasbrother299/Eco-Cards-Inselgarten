@@ -39,7 +39,7 @@ internal partial class GardenStudio
 		});
 		Column(710,"Ansicht",new[]
 		{
-			("B  /  L  /  K","Gartenplan, Wege, Wasserplan"),
+			("B  /  W  /  L  /  K","Plan, Bauplaner, Wege, Wasser"),
 			("Pfeile, Rechtsklick","Im Plan ein Feld wählen"),
 			("Ziehen links / rechts","Verschieben / drehen"),
 			("Mausrad","Ein- und auszoomen"),

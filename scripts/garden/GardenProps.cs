@@ -143,7 +143,7 @@ internal partial class GardenProps : Node3D
 				int exits=0;
 				if (look.Tool==GardenTool.Boardwalk && plan!=null)
 					for (int edge=0;edge<6;edge++)
-						if (look.Road(plan.At(HexDirections.GetNeighbor(at,edge)),edge)) exits |= 1<<edge;
+						if (look.Paved(plan.At(HexDirections.GetNeighbor(at,edge)),edge)) exits |= 1<<edge;
 				ghost.Transform=Pose(_board.GetTileView(at),look,exits);
 				ghost.SetInstanceShaderParameter(DyeKey,GardenPaint.Ink(look));
 				ghost.Show();
@@ -189,9 +189,9 @@ internal partial class GardenProps : Node3D
 				previous=before==null ? 0 : GardenEdging.Mask(before,field,_landing);
 				Border(plan,tile,piece.Rim,rim,old.Rim==piece.Rim ? previous : 0,animate && before!=null);
 			}
-			int path=plan.Exits(field), water=GardenWater.Outlets(plan,field), banks=GardenWater.Banks(plan,field);
+			int path=plan.Paving(field), water=GardenWater.Outlets(plan,field), banks=GardenWater.Banks(plan,field);
 			int joints=piece.Terrace ? plan.DeckJoints(field) : 0;
-			if (old.Tool!=piece.Tool || old.Turn!=piece.Turn || old.Rim!=piece.Rim || rim!=previous || (before?.Exits(field)??0)!=path ||
+			if (old.Tool!=piece.Tool || old.Turn!=piece.Turn || old.Rim!=piece.Rim || rim!=previous || (before?.Paving(field)??0)!=path ||
 				(old.Terrace && before.DeckJoints(field)!=joints) ||
 				(old.Water && before!=null && (GardenWater.Outlets(before,field)!=water ||
 					GardenWater.Banks(before,field)!=banks)))
@@ -233,10 +233,10 @@ internal partial class GardenProps : Node3D
 			int slot=System.Numerics.BitOperations.TrailingZeroCount(dirty);
 			_writing=_views[slot];
 			var piece=plan.AtIndex(slot);
-			if (piece.Water || piece.Path || piece.Border || piece.Lamp)
+			if (piece.Water || piece.Path || piece.HasDoor || piece.Border || piece.Lamp)
 			{
 				var field=GardenPlan.Fields[slot];
-				Connect(field,Pose(_board.GetTileView(field),piece),piece,plan,plan.Exits(field),GardenWater.Outlets(plan,field));
+				Connect(field,Pose(_board.GetTileView(field),piece),piece,plan,plan.Paving(field),GardenWater.Outlets(plan,field));
 			}
 			_writing.End();
 		}

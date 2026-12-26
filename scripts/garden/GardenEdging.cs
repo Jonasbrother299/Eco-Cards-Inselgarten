@@ -18,7 +18,7 @@ internal static class GardenEdging
 		int face=Mathf.PosMod(edge+1-piece.Turn,6);
 		return piece.Tool switch
 		{
-			GardenTool.Cottage or GardenTool.Market or GardenTool.Greenhouse or GardenTool.Windtower => face==0,
+			_ when piece.HasDoor => face==0,
 			GardenTool.Arbor or GardenTool.Gate or GardenTool.Footbridge or GardenTool.Pergola => face%3==0,
 			_ => false
 		};

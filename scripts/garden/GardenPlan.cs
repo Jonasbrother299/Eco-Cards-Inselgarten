@@ -86,13 +86,24 @@ internal sealed record GardenPlan
 		return new((GardenTool)(n&63),(n>>6)&7,(n>>9)&7,(GardenRim)(n>>12));
 	}
 
-	public int Exits(HexCoord coord)
+	public int Exits(HexCoord coord) => PathMask(coord,false);
+	internal int Paving(HexCoord coord) => PathMask(coord,true);
+
+	private int PathMask(HexCoord coord,bool doors)
 	{
 		var here=At(coord);
-		if (!here.Path) return 0;
-		int mask = 0;
+		if (!here.Path)
+		{
+			if (!doors || !here.HasDoor) return 0;
+			var inFront=At(HexDirections.GetNeighbor(coord,here.Front));
+			return here.Paved(inFront,here.Front) ? 1<<here.Front : 0;
+		}
+		int mask=0;
 		for (int edge=0;edge<6;edge++)
-			if (here.Road(At(HexDirections.GetNeighbor(coord,edge)),edge)) mask |= 1<<edge;
+		{
+			var next=At(HexDirections.GetNeighbor(coord,edge));
+			if (doors ? here.Paved(next,edge) : here.Road(next,edge)) mask|=1<<edge;
+		}
 		return mask;
 	}
 
