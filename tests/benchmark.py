@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--detail", choices=["default", "economy", "balanced", "full"], default="default")
     scenes = ("classic", "fox", "portrait", "mill", "calendar",
               "garden", "plan", "lanterns", "arches", "walk", "workshop",
-              "flowers", "grove", "lake", "gardenfull", "planfull")
+              "flowers", "grove", "lake", "gardenfull", "planfull", "edgings")
     parser.add_argument("--scene", choices=scenes, default="classic",
                         help="Use a fixed saved position or a dense garden of 60 pieces")
     parser.add_argument("--frame", type=Path, help="Optional PNG to inspect the camera after measurement")

@@ -1,9 +1,10 @@
 extends SceneTree
 
-# Reproducible 60-bed imports. Beds are in axial order, two characters per field.
-# 8 flower species with paints, all five tree types, connected water in the
-# rain and all 45 tools together on a rainy summer evening.
+# Reproducible 60-bed imports, in axial order. Keep the early 54-piece
+# mix as a stable baseline. The layered island uses sixty distinct pieces,
+# all nine borders, a connected pond and five landings on a rainy evening.
 const FULL = {
+	"edgings":"Garten3-T_.2M.74.3J.8x.4w28Z14k19K.5q.1-.6L.5X11W.6T.2o.7n.3R.8O.2p17P.3Q.8l24s.9B25z.1N.8b.4v.9t.5V.6Y.26.7a.3f.1e.6u.2d.7g235.8A.4y.9j.3c.8h.4829i55751r.69.5G.1m26U.2H.7E.3I.7S.3F.8D.4C.9",
 	"flowers":"Garten2-8A.F8CGHOEeBpG.D8AOFWCeHmE8BHGODWAmF.C8HGEWBjGmD.AGFOCWHeE.BBGGDOAeFmC.H8EOBXGeDmA8FGCOHWEmB5G8DGAWFeCmH.EGBRGWDeA.F8CGHO",
 	"grove":"Garten2-8J.K.L.M.N4J.K.L.M.N5J.K.L.M.N.J.K.L.M.N1J.K.L.M.N2J.K.L.M.N3J.K.L.M.N4J.K.L.M.N5J.K.L.M.N.J.K.L.M.N1J.K.L.M.N2J.K.L.M.N3",
 	"lake":"Garten2-Pb2c.d.eOf4emd.g9j.h.i4emb2c.d.eWf4e.d.gHj.h.i4e.b2c.d.eef4e8d.gPj.h.i4e8b2c.d.emf4eGd.gXj.h.i4eGb2c.d.e.f4eOd.gfj.h.i4eO",
