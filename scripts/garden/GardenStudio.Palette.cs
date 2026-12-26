@@ -90,6 +90,7 @@ internal partial class GardenStudio
 		_swatches.Position = _shelf.Position = new((page.X-1440)/2,page.Y-209);
 		_tip.Position = new((page.X-_tip.Size.X)/2,page.Y-268);
 		ArrangeWalk();
+		ArrangeFlight();
 	}
 
 	private void Grid()

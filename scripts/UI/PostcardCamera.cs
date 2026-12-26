@@ -183,7 +183,7 @@ public partial class PostcardCamera : CanvasLayer
 		{
 			using var image = GetViewport().GetTexture().GetImage();
 			string path = Folder.PathJoin(file);
-			success = _embed ? GardenPostcard.Save(image,path,_layout,_garden?.Walker?.View) :
+			success = _embed ? GardenPostcard.Save(image,path,_layout,_garden?.Walker?.View,_garden?.FlightPhoto) :
 				image != null && !image.IsEmpty() && image.SavePng(path) == Error.Ok;
 			if (success) ForestAlbum.Remember(_subject,path,image);
 		}

@@ -4,7 +4,7 @@ using static ForestUI;
 internal partial class GardenStudio
 {
 	private GardenWalk _walk;
-	internal GardenWalk Walker => _walk;
+	internal GardenWalk Walker => _flight==null ? _walk : null;
 	private Control _stroll;
 	private Panel _walkingHint;
 	private Label _walkHelp;
@@ -16,9 +16,10 @@ internal partial class GardenStudio
 	{
 		_stroll = new Control { Name = "Spaziergang", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
 		AddChild(_stroll);
-		Tool(_stroll,"StopWalk","Bauen   ·   Tab",0,23,214,65,FinishWalk);
-		Tool(_stroll,"ReturnBridge","Zum Steg   ·   Pos1",229,23,241,65,() => _walk.ResetView());
-		_sit = Tool(_stroll,"Sit","Hinsetzen   ·   E",485,23,225,65,UseNearby);
+		Tool(_stroll,"StopWalk","Bauen   ·   Tab",0,23,194,65,FinishWalk);
+		Tool(_stroll,"ReturnBridge","Zum Steg   ·   Pos1",205,23,212,65,() => _walk.ResetView(),19);
+		_sit = Tool(_stroll,"Sit","Hinsetzen   ·   E",428,23,205,65,UseNearby,20);
+		Tool(_stroll,"StartFlight","Rundflug  ·  O",644,23,185,65,StartFlight,20);
 		_sky = Tool(_stroll,"WalkSeason","",0,23,213,65,NextSeason);
 		_time = Tool(_stroll,"WalkLight","",0,23,192,65,Light);
 		Tool(_stroll,"WalkPhoto","Foto   ·   P",0,23,165,65,Photograph);
@@ -34,8 +35,9 @@ internal partial class GardenStudio
 		_stroll.Size = _palette.Size;
 		float x = (_stroll.Size.X-1440)*.5f;
 		_stroll.GetNode<Button>("StopWalk").Position = new(x,23);
-		_stroll.GetNode<Button>("ReturnBridge").Position = new(x+229,23);
-		_sit.Position = new(x+485,23);
+		_stroll.GetNode<Button>("ReturnBridge").Position = new(x+205,23);
+		_sit.Position = new(x+428,23);
+		_stroll.GetNode<Button>("StartFlight").Position=new(x+644,23);
 		_sky.Position = new(x+840,23);
 		_time.Position = new(x+1068,23);
 		_stroll.GetNode<Button>("WalkPhoto").Position = new(x+1275,23);
@@ -49,7 +51,8 @@ internal partial class GardenStudio
 		_menu.Hide();
 		UpdatePalette();
 		Stroll();
-		if (_view is { } view) _walk.Restore(view);
+		if (_offeredFlight is { } flight) LaunchFlight(flight);
+		else if (_view is { } view) _walk.Restore(view);
 	}
 
 	private void Stroll()
@@ -87,6 +90,7 @@ internal partial class GardenStudio
 
 	public override void _Process(double delta)
 	{
+		if (_flight!=null) { Fly(delta); return; }
 		if (_walk==null) return;
 		bool atMill = _walk.AtMill && _tour==null;
 		bool seat = _walk.CanSit || atMill;
@@ -134,6 +138,7 @@ internal partial class GardenStudio
 					case Key.Home: _walk.ResetView(); break;
 					case Key.E: UseNearby(); break;
 					case Key.P: Photograph(); break;
+					case Key.O: StartFlight(); break;
 					case Key.J: NextSeason(); break;
 					case Key.T: NextWeather(); break;
 					case Key.V: Motion(); break;

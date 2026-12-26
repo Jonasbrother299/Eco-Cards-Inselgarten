@@ -51,8 +51,9 @@ internal partial class GardenStudio
 		Action(_page,"GardenKeys","Bedienung   ·   F1",768,605,550,60,22,Help);
 		BuildHelp(frame);
 		_resume = Action(_page,"ReturnGarden","Zum Garten   ·   Esc",48,686,317,67,23,ClosePage,true);
-		Action(_page,"Empty","Insel leeren",382,686,264,67,23,Clear);
-		Action(_page,"Photo","Foto aufnehmen",757,686,267,67,23,() => { ClosePage(); Photograph(); });
+		Action(_page,"Empty","Insel leeren",381,686,207,67,21,Clear);
+		Action(_page,"Flight","Rundflug  ·  O",603,686,203,67,21,() => { ClosePage(); StartFlight(); });
+		Action(_page,"Photo","Foto aufnehmen",821,686,204,67,21,() => { ClosePage(); Photograph(); });
 		Action(_page,"Home","Hauptmenü",1040,686,277,67,23,ReturnHome);
 		_confirm = Panel(frame,332,216,786,415,Ink,25,2);
 		_warning = Text(_confirm,"",53,43,680,200,30,Paper,true,wrap:true,center:true);
@@ -148,6 +149,7 @@ internal partial class GardenStudio
 	private void Preview(string code)
 	{
 		_view = null;
+		_offeredFlight=null;
 		_offered = GardenPlan.Parse(code);
 		_visit.Disabled = _offered == null;
 		_apply.Disabled = _offered == null || _offered == Plan;

@@ -47,7 +47,7 @@ internal partial class GardenStudio
 			("J  /  F  /  G","Jahreszeit, Licht, Mühlrad"),
 			("T  /  V","Wetter / Bewegung anhalten"),
 			("P  /  H  /  N","Postkarte, Tipps, Gartenalbum"),
-			("Tab  /  E","Spazieren / sitzen oder bauen")
+			("Tab  /  E  /  O","Spazieren / benutzen / Rundflug")
 		});
 		_waterHelp = Add(_help,new Control { Name="WaterHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
 		Text(_waterHelp,"Wasser und Verbindungen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);

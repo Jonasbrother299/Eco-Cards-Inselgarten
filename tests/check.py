@@ -35,7 +35,7 @@ if __name__ == "__main__":
     run("tests/WoodlandTests.tscn")
     run("--script", "res://tests/Playthrough.gd")
     run("--script", "res://tests/MillPlaythrough.gd")
-    for scene in ("GardenAssets", "GardenMeadow", "GardenCollection", "GardenAlbum", "GardenMove", "GardenPlaythrough", "GardenBatches", "GardenAtelier", "GardenWater", "GardenWeather", "GardenPaint"):
+    for scene in ("GardenAssets", "GardenMeadow", "GardenCollection", "GardenAlbum", "GardenMove", "GardenPlaythrough", "GardenBatches", "GardenAtelier", "GardenWater", "GardenWeather", "GardenPaint", "GardenFlight"):
         run("--script", f"res://tests/{scene}.gd")
     run("--script", "res://tests/WorkshopPlaythrough.gd")
     run("--script", "res://tests/WorkshopMasters.gd")
@@ -47,5 +47,5 @@ if __name__ == "__main__":
         run("--script", "res://tests/SceneCycles.gd", graphics=True, resolution="800x450")
     if args.layouts:
         run("--script", "res://tests/Layouts.gd", graphics=True)
-        for scene in ("GardenBatches", "GardenWater", "GardenWeather", "GardenPaint"):
+        for scene in ("GardenBatches", "GardenWater", "GardenWeather", "GardenPaint", "GardenFlight"):
             run("--script", f"res://tests/{scene}.gd", graphics=True, resolution="960x540")

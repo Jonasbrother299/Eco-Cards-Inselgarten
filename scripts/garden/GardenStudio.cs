@@ -21,7 +21,7 @@ internal partial class GardenStudio : CanvasLayer
 	private bool _saveFailed;
 	// The preview is never written to the slot or the editor's undo stack.
 	private GardenPlan _tour, _rendered;
-	internal GardenPlan Plan => _stroke ?? _tour ?? _history.Now;
+	internal GardenPlan Plan => _stroke ?? _scene ?? _tour ?? _history.Now;
 	private GardenPiece Brush => new(_tool,_rotation,_tints[(int)_tool]);
 
 	internal void Start(GardenSlot slot, BoardManager board, WildlifeTrail trail, WaterMill mill,
@@ -65,6 +65,15 @@ internal partial class GardenStudio : CanvasLayer
 	private void Commit(GardenPlan plan)
 	{
 		CancelMove();
+		if (_flight!=null)
+		{
+			// A temporary season for a flight never reaches the garden file
+			// or the undo stack, even on a visit to an imported design.
+			_scene=plan;
+			RefreshWorld();
+			LabelFilm();
+			return;
+		}
 		if (_tour != null)
 		{
 			_tour = plan;
@@ -100,7 +109,7 @@ internal partial class GardenStudio : CanvasLayer
 		var before = _rendered;
 		if (before==Plan) return;
 		_rendered = Plan;
-		_climate.Set(before,Plan,before==null || _props.Still || OnMap || _tour!=null);
+		_climate.Set(before,Plan,before==null || _props.Still || (_flight==null && (OnMap || _tour!=null)));
 		_sounds.Ambience(Plan.Evening,Plan.Season,_walk?.River??0);
 		if (before?.Wheel != Plan.Wheel) _mill?.GardenWheel(Plan.Wheel);
 
@@ -174,6 +183,11 @@ internal partial class GardenStudio : CanvasLayer
 
 	private void Photograph()
 	{
+		if (_flight!=null)
+		{
+			PostcardCamera.Open(this,_cinema,portrait:true);
+			return;
+		}
 		CancelMove();
 		Select(null);
 		if (_walk==null && OnMap) ToggleMap();

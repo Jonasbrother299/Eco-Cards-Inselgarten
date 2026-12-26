@@ -75,6 +75,7 @@ internal partial class GardenStudio
 			}
 			return;
 		}
+		if (_flight!=null) { FlightInput(e); return; }
 		if (_walk != null) { WalkInput(e); return; }
 		if (OnMap && e is not InputEventMouseMotion) _map.Hover(null);
 		if (ChooseColour(e) || !_swatches.Visible && (Carry(e) || Paint(e)))
@@ -125,6 +126,7 @@ internal partial class GardenStudio
 			case Key.V: Motion(); break;
 			case Key.K: WaterMap(); break;
 			case Key.Escape: if (OnMap) ToggleMap(); else Menu(); break;
+			case Key.O: StartFlight(); break;
 			case Key.P: Photograph(); break;
 			case Key.Tab: Stroll(); break;
 			case Key.F1: Help(); break;
@@ -160,7 +162,7 @@ internal partial class GardenStudio
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (_menu.Visible || _walk!=null || _swatches.Visible) return;
+		if (_menu.Visible || _walk!=null || _flight!=null || _swatches.Visible) return;
 		if (e is InputEventMouseMotion motion && motion.ButtonMask==0)
 		{
 			var hit = Hit(motion.Position);

@@ -56,6 +56,61 @@ func visit(photo, bench, original, backup):
 	check(control("GardenMenu").visible and design()==original and design(ONE+".bak")==backup,
 			"Besuch lässt den eigenen Garten und die Sicherung unverändert")
 
+func flight(original):
+	await key(KEY_B)
+	var at=control("GardenMap").FieldCenter(2,1)
+	var pick=InputEventMouseButton.new()
+	pick.position=at
+	pick.button_index=MOUSE_BUTTON_RIGHT
+	pick.pressed=true
+	root.push_input(pick,true)
+	pick.pressed=false
+	root.push_input(pick,true)
+	await key(KEY_O)
+	await key(KEY_SPACE)
+	press("FlySubject")
+	control("FlightTime").value=.3674
+	await key(KEY_X)
+	await key(KEY_T)
+	await key(KEY_F)
+	var zoom=InputEventMouseButton.new()
+	zoom.button_index=MOUSE_BUTTON_WHEEL_UP
+	zoom.pressed=true
+	zoom.position=root.size*.5
+	root.push_input(zoom,true)
+	await create_timer(1.3).timeout
+	var frame=root.get_camera_3d().transform
+	var fov=root.get_camera_3d().fov
+	check(fov<48,"Zoom vor dem Flugfoto")
+	await key(KEY_P)
+	await key(KEY_ENTER)
+	for i in 4:await process_frame
+	var files=DirAccess.get_files_at(FOLDER)
+	check(files.size()==3,"Aufnahme aus dem Rundflug")
+	var path=ProjectSettings.globalize_path(FOLDER.path_join(files[-1]))
+	await key(KEY_ESCAPE)
+	await key(KEY_ESCAPE)
+	await key(KEY_B)
+	check(design()==original,"Licht und Wetter im eigenen Garten unverändert")
+	root.files_dropped.emit(PackedStringArray([path]))
+	await process_frame
+	check(control("Code").text.begins_with("Garten2-") and control("Code").text!=original,
+			"Die Postkarte enthält die Stimmung des Flugs")
+	press("VisitPlan")
+	for i in 4:await process_frame
+	var camera=root.get_camera_3d()
+	check(camera.name=="Flugkamera" and camera.transform.is_equal_approx(frame) and
+			is_equal_approx(camera.fov,fov),"Flugfoto wieder an der richtigen Stelle öffnen")
+	if camera.name!="Flugkamera":return
+	check(control("FlightPause").text.begins_with("Start") and "0,5" in control("FlightSpeed").text,
+			"Ein Flugfoto öffnet angehalten und behält sein Tempo")
+	await key(KEY_SPACE)
+	for i in 3:await process_frame
+	check(not frame.is_equal_approx(camera.transform),"Den Rundflug vom Foto aus fortsetzen")
+	await key(KEY_ESCAPE)
+	check(control("GardenMenu").visible and design()==original,"Zurück zur Postkarte, ohne den Garten zu ersetzen")
+	await key(KEY_ESCAPE)
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp + "/") or \
@@ -92,6 +147,7 @@ func run():
 	check(design()==roses, "Besichtigten Garten übernehmen")
 	await key(KEY_Z,true)
 	check(design()==before, "Alten Garten zurückholen")
+	await flight(before)
 	await home()
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	print("PASS ",checks," Postkartenprüfungen")

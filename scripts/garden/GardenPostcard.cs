@@ -45,7 +45,7 @@ internal static class GardenPostcard
 		return ~crc;
 	}
 
-	public static bool Save(Image image,string path,GardenPlan plan,GardenView? view = null)
+	public static bool Save(Image image,string path,GardenPlan plan,GardenView? view = null,FlightView? flight = null)
 	{
 		if (image == null || image.IsEmpty() || plan == null) return false;
 		byte[] png = image.SavePngToBuffer();
@@ -61,7 +61,8 @@ internal static class GardenPostcard
 			using var file = new FileStream(path,FileMode.CreateNew,FileAccess.Write);
 			file.Write(png.AsSpan(0,Header));
 			file.Write(chunk);
-			if (view is { InRange:true } point) WriteView(file,point);
+			if (flight is { InRange:true } fly) WriteFlight(file,fly);
+			else if (view is { InRange:true } point) WriteView(file,point);
 			file.Write(png.AsSpan(Header));
 			return true;
 		}
@@ -92,14 +93,44 @@ internal static class GardenPostcard
 		stream.Write(bytes);
 	}
 
-	private static GardenView? ReadView(FileStream stream)
+	// ecVp v2 retains the fixed byte count. v1 readers skip this view
+	// and can still recover the complete garden from the tEXt chunk.
+	private static void WriteFlight(FileStream stream,FlightView flight)
 	{
+		Span<byte> bytes=stackalloc byte[ViewBlock];
+		BinaryPrimitives.WriteInt32BigEndian(bytes,ViewBlock-12);
+		"ecVp"u8.CopyTo(bytes[4..]);
+		bytes[8]=2;
+		bytes[9]=(byte)flight.Shot;
+		BinaryPrimitives.WriteInt32BigEndian(bytes[10..],flight.Selection.Q);
+		BinaryPrimitives.WriteInt32BigEndian(bytes[14..],flight.Selection.R);
+		BinaryPrimitives.WriteSingleBigEndian(bytes[18..],flight.Progress);
+		BinaryPrimitives.WriteSingleBigEndian(bytes[22..],flight.Zoom);
+		BinaryPrimitives.WriteInt32BigEndian(bytes[26..],flight.Rate);
+		BinaryPrimitives.WriteUInt32BigEndian(bytes[^4..],PngCrc(bytes[4..^4]));
+		stream.Write(bytes);
+	}
+
+	private static GardenView? ReadView(FileStream stream,out FlightView? flight)
+	{
+		flight=null;
 		if (stream.Length-stream.Position<ViewBlock+12) return null;
 		Span<byte> bytes = stackalloc byte[ViewBlock];
 		stream.ReadExactly(bytes);
 		if (BinaryPrimitives.ReadInt32BigEndian(bytes)!=ViewBlock-12 ||
-			!bytes[4..8].SequenceEqual("ecVp"u8) || bytes[8]!=1 || bytes[9]>1 ||
+			!bytes[4..8].SequenceEqual("ecVp"u8) ||
 			BinaryPrimitives.ReadUInt32BigEndian(bytes[^4..])!=PngCrc(bytes[4..^4])) return null;
+		if (bytes[8]==2)
+		{
+			FlightView point=new(bytes[9],new(BinaryPrimitives.ReadInt32BigEndian(bytes[10..]),
+				BinaryPrimitives.ReadInt32BigEndian(bytes[14..])),
+				BinaryPrimitives.ReadSingleBigEndian(bytes[18..]),
+				BinaryPrimitives.ReadSingleBigEndian(bytes[22..]),
+				BinaryPrimitives.ReadInt32BigEndian(bytes[26..]));
+			if (point.InRange) flight=point;
+			return null;
+		}
+		if (bytes[8]!=1 || bytes[9]>1) return null;
 		GardenView view = new(new(BinaryPrimitives.ReadSingleBigEndian(bytes[10..]),
 			BinaryPrimitives.ReadSingleBigEndian(bytes[14..])),
 			BinaryPrimitives.ReadSingleBigEndian(bytes[18..]),
@@ -110,9 +141,12 @@ internal static class GardenPostcard
 
 	public static GardenPlan Read(string path) => Read(path,out _);
 
-	public static GardenPlan Read(string path,out GardenView? view)
+	public static GardenPlan Read(string path,out GardenView? view) => Read(path,out view,out _);
+
+	public static GardenPlan Read(string path,out GardenView? view,out FlightView? flight)
 	{
 		view = null;
+		flight = null;
 		if (string.IsNullOrEmpty(path) || !path.EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return null;
 		try
 		{
@@ -133,14 +167,14 @@ internal static class GardenPostcard
 			stream.ReadExactly(chunk);
 			if (!chunk.StartsWith(Label) ||
 				BinaryPrimitives.ReadUInt32BigEndian(chunk[^4..])!=PngCrc(chunk[..^4])) return null;
-			var spot = ReadView(stream);
+			var spot = ReadView(stream,out var route);
 			stream.Seek(-12,SeekOrigin.End);
 			Span<byte> end = stackalloc byte[12];
 			stream.ReadExactly(end);
 			if (BinaryPrimitives.ReadUInt32BigEndian(end)!=0 || !end[4..8].SequenceEqual("IEND"u8) ||
 				BinaryPrimitives.ReadUInt32BigEndian(end[8..])!=0xae426082) return null;
 			var plan = GardenPlan.Parse(Encoding.ASCII.GetString(chunk[Label.Length..^4]));
-			if (plan!=null) view = spot;
+			if (plan!=null) { view=spot; flight=route; }
 			return plan;
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

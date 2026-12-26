@@ -131,7 +131,7 @@ internal partial class GardenStudio
 
 	private void Drop(string[] paths)
 	{
-		if (_walk!=null || GetTree().Paused || _confirm.IsVisibleInTree() || _stroke != null || paths.Length!=1 ||
+		if (_flight!=null || _walk!=null || GetTree().Paused || _confirm.IsVisibleInTree() || _stroke != null || paths.Length!=1 ||
 			!paths[0].EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return;
 		if (!_menu.Visible) Menu();
 		_help.Hide();
@@ -141,7 +141,7 @@ internal partial class GardenStudio
 
 	private void OfferFile(string path)
 	{
-		var plan = GardenPostcard.Read(path,out var view);
+		var plan = GardenPostcard.Read(path,out var view,out var flight);
 		if (plan == null)
 		{
 			if (!_postcards.Visible) Postcards();
@@ -153,7 +153,10 @@ internal partial class GardenStudio
 		_page.Show();
 		Pick(plan);
 		_view = view;
-		if (view!=null)
+		_offeredFlight=flight;
+		if (flight!=null)
+			_message.Text="Besichtigen öffnet den Rundflug am Aufnahmeort. Mit der Leertaste fliegst du weiter.";
+		else if (view!=null)
 		{
 			_message.Text = "Besichtige den Garten vom Aufnahmeort aus." +
 				(_apply.Disabled?"":" Übernehmen ersetzt deinen Garten.");

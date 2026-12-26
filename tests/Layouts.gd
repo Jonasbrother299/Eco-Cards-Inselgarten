@@ -128,6 +128,9 @@ func run():
 	await key(KEY_B)
 	await key(KEY_TAB)
 	await review("Spaziergang",studio)
+	await key(KEY_O)
+	await review("Rundflug",studio)
+	await key(KEY_ESCAPE)
 	await key(KEY_HOME)
 	for i in 3: await process_frame
 	await key(KEY_E)

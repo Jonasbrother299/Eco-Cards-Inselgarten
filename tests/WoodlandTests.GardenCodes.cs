@@ -72,6 +72,26 @@ public partial class WoodlandTests
 			Check(GardenPostcard.Save(image,path,plan,point) &&
 				GardenPostcard.Read(path,out var eye)==plan && eye==point,
 				"Neue Bauten und Kamerastand gemeinsam in einer Postkarte");
+			var air=new FlightView(3,new(-4,1),.612f,-9,2);
+			string movie=Path.Combine(dir.FullName,"Rundflug.png");
+			Check(GardenPostcard.Save(image,movie,terracePlan,null,air) &&
+				GardenPostcard.Read(movie,out var walk,out var trip)==terracePlan && walk==null && trip==air &&
+				GardenPostcard.Read(movie)==terracePlan,"Flug durch den farbigen Garten versenden");
+			Check(GardenPostcard.Read(path,out var portrait,out var flight)==plan && portrait==point && flight==null,
+				"Spaziergang und Flug getrennt lesen");
+			using var edited=Image.LoadFromFile(movie);
+			Check(edited.GetData().SequenceEqual(image.GetData()),"Flugdaten erhalten alle Bildpunkte");
+			var art=File.ReadAllBytes(movie);
+			int marker=art.AsSpan().IndexOf("ecVp"u8);
+			Check(marker>0,"Flug hat einen eigenen Aufnahmeort");
+			art[marker+6]^=1;
+			File.WriteAllBytes(movie,art);
+			Check(GardenPostcard.Read(movie,out var stand,out var off)==terracePlan && stand==null && off==null,
+				"Bei beschädigtem Blickwinkel bleibt der Bauplan lesbar");
+			foreach (var invalid in new[]{air with { Shot=4 },air with { Selection=new(4,4) },
+				air with { Selection=new(int.MinValue,0) },air with { Progress=float.NaN },
+				air with { Zoom=float.PositiveInfinity },air with { Progress=2 },air with { Rate=-1 }})
+				Check(!invalid.InRange,"Keine unmöglichen Kameradaten übernehmen");
 			using var copy = Image.LoadFromFile(path);
 			Check(copy.GetData().SequenceEqual(image.GetData()), "Langer Code ändert die Pixel nicht");
 			var bytes = File.ReadAllBytes(path);
