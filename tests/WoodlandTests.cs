@@ -47,6 +47,7 @@ public partial class WoodlandTests : Node
 			CheckGardenStructures();
 			CheckGardenPatterns();
 			CheckGardenStream();
+			CheckWaterSupply();
 			CheckGardenFlight();
 			CheckCourtyard();
 			CheckGardenGroups();

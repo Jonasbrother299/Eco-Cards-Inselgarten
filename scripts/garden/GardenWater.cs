@@ -1,75 +1,102 @@
-using System.Collections.Generic;
+using System.Numerics;
 
 // Beds are never removed from the creative garden when dry. A pond holds
 // still water. A current, fountain, wheel or tipping spout needs a live path
 // to one of the source stones or original wells, even around a loop.
 internal sealed class GardenWater
 {
-	private readonly Dictionary<HexCoord,int> _distance = new();
-	private readonly HashSet<HexCoord> _beds = new();
-	private readonly Dictionary<HexCoord,int> _stock=new();
-	// One bit per produce basket at each stall (fruit, vegetables, herbs).
-	internal int Stock(HexCoord p) => _stock.GetValueOrDefault(p);
-	public int Wet => _distance.Count;
+	// The shortest distance plus one, with zero reserved for dry cells.
+	private readonly byte[] _depth=new byte[GardenPlan.Fields.Count];
+	private readonly byte[] _stock;
+	private readonly ulong _wet, _beds;
+
+	internal int Stock(HexCoord p)
+	{
+		int i=GardenPlan.IndexOf(p);
+		return i>=0?_stock?[i]??0:0;
+	}
+	public int Wet => BitOperations.PopCount(_wet);
 	public int Total { get; }
-	public int Watered => _beds.Count;
+	public int Watered => BitOperations.PopCount(_beds);
 	public int Running { get; }
-	public bool Flows(HexCoord p) => _distance.ContainsKey(p);
-	public bool Irrigates(HexCoord p) => _beds.Contains(p);
-	public int Depth(HexCoord p) => _distance.GetValueOrDefault(p,-1);
+	public bool Flows(HexCoord p) => (_wet&GardenReach.At(p))!=0;
+	public bool Irrigates(HexCoord p) => (_beds&GardenReach.At(p))!=0;
+	public int Depth(HexCoord p)
+	{
+		int i=GardenPlan.IndexOf(p);
+		return i>=0?_depth[i]-1:-1;
+	}
 
 	internal GardenWater(GardenPlan plan)
 	{
-		var queue = new Queue<HexCoord>();
-		foreach (var cell in GardenPlan.Fields)
+		ulong conduits=0, frontier=0, devices=0, plants=0, markets=0;
+		for (int i=0;i<_depth.Length;i++)
 		{
-			var piece = plan.At(cell);
-			if (!piece.Water) continue;
-			Total++;
-			if (!piece.Source) continue;
-			_distance.Add(cell,0);
-			queue.Enqueue(cell);
-		}
-		while (queue.TryDequeue(out var here))
-		{
-			if (plan.At(here).Powered) Running++;
-			int step = _distance[here]+1;
-			for (int edge=0;edge<6;edge++)
+			var piece=plan.AtIndex(i);
+			ulong field=1UL<<i;
+			if (piece.Water)
 			{
-				var next = HexDirections.GetNeighbor(here,edge);
-				var piece = plan.At(next);
-				if (piece.Water)
-				{
-					if (_distance.TryAdd(next,step)) queue.Enqueue(next);
-				}
-				else if (piece.Botanical || piece.Plant!=PlantType.None) _beds.Add(next);
+				conduits|=field;
+				if (piece.Source) frontier|=field;
+				if (piece.Powered) devices|=field;
 			}
+			else if (piece.Botanical || piece.Plant!=PlantType.None) plants|=field;
+			else if (piece.Tool==GardenTool.Market) markets|=field;
 		}
-		if (_beds.Count==0) return;
-		foreach (var cell in GardenPlan.Fields)
+		Total=BitOperations.PopCount(conduits);
+		// Traverse whole breadth-first layers at once. A tile is visited
+		// once, even when several sources feed the same basin.
+		for (byte step=1;frontier!=0;step++)
 		{
-			if (plan.At(cell).Tool!=GardenTool.Market) continue;
-			int mask=0;
-			foreach (var bed in _beds)
-			{
-				mask|=Supply(plan,cell,bed);
-				if (mask==7) break;
-			}
-			_stock[cell]=mask;
+			_wet|=frontier;
+			for (ulong todo=frontier;todo!=0;todo&=todo-1)
+				_depth[BitOperations.TrailingZeroCount(todo)]=step;
+			ulong next=GardenReach.Around(frontier);
+			_beds|=next&plants;
+			frontier=next&conduits&~_wet;
 		}
+		Running=BitOperations.PopCount(devices&_wet);
+		if (_beds==0 || markets==0) return;
+		_stock=new byte[_depth.Length];
+		for (;markets!=0;markets&=markets-1)
+		{
+			int i=BitOperations.TrailingZeroCount(markets);
+			int stock=0;
+			for (ulong beds=GardenReach.Near[i]&_beds;beds!=0 && stock!=7;beds&=beds-1)
+				stock|=Basket(plan.AtIndex(BitOperations.TrailingZeroCount(beds)).Tool);
+			_stock[i]=(byte)stock;
+		}
+	}
+
+	internal ulong ChangedSince(GardenWater previous)
+	{
+		ulong changed=_beds^previous._beds, flow=0;
+		for (ulong cells=_wet|previous._wet;cells!=0;cells&=cells-1)
+		{
+			int i=BitOperations.TrailingZeroCount(cells);
+			if (_depth[i]!=previous._depth[i]) flow|=1UL<<i;
+		}
+		if (_stock!=null || previous._stock!=null)
+			for (int i=0;i<_depth.Length;i++)
+				if ((_stock?[i]??0)!=(previous._stock?[i]??0)) changed|=1UL<<i;
+		return changed|flow|GardenReach.Around(flow);
 	}
 
 	internal int Supply(GardenPlan plan,HexCoord stall,HexCoord bed)
 	{
-		int q=bed.Q-stall.Q, r=bed.R-stall.R;
-		if (q is <-3 or >3 || r is <-3 or >3 || q+r is <-3 or >3) return 0;
+		int i=GardenPlan.IndexOf(stall);
+		if (i<0 || (GardenReach.Near[i]&GardenReach.At(bed))==0) return 0;
 		return Produce(plan,bed);
 	}
 
 	internal int Produce(GardenPlan plan,HexCoord bed)
 	{
-		if (!Irrigates(bed)) return 0;
-		return plan.At(bed).Tool switch
+		return Irrigates(bed)?Basket(plan.At(bed).Tool):0;
+	}
+
+	private static int Basket(GardenTool tool)
+	{
+		return tool switch
 		{
 			GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Vine or GardenTool.Lemon=>1,
 			GardenTool.Pumpkin or GardenTool.Tomato or GardenTool.Carrot=>2,
