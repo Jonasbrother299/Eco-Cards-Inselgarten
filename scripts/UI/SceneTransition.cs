@@ -64,7 +64,15 @@ public partial class SceneTransition : CanvasLayer
 		foreach (var node in tree.Root.FindChildren("*", "AudioStreamPlayer", true, false))
 		{
 			var player=(AudioStreamPlayer)node;
-			playing |= player.Playing || player.StreamPaused;
+			playing |= player.HasStreamPlayback();
+			player.Stop();
+		}
+		// Spatial sounds (notably the mill wheel) do not derive from
+		// AudioStreamPlayer. Cancel pending physics-tick playbacks too.
+		foreach (var node in tree.Root.FindChildren("*", "AudioStreamPlayer3D", true, false))
+		{
+			var player=(AudioStreamPlayer3D)node;
+			playing |= player.HasStreamPlayback();
 			player.Stop();
 		}
 		if (playing) _audioStopped=Time.GetTicksUsec();

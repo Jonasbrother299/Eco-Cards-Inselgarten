@@ -3,6 +3,7 @@ extends SceneTree
 # At low frame rates an entire fade can finish in a single process tick.
 # Run with --fixed-fps 2 to cover that case on a fast test machine too.
 var sounds=[]
+var stopped=false
 
 func _initialize():
 	run.call_deferred()
@@ -25,15 +26,32 @@ func run():
 		scene.add_child(sound)
 		sound.play()
 		sounds.append(weakref(sound.get_stream_playback()))
+	# The mill's paddle hitting the water plays on a spatial bus.
+	var paddle=AudioStreamPlayer3D.new()
+	paddle.bus="WaterAmbience"
+	var audio=AudioStreamWAV.new()
+	var pcm=PackedByteArray()
+	pcm.resize(22050)
+	audio.data=pcm
+	audio.mix_rate=22050
+	audio.loop_end=pcm.size()
+	audio.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	paddle.stream=audio
+	scene.add_child(paddle)
+	paddle.play()
 	for i in 12:await process_frame
+	sounds.append(weakref(paddle.get_stream_playback()))
 	if sounds.any(func(sound):return sound.get_ref()==null):
-		push_error("Vor dem Beenden müssen alle drei Umgebungsgeräusche laufen")
+		push_error("Vor dem Beenden müssen alle vier Geräusche laufen")
 		quit(1)
 		return
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	stopped=not paddle.has_stream_playback()
+	if not stopped:
+		push_error("Das Wasserrad spielt während der Abschaltung weiter")
 
 func _finalize():
-	if sounds.size()==3 and sounds.all(func(sound):return sound.get_ref()==null):
-		print("PASS 3 freigegebene Klangspuren beim Schließen")
+	if stopped and sounds.size()==4 and sounds.all(func(sound):return sound.get_ref()==null):
+		print("PASS 4 freigegebene Klangspuren inklusive Wasserrad")
 	else:
 		push_error("Aktive Klangspur nach dem Beenden")
