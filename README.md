@@ -1,4 +1,14 @@
-# Eco Cards · Waldchronik 1.2
+# Eco Cards · Waldchronik 1.3
+
+**PC-Testversion des Inselgartens.** Entpacke die ganze Windows-ZIP und starte `EcoCards.exe`. Lass `EcoCards.pck` und den Datenordner daneben. Die .NET-Laufzeit ist enthalten. Version 1.3 schreibt in einen eigenen [Profilordner](docs/Entwicklung.md#profile-und-bilder). Original und frühere Spielstände bleiben erhalten.
+
+## Den neuen Garten ausprobieren
+
+1. Wähle **Inselgarten → Garten 1**. Drücke **Esc** und dann **V**. Unter den 24 Vorlagen findest du etwa **Blütenmarkt**, **Windhafen** und **Ährenmeer**. Mit **Entwurf übernehmen** beginnst du dort. **Strg+Z** nimmt die Übernahme in derselben Sitzung zurück.
+2. Drücke **A**. Wähle für jede Beethälfte eine Pflanze, mit **Tab** wechselst du die Seite. **1–7** färbt die Blüten. Mit **Enter** erhältst du den Pinsel. Klicke auf ein Feld zum Pflanzen. **R** dreht das Beet. **Strg+Klick** kopiert beide Hälften.
+3. Probiere einen Spaziergang mit **Tab**. Gräser und 16 Pflanzenarten reagieren auf deine Schritte. **E** am Ruderboot startet die Fahrt. **O** beginnt den Rundflug, **Z** zeigt dabei den Jahreslauf.
+
+![Zwei Sorten in der drehbaren Vorschau](docs/bilder/mischbeet.png)
 
 An der alten Eiche beginnt ein Weg über die Insel, vorbei an Rosenbögen und Moospolstern, bis zum Wasserrad am anderen Flussufer. Du entscheidest, wie der Garten aussieht und wann der nächste Tag beginnt.
 
@@ -41,7 +51,7 @@ Die Rechnung führt deine Einstellung ohne weitere Eingriffe fort. Im Mühlenjah
 
 ## Dein Inselgarten
 
-Öffne im Hauptmenü **Inselgarten**. Schon in der Auswahl startet **W** die Mühlenwerkstatt, ohne dass du die 3D-Insel laden musst. **V** zeigt alle vier freispielbaren Vorlagen. Wählst du dort eine noch verschlossene Vorlage, kommst du direkt zum nächsten fehlenden Rätsel.
+Öffne im Hauptmenü **Inselgarten**. Schon in der Auswahl startet **W** die Mühlenwerkstatt, ohne dass du die 3D-Insel laden musst. **V** zeigt die acht freispielbaren Vorlagen. Wählst du dort eine noch verschlossene Vorlage, kommst du direkt zum nächsten fehlenden Rätsel.
 
 Im **Inselgarten** stehen drei eigene Speicherplätze bereit. Pflanzen wachsen sofort. Du kannst alle 60 Felder rund um die Eiche frei gestalten. Für einen ersten Spaziergang öffne mit **Esc** das Gartenmenü, wähle eine Vorlage und klicke auf **Entwurf übernehmen**.
 
@@ -51,7 +61,13 @@ Mit **B** wechselst du in den **Gartenplan**. So kommst du auch an Felder unter 
 
 | Im Garten | Aktion |
 | --- | --- |
-| **1–4** | Moos, Blume, Pilz oder Birke |
+| **I**, **Q/E** | Katalog öffnen oder in der Leiste durch die Werkzeuggruppen blättern |
+| **A**, **C**, **U** | Mischbeet, Farben und Beetränder |
+| **D**, **W** | Gruppe kopieren und Wege planen |
+| **K**, **N** | Bewässerung und Lieferwege prüfen oder das Gartenalbum öffnen |
+| **O**, dann **Z** | Rundflug mit Jahreslauf |
+| **T**, **V** | Wetter wechseln oder den Garten anhalten |
+| **1–4** | In der Basisgruppe Moos, Blume, Pilz oder Birke |
 | **5–9** | Wegsteine, Laterne, Bank, Rosenbogen oder Brunnen |
 | Klick oder **Enter** | Setzen oder ersetzen. Mit **R** drehst du in 60°-Schritten |
 | **Umschalt** + Ziehen | Mehrere Felder in einem Zug bemalen. **Esc** bricht den Pinselzug ab |
@@ -68,7 +84,7 @@ Mit **B** wechselst du in den **Gartenplan**. So kommst du auch an Felder unter 
 
 Gehe mit **WASD** über den Steg. Halte **Umschalt** für schnellere Schritte. Schau dich durch Ziehen mit der Maus oder mit den Pfeiltasten um. Mit **E** setzt du dich auf eine Bank. **Pos1** führt dich zurück zum Steg.
 
-Drücke dort **E** oder öffne in der 3D-Ansicht mit **Esc → W** die Mühlenwerkstatt. In acht Aufgaben drehst du Holzplatten, bis alle Rinnen verbunden sind und das Wasser jedes Beet erreicht. Ab Aufgabe fünf drehen gekoppelte Räder entgegengesetzt.
+Drücke dort **E** oder öffne in der 3D-Ansicht mit **Esc → W** die Mühlenwerkstatt. In 16 Aufgaben drehst du Holzplatten, bis alle Rinnen verbunden sind und das Wasser jedes Beet erreicht. Ab Aufgabe fünf drehen gekoppelte Räder entgegengesetzt.
 
 ![Die hölzernen Wasserrinnen auf der Werkbank](docs/bilder/werkstatt.png)
 
@@ -156,5 +172,5 @@ Die Waldchronik zählt am Tagesende nur ausgewachsene Pflanzen. Mehrere Pflanzen
 Entpacke das vollständige Paket für dein Betriebssystem. Starte unter Windows `EcoCards.exe`, unter Linux `./EcoCards.x86_64`. Die PCK-Datei und der Datenordner müssen neben der ausführbaren Datei bleiben. Für schwächere Geräte gibt es unter **Einstellungen → Anzeige** die Grafikstufe **Sparsam** und eine separate 3D-Auflösung. Die gewählte Detailstufe wird beim nächsten Laden der Insel aktiv.
 
 - [Einrichtung, Spielstände und Desktop-Export](docs/Entwicklung.md)
-- [Prüfbericht und Vergleich zur Ausgangsversion](docs/Pruefbericht.md)
+- [Früherer Prüfbericht zur Version 1.2](docs/Pruefbericht.md)
 - [Hinweise zu Gestaltung, Quellen und Lizenzen](docs/Quellen.md)

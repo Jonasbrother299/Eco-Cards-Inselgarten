@@ -1,4 +1,4 @@
-ECO CARDS   ·   WALDCHRONIK                                     1.2.0
+ECO CARDS   ·   WALDCHRONIK                                     1.3.0
 
 Eine kleine Flussinsel, drei Karten und eine Eiche, die Wasser braucht.
 
@@ -21,13 +21,30 @@ Bei geringer Bildrate unter Einstellungen → Anzeige die Grafikstufe
 nächsten Laden der Insel aktiv.
 
 
-WAS IST NEU IN 1.2?
+SO PROBIERST DU DEN INSELGARTEN AUS
+
+Wähle im Hauptmenü „Inselgarten“ und dann einen freien Garten.
+Mit Esc und anschließend V siehst du alle 24 Entwürfe. Wähle zum
+Beispiel „Windhafen“ oder „Blütenmarkt“ und dann „Entwurf übernehmen“.
+Strg+Z macht die Übernahme in derselben Sitzung rückgängig.
+
+Mit A öffnest du das Mischbeet. Wähle links je eine Pflanze für die
+beiden Hälften. Tab wechselt die Seite. Färbe Blüten mit 1 bis 7.
+Mit Enter erhältst du den Pinsel. Klicke dann auf ein Feld zum Pflanzen.
+Strg+Klick nimmt die ganze Mischung erneut auf.
+
+Für einen Rundflug drücke O. Mit Z verfolgst du den Jahreslauf.
+Mit Tab gehst du spazieren. E am Ruderboot startet die Fahrt.
+Diese Testversion hat einen eigenen Ordner für deine Spielstände.
+
+
+WEITERE SPIELARTEN
 
 Mühlenjahr     20 Tage mit einer eigenen Partie. Stelle das Wehr und
                sichere dir die vier Wimpel an der Mühle.
 Inselgarten    Drei freie Gärten. Baue Wege, setze Rosenbögen und spaziere
                im Licht der Laternen über die Insel.
-Werkstatt      Acht Rätsel am Steg. Für jedes gelöste Paar bekommst du
+Werkstatt      16 Rätsel am Steg. Für jedes gelöste Paar bekommst du
                einen neuen Entwurf zum Weiterbauen.
 Vorschau       Probiere mit B deine ganze Hand aus, auch in der Waldpartie.
 Lexikon        Unter „Am Fluss“ kannst du die Mühlenwerkstatt mit E
@@ -70,7 +87,7 @@ Winter    16–20  Eine Kette von Pflanzen zwischen Eiche und Steg. Tipp L
 INSELGARTEN UND WERKSTATT
 
 Öffne im Hauptmenü den Inselgarten. Schon vor der Platzwahl startet W
-die Mühlenwerkstatt ohne 3D-Insel. V zeigt die vier Vorlagen. Klicke
+die Mühlenwerkstatt ohne 3D-Insel. V zeigt die acht Vorlagen. Klicke
 auf eine verschlossene Vorlage, um das nächste fehlende Rätsel zu spielen.
 Eine erspielte Vorlage kannst du in einem Garten besichtigen. Erst wenn
 du auf „Entwurf übernehmen“ klickst, ersetzt sie deinen bisherigen Garten.
@@ -83,7 +100,14 @@ solange der Garten geöffnet ist.
 1 bis 4     Moos, Blume, Pilz, Birke
 5 bis 9     Weg, Laterne, Bank, Rosenbogen, Brunnen
 0           Spaten
-R           Drehen
+Q, E        Durch die Gruppen blättern und mit 1 bis 9 wählen
+I, N        Gartenkatalog und Album mit Bauaufgaben
+R, C        Drehen und Farben wählen
+A, U        Mischbeet und Beetränder
+W, D        Weg planen und Gruppen kopieren
+K           Bewässerung und Lieferwege ansehen
+O, Z        Rundflug öffnen und darin den Jahreslauf starten
+T, V        Wetter wechseln und Bewegungen anhalten
 B           Zwischen 3D und Gartenplan wechseln
 L           In 3D das Raster anzeigen, im Plan die Wege zum Steg
 J, F, G     Jahreszeit, Licht, Wasserrad
@@ -182,13 +206,13 @@ Mausrad zoomt und die linke Maustaste verschiebt die Ansicht.
 DEINE DATEN
 
 Das Spiel speichert lokal. „Fortsetzen“ führt dich zur laufenden Partie.
-Die Waldchronik verwendet einen eigenen Profilordner. Die Spielstände
-der ursprünglichen Fassung bleiben erhalten. Die Versionen 1.0, 1.1 und
-1.2 der Waldchronik teilen sich ein Profil. Sichere bei geschlossenem
-Spiel den ganzen Ordner, bevor du die Version wechselst.
+Die Version 1.3 speichert getrennt vom Original und von 1.0 bis 1.2.
+Für einen älteren Garten öffne seine PNG-Postkarte mit Bauplan oder
+füge den Gartencode im Gartenmenü ein. Deine früheren Ordner bleiben
+erhalten.
 
-Windows   %APPDATA%\Godot\app_userdata\Eco Cards - Waldchronik\
-Linux     ~/.local/share/godot/app_userdata/Eco Cards - Waldchronik/
+Windows   %APPDATA%\Godot\app_userdata\Eco Cards - Waldchronik 1.3\
+Linux     ~/.local/share/godot/app_userdata/Eco Cards - Waldchronik 1.3/
           Bei gesetztem XDG_DATA_HOME ersetzt dieser Pfad ~/.local/share.
 
 Bilder landen im Unterordner Postkarten. Der Fotomodus kann ihn öffnen.
