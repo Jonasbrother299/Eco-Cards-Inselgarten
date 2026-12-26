@@ -6,11 +6,41 @@ internal static partial class GardenIdeas
 		"Kirschquell", "Erntehof", "Lichterhain", "Nebelsteg", "Winterfeuer", "Blütenrad",
 		"Rosenhof", "Markttag", "Weinlaube",
 		"Küchengarten", "Lichtersee", "Frühlingshain",
-		"Windhafen", "Lotusgarten", "Leuchtbucht" };
+		"Windhafen", "Lotusgarten", "Leuchtbucht",
+		"Magnolienweg", "Zitronenhof", "Ährenmeer" };
+
+	// The first album predates dedicated examples. Two of its projects
+	// are small, playable variations on the original designs.
+	internal static int ExamplePage(int project) => project switch
+	{
+		0=>8, 1 or 2 or 8=>3, 3=>4, 4=>5, 5=>7, 6=>6, 7=>0, _=>project
+	};
+
+	internal static GardenPlan Example(int project)
+	{
+		var plan=Make(ExamplePage(project));
+		return project switch
+		{
+			7=>plan.Stroke(new(-2,1),new(-2,4),new(Hedge,0))
+				.Place(new(-1,4),new(Hedge,0)).Place(new(-2,0),new(Hedge,0))
+				.Place(new(2,-1),new(Arbor,2,6)).Place(new(1,1),new(Bench,4,3))
+				.Place(new(-1,3),new(Bench,1,3)).Place(new(-1,2),new(Rose,0))
+				.Place(new(-1,1),new(Rose,0,6)).Place(new(-1,0),new(Rose,0))
+				.Place(new(1,2),new(Rose,0,6)).Place(new(2,2),new(Rose,0)),
+			8=>plan.Place(new(2,-2),new(Waterwheel,0))
+				.Place(new(-3,4),new(Windmill,1,2)).Place(new(-2,3),new(Windmill,4,4))
+				.Place(new(1,3),new(Windmill,5,1))
+				.Stroke(new(-1,3),new(-1,0),new(Garland,0,2))
+				.Place(new(0,-2),new(Cottage,0,4)).Place(new(1,-1),new(Cottage,0,1))
+				.Place(new(1,2),new(Cottage,4,2)) with { Evening=true },
+			_=>plan
+		};
+	}
 
 	// Positions are defined on the same axial board as the player brushes.
 	public static GardenPlan Make(int index)
 	{
+		if (index>=18) return Country(index);
 		if (index>=12) return Edged(index);
 		if (index>=9) return Courtyard(index);
 		var plan = new GardenPlan();

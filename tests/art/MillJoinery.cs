@@ -23,7 +23,9 @@ internal sealed partial class MillJoinery(bool far) : IDisposable
 		// 52–53 · rocking hull and lighthouse optics
 		Hull, Lens,
 		// 54–56 · port and starboard oars, wake streaks, droplets
-		Oar, Wake, Spindrift
+		Oar, Wake, Spindrift,
+		// 57–59 · large petals on wood, wind in fields, ripening ears
+		Saucer, Culm, Grain
 	}
 	private bool _atelier;
 	private float _part;

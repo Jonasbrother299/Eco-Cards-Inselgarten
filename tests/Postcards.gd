@@ -210,9 +210,7 @@ func run():
 	check(design()==before, "Alten Garten zurückholen")
 	await flight(before)
 	await key(KEY_ESCAPE)
-	press("PrevIdeas")
-	press("PrevIdeas")
-	press("Idea15")
+	open_idea(15)
 	press("Apply")
 	await process_frame
 	var spring=design()

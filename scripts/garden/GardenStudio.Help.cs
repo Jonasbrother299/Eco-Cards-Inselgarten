@@ -87,9 +87,9 @@ internal partial class GardenStudio
 		Tip(1,0,GardenTool.Market,"Fülle die drei Körbe",
 			"Ein Marktstand zeigt die Ernte im Umkreis von drei Feldern. Die Pflanzen brauchen fließendes Wasser direkt neben sich.");
 		Tip(1,1,GardenTool.Vine,"Liefere Obst und Gemüse",
-			"Rebe, Apfelbaum oder Beeren füllen den Obstkorb. Für den Gemüsekorb pflanzt du Tomate oder Kürbis.");
-		Tip(1,2,GardenTool.Raised,"Ziehe Kräuter im Hochbeet",
-			"Ein bewässertes Hochbeet füllt den dritten Korb. Wähle im Wasserplan K den Stand mit rechts, um seine Lieferanten zu sehen.");
+			"Rebe, Apfel, Zitrone oder Beeren füllen den Obstkorb. Möhren, Tomate oder Kürbis liefern Gemüse.");
+		Tip(1,2,GardenTool.Mint,"Pflanze frische Kräuter",
+			"Minze oder ein Hochbeet am Wasser füllen den dritten Korb. K und ein Rechtsklick auf den Stand zeigen alle Lieferanten.");
 		page=_edgingHelp=Add(_help,new Control { Name="EdgingHelp", MouseFilter=Control.MouseFilterEnum.Ignore },0,0,1370,670);
 		Text(page,"Beetränder und Gruppen",51,24,1180,93,51,Paper).AddThemeFontOverride("font",Display);
 		Tip(0,0,default,"Pflanze bis ans Fenster",

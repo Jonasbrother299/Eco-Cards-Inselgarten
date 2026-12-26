@@ -71,9 +71,9 @@ internal sealed class GardenWater
 		if (!Irrigates(bed)) return 0;
 		return plan.At(bed).Tool switch
 		{
-			GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Vine=>1,
-			GardenTool.Pumpkin or GardenTool.Tomato=>2,
-			GardenTool.Raised=>4,
+			GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Vine or GardenTool.Lemon=>1,
+			GardenTool.Pumpkin or GardenTool.Tomato or GardenTool.Carrot=>2,
+			GardenTool.Raised or GardenTool.Mint=>4,
 			_=>0
 		};
 	}

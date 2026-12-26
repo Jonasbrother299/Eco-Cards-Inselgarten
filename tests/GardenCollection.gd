@@ -12,17 +12,32 @@ func run():
 	await load_garden(1)
 	var before=design()
 	await key(KEY_ESCAPE)
-	check(control("NextIdeas")!=null,"Sechs Vorlagenseiten im Gartenmenü")
+	check(control("NextIdeas")!=null,"Sieben Vorlagenseiten im Gartenmenü")
 	if not control("NextIdeas"):return
 	press("PrevIdeas")
-	check(control("Idea18")!=null and control("Idea18").is_visible_in_tree() and not control("Idea1").is_visible_in_tree(),"Vor der ersten Seite kommt die letzte")
-	if not control("Idea18"):return
+	check(control("Idea21")!=null and control("Idea21").is_visible_in_tree() and not control("Idea1").is_visible_in_tree(),"Vor der ersten Seite kommt die letzte")
+	if not control("Idea21"):return
+	press("AllIdeas")
+	check(control("IdeaGrid")!=null and control("Choice19")!=null,"Alle Vorlagen direkt auswählbar")
+	if not control("Choice19"):return
+	press("Choice19")
+	var offer_spring=control("Code").text
+	check(offer_spring.begins_with("Garten4-") and design()==before and control("Idea19").is_visible_in_tree(),
+		"Magnolienweg aufschlagen, ohne den Garten zu ersetzen")
+	await key(KEY_V)
+	check(control("Choice19").has_focus(),"Mit V zum aktuellen Entwurf")
+	await key(KEY_ESCAPE)
+	check(control("Code").text==offer_spring and control("Idea19").is_visible_in_tree(),"Vorlagenübersicht schließen")
+	await key(KEY_PAGEUP)
 	press("Idea18")
 	var port=control("Code").text
 	check(port.count("_")>=2 and port.begins_with("Garten3-"),"Leuchtbucht mit zwei Leuchtfeuern")
 	press("Apply")
 	await process_frame
 	await key(KEY_N)
+	check(control("Project1").is_visible_in_tree() and not control("Project18").is_visible_in_tree(),"Erster Band des Albums")
+	await key(KEY_PAGEDOWN)
+	check(control("Project13").has_focus(),"Tastaturwechsel zum nächsten Band")
 	press("Project18")
 	check(not control("StampProject").disabled,"Das Projekt aus der Bucht ist vollständig")
 	press("StampProject")
@@ -46,10 +61,7 @@ func run():
 	await key(KEY_Z,true)
 	check(design()==before,"Zurück zum eigenen Garten nach der Aufnahme ins Album")
 	await key(KEY_ESCAPE)
-	press("NextIdeas")
-	press("NextIdeas")
-	press("NextIdeas")
-	press("Idea4")
+	open_idea(4)
 	var offer=control("Code").text
 	check(offer.begins_with("Garten2-") and offer.length()==129,"Kirschquell verwendet die neuen Werkzeuge")
 	press("VisitPlan")
@@ -62,6 +74,23 @@ func run():
 	check(design()==offer,"Kirschquell übernehmen")
 	await key(KEY_Z,true)
 	check(design()==before,"Übernahme als ein Schritt rückgängig")
+	await key(KEY_N)
+	press("Volume1")
+	check(control("Project1").is_visible_in_tree(),"Zurück auf die erste Seite")
+	press("Volume2")
+	press("Project19")
+	press("ProjectIdea")
+	check(control("Code").text==offer_spring and design()==before and control("Idea19").is_visible_in_tree(),
+		"Beispiel im Album öffnet dieselbe Vorschau, ohne den eigenen Garten zu verlieren")
+	press("Apply")
+	await process_frame
+	await key(KEY_N)
+	check(not control("StampProject").disabled,"Magnolienweg kann ins Album")
+	press("StampProject")
+	check(design("user://gartenalbum-19.txt")==offer_spring,"Vorlage und alle neuen Blüten gesichert")
+	await key(KEY_N)
+	await key(KEY_Z,true)
+	check(design()==before,"Der ursprüngliche Garten bleibt erhalten")
 	await key(KEY_F1)
 	press("HelpNext")
 	check(control("WaterHelp").is_visible_in_tree(),"Zweite Hilfeseite für die neuen Systeme")

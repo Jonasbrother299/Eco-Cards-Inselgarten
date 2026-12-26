@@ -6,7 +6,7 @@ internal enum GardenRim { None, Chickweed, Star, Crocus, Feather, Clover, Pebble
 
 internal static class GardenEdging
 {
-	internal const int Tab=7;
+	internal const int Tab=GardenPiece.Count/GardenPiece.PerPage;
 	internal static readonly string[] Names={
 		"Rand weg","Sternmiere","Blaustern","Krokus","Federgras","Rotklee","Kiesel","Flechtzaun","Holzrand","Windlicht"
 	};

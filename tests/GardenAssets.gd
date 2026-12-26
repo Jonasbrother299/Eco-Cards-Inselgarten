@@ -8,6 +8,7 @@ const WATER := ["Spring","Channel","Pond","Lily","Reeds","Footbridge","Jet","Wat
 const BASICS := ["Oak","Moss","Flower","Mushroom","Birch","Stones","Lantern","Bench","Arbor","Well"]
 const COURT := ["Cottage","Market","Pergola","Wall","Gate","Vine","Raised","Rose","Parasol"]
 const HARBOUR := ["Iris","Lotus","Marigold","Windtower","Pier","Seabench","Skiff","Boathouse","Beacon"]
+const COUNTRY := ["Daffodil","Cornflower","Foxglove","Peony","Magnolia","Lemon","Wheat","Carrot","Mint"]
 const RIMS := ["RimChickweed","RimStar","RimCrocus","RimFeather","RimClover","RimPebble","RimWicker","RimTimber","RimLight"]
 const SPANS := ["SpanFlat","SpanSide","SpanCorner"]
 const BOXES := ["BoxPetunia","BoxLobelia","BoxViola","BoxBidens","BoxGeranium"]
@@ -21,8 +22,20 @@ const PAINT := {
 	"Lily":46,"Footbridge":1,
 	"Cottage":4,"Market":48,"Pergola":49,"Gate":47,"Rose":18,"Parasol":48,
 	"Iris":46,"Lotus":46,"Marigold":46,"Windtower":29,"Pier":1,
-	"Seabench":1,"Skiff":48,"Boathouse":4,"Beacon":48,"SpanSide":1
+	"Seabench":1,"Skiff":48,"Boathouse":4,"Beacon":48,
+	"Daffodil":18,"Cornflower":18,"Foxglove":18,"Peony":18,"Magnolia":57,"Lemon":4,
+	"SpanSide":1
 }
+static func symbols():
+	return BASICS+BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+RIMS+["SpanSide"]
+const COLUMNS=16
+static func dimensions():
+	var count=PAINT.size()*6+symbols().size()
+	return Vector2i(COLUMNS,(count+COLUMNS-1)/COLUMNS)*128
+
+static func cell(index):
+	return Vector2i(index%COLUMNS,index/COLUMNS)*128
+
 var bad := 0
 var checks := 0
 var distant_faces := 0
@@ -39,32 +52,33 @@ func colour_sheet():
 		check(false,"Keine Farbvarianten im Werkzeugkasten")
 		return
 	var sheet=load(ASSET+"Farben.png").get_image()
-	# Last rows at 25, 12, 6, 3 and 1 pixels round to complete BC7 blocks.
-	check(sheet.get_data_size()<=6400*1024+256,"Die Werkzeugpalette braucht mit allen Verkleinerungsstufen rund 6,25 MiB")
+	# One BC7 byte per pixel plus the mip levels and final partial blocks.
+	check(sheet.get_data_size()<=dimensions().x*dimensions().y*4/3+512 and sheet.get_data_size()<9*1024*1024,
+		"Die vorberechnete Werkzeugpalette bleibt mit Verkleinerungsstufen unter neun MiB")
 	if sheet.is_compressed():sheet.decompress()
-	check(sheet.get_size()==Vector2i(12*128,25*128),"Eine Palette für Farben und alle normalen Werkzeuge")
+	check(sheet.get_size()==dimensions(),"Eine Palette für Farben und alle normalen Werkzeuge")
 	check(sheet.has_mipmaps(),"Eigene Verkleinerungsstufen für den Plan")
-	if sheet.get_height()!=25*128:return
+	if sheet.get_size()!=dimensions():return
 	# Verify silhouettes against the bake. A fully transparent BC7
 	# block can decode with one 8-bit step of alpha in its padding.
 	var source=Image.new()
 	check(source.load_png_from_buffer(FileAccess.get_file_as_bytes(ASSET+"Farben.png"))==OK and
 		source.get_size()==sheet.get_size(),"Verlustfreier Entwurf mit unveränderten Maßen")
-	var tray=BASICS+BOTANY+BUILD+WATER+COURT+HARBOUR+RIMS+["SpanSide"]
+	var tray=symbols()
 	var icons={}
 	for i in tray.size():
 		var idx=PAINT.size()*6+i
-		var at=Vector2i((idx%12)*128,(idx/12)*128)
+		var at=cell(idx)
 		var card=sheet.get_region(Rect2i(at,Vector2i(128,128)))
 		var area=card.get_used_rect()
 		check(maxi(area.size.x,area.size.y)>=61,"Bild im Plan für "+tray[i])
 		icons[hash(card.get_data())]=true
-	check(icons.size()==74,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
+	check(icons.size()==83,"Eigene Symbole für alle Pflanzen, Gebäude, Einfassungen und die Eiche")
 	var row=0
 	for kind in PAINT:
 		var swatches={}
 		for i in 6:
-			var at=Vector2i((row%2*6+i)*128,row/2*128)
+			var at=cell(row*6+i)
 			var card=sheet.get_region(Rect2i(at,Vector2i(128,128)))
 			var area=source.get_region(Rect2i(at,Vector2i(128,128))).get_used_rect()
 			var padding=0.
@@ -81,6 +95,7 @@ func colour_sheet():
 # New leaves move around their own stem. A negative secondary UV stores
 # a second pose in the same mesh, including the low-detail island pieces.
 const MOTION = {"Sunflower":2,"Poppy":1,"Bellflower":1,"Tulip":1,"Daisy":1,
+	"Daffodil":2,"Cornflower":1,"Foxglove":2,"Peony":1,"Magnolia":5,"Lemon":3,"Carrot":3,
 	"Cherry":5,"Apple":3,"Currant":3,"Pumpkin":4,"Strawberry":3,"Tomato":3}
 
 func seasonal_shape(kind,file,arrays):
@@ -93,18 +108,22 @@ func seasonal_shape(kind,file,arrays):
 	var tilt=0
 	var farthest=0.
 	var valid=true
+	var foliage=0
 	for i in points.size():
 		if tags[i].y>-.5:continue
 		var stage=-roundi(tags[i].y)
 		var d=Vector3(tangent[i].x,tags[i].y+stage,tangent[i].y)
 		var folded=points[i]+d
-		if stage!=expected or not folded.is_finite() or folded.y<-.073 or d.length()>.61:
+		if kind=="Magnolia" and stage==6:foliage+=1
+		elif stage!=expected:valid=false
+		if not folded.is_finite() or folded.y<-.073 or d.length()>.61:
 			valid=false
 		farthest=maxf(farthest,d.length())
 		if d.length()<.001:anchored+=1
 		if absf(tags[i].x-roundf(tags[i].x))>.001:tilt+=1
 		count+=1
 	check(valid and count>=48 and farthest>.027,file+" mit zweiter Pose im selben Modell "+str([count,farthest]))
+	if kind=="Magnolia":check(foliage>64 and count>foliage+97,file+" Blätter und Blüten mit eigenem Jahreslauf")
 	if expected==1:check(anchored>=9,file+" Blüten bleiben im Stängel verankert")
 	if expected<=2:check(tilt>21,file+" Licht folgt den Blütenblättern")
 
@@ -224,13 +243,17 @@ func verify():
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
 	if flags.is_empty() or "voyage" in flags:freed_boat()
-	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+LINKS+RIMS+BOXES+SPANS
+	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+LINKS+RIMS+BOXES+SPANS
 	if "boxes" in flags: tests=BOXES
 	if "spans" in flags: tests=SPANS
 	if "voyage" in flags: tests=[]
 	if "harbour" in flags: tests=HARBOUR
 	if "marsh" in flags: tests=HARBOUR.slice(0,3)
 	if "wharf" in flags: tests=HARBOUR.slice(3)
+	if "country" in flags: tests=COUNTRY
+	if "fresh" in flags: tests=COUNTRY.slice(0,4)
+	if "orchard" in flags: tests=COUNTRY.slice(4,6)
+	if "harvest" in flags: tests=COUNTRY.slice(6)
 	if "rims" in flags: tests=RIMS
 	if "court" in flags: tests=COURT+["WallLink"]
 	if "flora" in flags: tests=BOTANY
@@ -264,6 +287,55 @@ func verify():
 			check(invalid==0,file+" mit "+str(invalid)+" ungültigen Normalen oder Positionen")
 			if kind in SPANS:span_mesh(kind,file,arrays,bounds)
 			if kind in MOTION:seasonal_shape(kind,file,arrays)
+			if kind in COUNTRY:
+				var styles={}
+				var mobile={}
+				for i in arrays[Mesh.ARRAY_VERTEX].size():
+					var detail=arrays[Mesh.ARRAY_TEX_UV2][i]
+					styles[roundi(detail.x)]=true
+					if detail.y<-.5:mobile[arrays[Mesh.ARRAY_VERTEX][i]]=true
+				if kind in COUNTRY.slice(0,4):
+					check(styles.has(18) and styles.has(17) and styles.has(45),
+						file+" mit drei getrennten Farben für Blütenblätter, Mitte und Grün")
+					check(bounds.end.y>.64 and bounds.end.y<1.998 and bounds.size.x>1. and bounds.size.z>1.,
+						file+" als Beet mit eigenem Umriss "+str(bounds))
+					check(mobile.size()>=(92 if lod!="" else 711),file+" ausgearbeitete Blumen "+str(mobile.size()))
+					check(faces<=(820 if lod!="" else 7800),file+" im Budget für dicht bepflanzte Gärten")
+				if kind=="Magnolia":
+					check(styles.has(19) and styles.has(57) and styles.has(20) and bounds.end.y>2.65,
+						file+" Astwerk mit Blüten und grüner Sommerkrone")
+				if kind=="Lemon":
+					check(styles.has(19) and styles.has(22) and styles.has(24) and bounds.end.y>1.79,
+						file+" Zitrusfrüchte in immergrünem Laub")
+				if kind=="Wheat":
+					check(styles.has(58) and styles.has(59) and bounds.end.y>1.02 and bounds.size.x>1.33 and bounds.size.z>1.33,
+						file+" Halme und volle Ähren im Wind")
+				if kind=="Carrot":
+					# Every root must extend into a furrow even in its
+					# smallest pose, with the tops still visible in summer.
+					var seeds={}
+					for i in arrays[Mesh.ARRAY_VERTEX].size():
+						var uv=arrays[Mesh.ARRAY_TEX_UV2][i]
+						if roundi(uv.x)!=26:continue
+						var tip=arrays[Mesh.ARRAY_VERTEX][i]
+						var offset=arrays[Mesh.ARRAY_TEX_UV][i]
+						var bud=tip+Vector3(offset.x,uv.y+3.,offset.y)
+						var row=roundi(tip.z/.487)
+						var key=Vector2i(roundi((tip.x+.1715*absi(row))/.343),row)
+						var x=bud.x/(.91 if key.y==0 else .736)
+						var z=(bud.z-.487*key.y)/.298
+						var ground=.154*sqrt(maxf(0,1.-x*x-z*z))
+						var h=bud.y-ground
+						seeds[key]=minf(seeds.get(key,1.),h)
+					var rooted=0
+					for i in seeds.values():
+						if i<-.01:rooted+=1
+					check(rooted==13 and seeds.size()==13,file+" dreizehn Wurzeln bleiben in den Reihen "+str(rooted))
+					check(styles.has(26) and styles.has(17) and bounds.end.y>.443 and bounds.position.y<.021,
+						file+" Möhrengrün über Wurzeln und Pflanzreihen")
+				if kind=="Mint":
+					check(styles.has(17) and styles.has(18) and bounds.end.y>.599 and bounds.size.x>1.21,
+						file+" mehrere blühende Triebe mit Laub")
 			if kind in HARBOUR:
 				var styles={}
 				for uv in arrays[Mesh.ARRAY_TEX_UV2]:styles[roundi(uv.x)]=true

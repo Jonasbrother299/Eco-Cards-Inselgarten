@@ -5,10 +5,12 @@ using static ForestUI;
 // the existing preview flow, never applied to a garden just by opening it.
 internal partial class GardenStudio
 {
+	private const int PerVolume=12;
+	private readonly Button[] _volumes=new Button[(GardenProjects.Count+PerVolume-1)/PerVolume];
 	private int _selectedProject, _pinned=-1;
 	private bool _replacing;
 	private Panel _album;
-	private Control _albumFrame;
+	private Control _menuFrame;
 	private Label _projectTitle, _suggestion, _collected, _albumFeedback;
 	private Label _pinName, _pinProgress;
 	private TextureRect _pinArt;
@@ -25,9 +27,9 @@ internal partial class GardenStudio
 
 	private void ProjectMenu(Control frame)
 	{
-		_albumFrame=frame;
+		_menuFrame=frame;
 		var open=Action(_page,"Projects","Gartenalbum   ·   N",567,36,314,66,23,Projects);
-		open.TooltipText="Achtzehn freiwillige Bauprojekte. Sammle Entwürfe aus allen drei Gärten.";
+		open.TooltipText=$"{GardenProjects.Count} freiwillige Bauprojekte. Sammle Entwürfe aus allen drei Gärten.";
 		_badge=Tool(_palette,"PinnedGoal","",0,121,298,108,Projects);
 		_badge.Hide();
 		_pinArt=ProjectArt(_badge,11,4,43);
@@ -48,22 +50,29 @@ internal partial class GardenStudio
 
 	private void BuildProjects()
 	{
-		_album=Panel(_albumFrame,40,36,1370,784,Ink,24,2);
+		_album=Panel(_menuFrame,40,36,1370,784,Ink,24,2);
 		_album.Name="ProjectAlbum";
 		Text(_album,"Gartenalbum",48,18,857,83,56,Paper).AddThemeFontOverride("font",Display);
-		Text(_album,"Achtzehn freie Bauprojekte für deine Inseln. Mit N geht es direkt zurück zum Garten.",
+		Text(_album,"Wechsle den Band mit Bild auf und Bild ab. Mit N geht es zurück zum Garten.",
 			51,95,1137,43,23,Fog);
 		_collected=Text(_album,"",921,29,395,61,28,Gold,true);
 		_collected.HorizontalAlignment=HorizontalAlignment.Right;
+		for (int i=0;i<_volumes.Length;i++)
+		{
+			int volume=i;
+			int first=volume*PerVolume, last=Mathf.Min(first+PerVolume,GardenProjects.Count);
+			_volumes[i]=Action(_album,"Volume"+(i+1),$"Band {volume+1}     ·     {first+1} bis {last}",
+				48+i*357,159,341,64,22,() => SelectVolume(volume));
+		}
 		for (int i=0;i<GardenProjects.Count;i++)
 		{
 			int id=i;
 			_archive[id]=new GardenArchive(id);
-			var card=_pages[id]=Action(_album,"Project"+(id+1),"",48+i%3*238,159+i/3*79,222,71,21,
+			var card=_pages[id]=Action(_album,"Project"+(id+1),"",48+i%3*238,241+i%PerVolume/3*99,222,87,21,
 				() => SelectProject(id));
-			ProjectArt(card,6,5,60).Texture=Art(_survey[i].Icon);
-			_titles[id]=Text(card,_survey[i].Title,71,3,147,35,19,Paper,true);
-			_captions[id]=Text(card,"",71,36,147,29,18,Mint,true);
+			ProjectArt(card,5,12,60).Texture=Art(_survey[i].Icon);
+			_titles[id]=Text(card,_survey[i].Title,68,10,151,35,19,Paper,true);
+			_captions[id]=Text(card,"",68,46,151,29,18,Mint,true);
 		}
 		var page=Panel(_album,778,159,539,466,new("143a33"),18,1);
 		_projectTitle=Text(page,"",25,12,384,71,34,Gold,true);
@@ -80,9 +89,11 @@ internal partial class GardenStudio
 		_suggestion=Text(page,"",25,326,486,122,22,Fog,wrap:true);
 		_albumFeedback=Text(_album,"",51,627,1268,50,21,Mint,true);
 		Action(_album,"BackToGardenMenu","Menü   ·   Esc",48,684,222,65,23,ClosePage);
-		_keep=Action(_album,"PinProject","",286,684,321,65,22,Pin);
-		_review=Action(_album,"ReviewProject","Eintrag öffnen",728,684,262,65,22,ReviewProject);
-		_record=Action(_album,"StampProject","Ins Album",1006,684,311,65,22,RecordProject,true);
+		_keep=Action(_album,"PinProject","",286,684,263,65,22,Pin);
+		Action(_album,"ProjectIdea","Beispiel ansehen",565,684,240,65,22,ExampleProject).TooltipText=
+			"Den passenden Entwurf im Menü öffnen. Dein Garten bleibt erhalten.";
+		_review=Action(_album,"ReviewProject","Eintrag öffnen",821,684,240,65,22,ReviewProject);
+		_record=Action(_album,"StampProject","Ins Album",1077,684,240,65,22,RecordProject,true);
 	}
 
 	private void Survey()
@@ -104,16 +115,31 @@ internal partial class GardenStudio
 		_pages[_selectedProject].GrabFocus();
 	}
 
+	private void SelectVolume(int volume)
+	{
+		volume=Mathf.PosMod(volume,_volumes.Length);
+		if (volume!=_selectedProject/PerVolume) SelectProject(volume*PerVolume);
+		_pages[_selectedProject].GrabFocus();
+	}
+
+	private void ExampleProject()
+	{
+		ClosePage();
+		ShowIdea(GardenIdeas.ExamplePage(_selectedProject),GardenIdeas.Example(_selectedProject));
+	}
+
 	private void SelectProject(int id)
 	{
 		_selectedProject=id;
 		_replacing=false;
 		int count=0;
+		for (int i=0;i<_volumes.Length;i++) Style(_volumes[i],22,i==id/PerVolume);
 		for (int i=0;i<_pages.Length;i++)
 		{
 			bool selected=i==id, saved=_archive[i].Stored!=null;
 			if (saved) count++;
 			var card=_pages[i];
+			card.Visible=i/PerVolume==id/PerVolume;
 			var item=_survey[i];
 			Style(card,21,selected);
 			_titles[i].AddThemeColorOverride("font_color",selected?Ink:Paper);

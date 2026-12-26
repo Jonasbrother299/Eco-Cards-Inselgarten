@@ -20,7 +20,7 @@ internal sealed record GardenProject(string Title, GardenTool Icon, string Hint,
 // gives the same answer as placing the pieces in a different order.
 internal static class GardenProjects
 {
-	internal const int Count=18;
+	internal const int Count=21;
 	private static readonly HexCoord Landing=GardenShore.Landing;
 
 	internal static GardenProject[] Survey(GardenPlan plan)
@@ -32,6 +32,7 @@ internal static class GardenProjects
 		var crops=new HashSet<GardenTool>();
 		var powered=new HashSet<GardenTool>();
 		var flora=new HashSet<GardenRim>();
+		int blossoms=0, avenue=0, hues=0, lemons=0, harvest=0;
 		int orchard=0, kitchen=0, shore=0;
 		int slips=0, boats=0, beacons=0, blooms=0, lakeside=0;
 		bool Kitchen(HexCoord p,GardenPiece plant) =>
@@ -51,7 +52,7 @@ internal static class GardenProjects
 			if (Kitchen(p,piece)) kitchen++;
 			if (piece.Tool is Lily or Reeds && water.Flows(p)) shore++;
 			counts[(int)piece.Tool]++;
-			if (piece.Tool is Flower or >=Lavender and <=Lupin)
+			if (piece.Tool is Flower or >=Lavender and <=Lupin or >=Daffodil and <=Peony)
 			{
 				kinds.Add(piece.Tool);
 				if (Distance(default,p)==1) crown++;
@@ -61,12 +62,25 @@ internal static class GardenProjects
 				crops.Add(piece.Tool);
 				if (water.Irrigates(p)) watered++;
 			}
+			if (piece.Tool is >=Daffodil and <=Magnolia && paths.Any(q=>Distance(p,q)==1))
+			{
+				if (piece.Tool==Magnolia) { avenue++; hues|=1<<piece.Tint; }
+				else blossoms|=1<<(piece.Tool-Daffodil);
+			}
+			if (piece.Tool==Lemon && water.Irrigates(p)) lemons++;
 			if (piece.Tool==Vine && water.Irrigates(p)) grapes++;
 			if (piece.Tool==Market)
 			{
 				int stock=System.Numerics.BitOperations.PopCount((uint)water.Stock(p));
 				baskets=Math.Max(baskets,stock);
 				if (stock==3) stalls++;
+				if (stock>harvest)
+				{
+					int variety=0;
+					foreach (var bed in GardenPlan.Fields)
+						if (plan.At(bed).Tool is Lemon or Mint or Carrot) variety|=water.Supply(plan,p,bed);
+					harvest=Math.Max(harvest,System.Numerics.BitOperations.PopCount((uint)variety));
+				}
 			}
 			if (water.Flows(p))
 			{
@@ -110,6 +124,7 @@ internal static class GardenProjects
 		int lake=blooms!=0 || shore>0 || counts[(int)Pond]>0 ?
 			Chain(plan,(p,a)=>a.Pool && water.Flows(p),(_,_,_)=>true) : 0;
 		int Of(GardenTool type) => counts[(int)type];
+		var field=Of(Wheat)>0?Cornfield(plan):default;
 		return new GardenProject[]
 		{
 			new("Blütenkranz",Daisy,"Wähle eine Blüte und stelle X auf Kranz. Setze sie direkt neben die alte Eiche.",
@@ -183,8 +198,59 @@ internal static class GardenProjects
 			new("Leuchtbucht",Beacon,"Verbinde beide Leuchttürme über Wege mit der Mühlenbrücke. Setze mit U Windlichter auf den Weg und schalte mit F zum Abend.",
 				new("Leuchttürme am Weg",beacons,2),
 				new("Wege mit Windlicht am Stück",trail,5),
-				new("Abendlicht mit F",plan.Evening?1:0,1))
+				new("Abendlicht mit F",plan.Evening?1:0,1)),
+			new("Magnolienweg",Magnolia,"Pflanze am Weg vom Mühlsteg Magnolien in drei Farben, Narzissen, Kornblumen, Fingerhut und Pfingstrosen. C färbt die Blüten.",
+				new("Magnolien am Weg",avenue,4),
+				new("Blütenfarben dieser Magnolien",System.Numerics.BitOperations.PopCount((uint)hues),3),
+				new("Landblumen am Weg",System.Numerics.BitOperations.PopCount((uint)blossoms),4)),
+			new("Zitronenhof",Lemon,"Bewässere Zitronen, Möhren und Minze im Umkreis von drei Feldern um einen Marktstand. Setze Schirme an den Weg vom Steg.",
+				new("Bewässerte Zitronenbäume",lemons,4),
+				new("Landernte am selben Stand",harvest,3),
+				new("Sonnenschirme am Weg",parasols,2)),
+			new("Ährenmeer",Wheat,"Lege ein großes Weizenfeld an. Pflanze Kornblumen und baue zwei Windmühlen direkt an den Rand desselben Feldes.",
+				new("Weizenfelder am Stück",field.Size,9),
+				new("Kornblumen am Feldrand",field.Flowers,4),
+				new("Windmühlen am Feldrand",field.Mills,2))
 		};
+	}
+
+	// Score each contiguous crop separately. A flower or mill touching
+	// several wheat tiles still belongs to the margin only once.
+	private static (int Size,int Flowers,int Mills) Cornfield(GardenPlan plan)
+	{
+		(int,int,int) best=default;
+		int score=0;
+		var seen=new HashSet<HexCoord>();
+		var margin=new HashSet<HexCoord>();
+		var queue=new Queue<HexCoord>();
+		foreach (var start in GardenPlan.Fields)
+		{
+			if (plan.At(start).Tool!=Wheat || !seen.Add(start)) continue;
+			int size=0, flowers=0, mills=0;
+			margin.Clear();
+			queue.Enqueue(start);
+			while (queue.TryDequeue(out var cell))
+			{
+				size++;
+				for (int edge=0;edge<6;edge++)
+				{
+					var next=HexDirections.GetNeighbor(cell,edge);
+					switch (plan.At(next).Tool)
+					{
+						case Wheat: if (seen.Add(next)) queue.Enqueue(next); break;
+						case Cornflower: if (margin.Add(next)) flowers++; break;
+						case Windtower: if (margin.Add(next)) mills++; break;
+					}
+				}
+			}
+			// Compare fractions, capped so a long field cannot overshadow
+			// another plot that already meets all three goals.
+			int value=Math.Min(size,9)*4+Math.Min(flowers,4)*9+Math.Min(mills,2)*18;
+			if (value<=score) continue;
+			score=value;
+			best=(size,flowers,mills);
+		}
+		return best;
 	}
 
 	private static bool Enclosed(GardenPlan plan,HexCoord p,GardenPiece gate)

@@ -1,7 +1,7 @@
 extends SceneTree
 # Render directly from baked meshes. With no arguments preserve the original
-# five camera positions. -- flowers, trees, build, court, water, harbour or rims renders one shelf.
-# -- swatches lays out twelve 128px previews to a row in one atlas.
+# five camera positions. -- flowers, trees, build, court, water, harbour, country or rims renders one shelf.
+# -- swatches lays out sixteen 128px previews to a row in one atlas.
 const Pieces = preload("res://tests/GardenAssets.gd")
 const PATH = "res://assets/garden/"
 
@@ -18,7 +18,7 @@ func source_png(path):
 func tray(atlas):
     var field=source_png("res://assets/images/Waldzeichen.png")
     var basic=[0,3,2,4,1] # oak, moss, flower, mushroom, birch
-    var names=Pieces.BASICS+Pieces.BOTANY+Pieces.BUILD+Pieces.WATER+Pieces.COURT+Pieces.HARBOUR+Pieces.RIMS+["SpanSide"]
+    var names=Pieces.symbols()
     for i in names.size():
         var icon:Image
         if i<basic.size():
@@ -30,7 +30,7 @@ func tray(atlas):
         icon.convert(Image.FORMAT_RGBA8)
         icon.resize(128,128,Image.INTERPOLATE_LANCZOS)
         var idx=Pieces.PAINT.size()*6+i
-        atlas.blit_rect(icon,Rect2i(0,0,128,128),Vector2i((idx%12)*128,(idx/12)*128))
+        atlas.blit_rect(icon,Rect2i(0,0,128,128),Pieces.cell(idx))
     return true
 
 func capture():
@@ -81,6 +81,10 @@ func capture():
     if "harbour" in args: pieces+=Pieces.HARBOUR
     if "marsh" in args: pieces+=Pieces.HARBOUR.slice(0,3)
     if "wharf" in args: pieces+=Pieces.HARBOUR.slice(3)
+    if "country" in args: pieces+=Pieces.COUNTRY
+    if "fresh" in args: pieces+=Pieces.COUNTRY.slice(0,4)
+    if "orchard" in args: pieces+=Pieces.COUNTRY.slice(4,6)
+    if "harvest" in args: pieces+=Pieces.COUNTRY.slice(6)
     if "spans" in args: pieces+=["SpanSide"]
     if "rims" in args: pieces+=Pieces.RIMS
     var swatches="swatches" in args
@@ -88,12 +92,12 @@ func capture():
     var atlas:Image
     if swatches:
         pieces=Pieces.PAINT.keys()
-        atlas=Image.create(12*128,25*128,false,Image.FORMAT_RGBA8)
+        atlas=Image.create(Pieces.dimensions().x,Pieces.dimensions().y,false,Image.FORMAT_RGBA8)
     RenderingServer.global_shader_parameter_set("mill_season",Vector4(1,0,0,0))
     for name in pieces:
         if "only" in args and name not in args: continue
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS:
-            var shader="botany" if name in Pieces.BOTANY else ("joinery" if name in Pieces.BUILD else "waterworks")
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS or name in Pieces.COUNTRY:
+            var shader="botany" if name in Pieces.BOTANY or name in Pieces.COUNTRY else ("joinery" if name in Pieces.BUILD else "waterworks")
             if name in Pieces.SPANS: shader="harbour"
             if name in Pieces.HARBOUR: shader="waterworks" if Pieces.HARBOUR.find(name)<3 else "harbour"
             if name in Pieces.RIMS: shader="edging"
@@ -103,7 +107,7 @@ func capture():
             if shader=="canopy": colour.set_shader_parameter("sprays",load("res://assets/models/plants/birch/textures/leaves.png"))
             colour.set_shader_parameter("brush",load("res://shaders/leaves/windnoise.tres"))
             colour.set_shader_parameter("gallery",true)
-            if name in ["Apple","Strawberry","Tomato","Pumpkin","Currant","Vine","Raised"]:
+            if name in ["Apple","Strawberry","Tomato","Pumpkin","Currant","Vine","Raised","Lemon","Wheat","Carrot"]:
                 RenderingServer.global_shader_parameter_set("mill_season",Vector4(0,1,0,0))
             else:
                 RenderingServer.global_shader_parameter_set("mill_season",Vector4(1,0,0,0))
@@ -132,11 +136,14 @@ func capture():
             "Lantern":
                 camera.size = 2.5
                 eye = Vector3(-1.61,.38,6.4)
-        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS:
+        if name in Pieces.BOTANY or name in Pieces.BUILD or name in Pieces.WATER or name in Pieces.COURT or name in Pieces.HARBOUR or name in Pieces.SPANS or name in Pieces.RIMS or name in Pieces.COUNTRY:
             if name in ["Daisy","Fern","Poppy","Pumpkin","Strawberry","Pond","Lily","Reeds","Firepit","Footbridge","Boardwalk","Channel","Raised","Lotus","Marigold"]:
                 eye=Vector3(3.,5.25,4.2)
             elif name in ["Tulip","Lupin","Lavender","Sunflower","Waterwheel","Jet","Swing","Bellflower","Windmill","Fence","Garland","Gate","Market","Vine","Pergola","Parasol"]:
                 eye=Vector3(1.7,1.891,6.8)
+            if name=="Peony" or name=="Carrot": eye=Vector3(3.83,6.422,5.25)
+            if name=="Lemon" or name=="Magnolia": eye=Vector3(1.724,1.226,6.27)
+            if name in ["Daffodil","Foxglove","Wheat","Mint"]:eye=Vector3(1.7,1.9,6.8)
             if name in Pieces.SPANS: eye=Vector3(4.691,5.067,-9.41)
             if name=="Windtower": eye=Vector3(1.43,1.757,6.6)
             if name in ["Pier","Seabench","Skiff","Boathouse","Beacon"]: eye=Vector3(-5.,3.92,5.75)
@@ -168,7 +175,7 @@ func capture():
                 var icon=viewport.get_texture().get_image()
                 icon.convert(Image.FORMAT_RGBA8)
                 icon.resize(128,128,Image.INTERPOLATE_LANCZOS)
-                atlas.blit_rect(icon,Rect2i(0,0,128,128),Vector2i((index%12)*128,(index/12)*128))
+                atlas.blit_rect(icon,Rect2i(0,0,128,128),Pieces.cell(index))
                 index+=1
             print("Farbvarianten ",name)
             continue

@@ -51,7 +51,9 @@ internal partial class GardenProps
 				GardenTool.Rose => rr<.226f,
 				GardenTool.Pumpkin => rr<.588f,
 				GardenTool.Strawberry => rr<.412f,
-				>=GardenTool.Cherry and <=GardenTool.Willow => rr<.074f,
+				GardenTool.Lemon => rr<.192f,
+				GardenTool.Carrot => x<.762f && z<.724f && x+z<1.375f,
+				>=GardenTool.Cherry and <=GardenTool.Willow or GardenTool.Magnolia => rr<.074f,
 				_ => false
 			};
 			bool footprint=prop.Tool switch

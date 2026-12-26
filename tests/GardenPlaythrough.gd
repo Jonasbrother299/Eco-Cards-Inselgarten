@@ -15,6 +15,14 @@ func press(label):
 	check(button != null and button.is_visible_in_tree() and not button.disabled, "Knopf " + label)
 	if button: button.pressed.emit()
 
+func open_idea(number):
+	var name_="Idea"+str(number)
+	var button=control(name_)
+	for i in 12:
+		if button and button.is_visible_in_tree(): break
+		press("NextIdeas")
+	press(name_)
+
 func write(file_name, contents):
 	var file = FileAccess.open(file_name, FileAccess.WRITE)
 	file.store_string(contents)

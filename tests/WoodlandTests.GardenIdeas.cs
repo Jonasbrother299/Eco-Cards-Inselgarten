@@ -22,7 +22,7 @@ public partial class WoodlandTests
 			}
 		}
 
-		Check(GardenIdeas.Titles.Length==18,"Sechs Vorlagenseiten");
+		Check(GardenIdeas.Titles.Length==21,"Sieben Vorlagenseiten");
 		var pieces=new HashSet<GardenTool>();
 		var rims=new HashSet<GardenRim>();
 		var codes=new HashSet<string>();

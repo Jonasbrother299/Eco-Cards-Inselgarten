@@ -43,7 +43,13 @@ internal sealed class GardenPaint
 		(GardenTool.Seabench,1),
 		(GardenTool.Skiff,48),
 		(GardenTool.Boathouse,4),
-		(GardenTool.Beacon,48)
+		(GardenTool.Beacon,48),
+		(GardenTool.Daffodil,18),
+		(GardenTool.Cornflower,18),
+		(GardenTool.Foxglove,18),
+		(GardenTool.Peony,18),
+		(GardenTool.Magnolia,57),
+		(GardenTool.Lemon,4)
 	};
 
 	private static readonly int[] Rows = Index();
@@ -61,7 +67,7 @@ internal sealed class GardenPaint
 
 	// Keep the sheet and its small regions alive only for the lifetime of
 	// this studio. The map can draw straight from the same texture.
-	private const int Columns=12, Cell=128;
+	private const int Columns=16, Cell=128;
 	// The bridge has its own six images after the painted tools and a
 	// plain icon after the borders. It uses the same oak stain as a pier.
 	private static int FirstPlain => (Models.Length+1)*6;

@@ -61,6 +61,12 @@ internal partial class GardenStudio
 		}
 		if (_menu.Visible)
 		{
+			if (e is InputEventKey { Pressed:true, Echo:false, CtrlPressed:false, MetaPressed:false } pageKey &&
+				IdeaNavigation(pageKey.Keycode))
+			{
+				GetViewport().SetInputAsHandled();
+				return;
+			}
 			if ((_album?.Visible==true || (_page.Visible && !_code.HasFocus())) &&
 				e is InputEventKey { Pressed:true, Keycode:Key.N, Echo:false, CtrlPressed:false, MetaPressed:false })
 			{

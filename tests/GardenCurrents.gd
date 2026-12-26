@@ -155,8 +155,7 @@ func run():
 		control("Palette").show()
 		await key(KEY_V)
 	await key(KEY_ESCAPE)
-	press("PrevIdeas")
-	press("Idea16")
+	open_idea(16)
 	press("Apply")
 	await process_frame
 	await key(KEY_T)

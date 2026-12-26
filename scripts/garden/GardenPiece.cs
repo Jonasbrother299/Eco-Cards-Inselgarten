@@ -10,7 +10,8 @@ internal enum GardenTool
 	Boardwalk, Fence, Hedge, Pavilion, Swing, Greenhouse, Firepit, Windmill, Garland,
 	Spring, Channel, Pond, Lily, Reeds, Footbridge, Jet, Waterwheel, Spout,
 	Cottage, Market, Pergola, Wall, Gate, Vine, Raised, Rose, Parasol,
-	Iris, Lotus, Marigold, Windtower, Pier, Seabench, Skiff, Boathouse, Beacon
+	Iris, Lotus, Marigold, Windtower, Pier, Seabench, Skiff, Boathouse, Beacon,
+	Daffodil, Cornflower, Foxglove, Peony, Magnolia, Lemon, Wheat, Carrot, Mint
 }
 
 internal enum GardenPattern { Single, Mirror, Triple, Wreath }
@@ -19,8 +20,8 @@ internal enum GardenWeather { Clear, Shower, Mist }
 internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=0, GardenRim Rim=GardenRim.None, bool Drawbridge=false)
 {
 	internal const int PerPage = 9;
-	internal const int Count = (int)GardenTool.Beacon+1;
-	internal static readonly string[] Pages = { "Grundset","Blüten","Baum & Beet","Bauten","Wasser","Hof","Ufer" };
+	internal const int Count = (int)GardenTool.Mint+1;
+	internal static readonly string[] Pages = { "Grundset","Blüten","Baum & Beet","Bauten","Wasser","Hof","Ufer","Landbeet" };
 	internal static int Page(GardenTool tool) => ((int)tool-1)/PerPage;
 	internal static GardenTool Slot(int page,int number) =>
 		number==0 ? GardenTool.Erase : (GardenTool)(page*PerPage+number);
@@ -43,7 +44,8 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 		"Holzweg", "Zaun", "Hecke", "Pavillon", "Schaukel", "Glashaus", "Feuerschale", "Windrad", "Lichterkette",
 		"Quelle", "Bachlauf", "Teich", "Seerose", "Schilf", "Bachbrücke", "Fontäne", "Wasserrad", "Kippbrunnen",
 		"Gartenhaus", "Marktstand", "Pergola", "Steinmauer", "Gartentor", "Weinrebe", "Hochbeet", "Rosenbusch", "Sonnenschirm",
-		"Schwertlilie", "Lotus", "Dotterblume", "Windmühle", "Steg", "Seebank", "Ruderboot", "Bootshaus", "Leuchtturm"
+		"Schwertlilie", "Lotus", "Dotterblume", "Windmühle", "Steg", "Seebank", "Ruderboot", "Bootshaus", "Leuchtturm",
+		"Narzisse", "Kornblume", "Fingerhut", "Pfingstrose", "Magnolie", "Zitronenbaum", "Weizen", "Möhren", "Minze"
 	};
 
 	public static string Name(GardenTool tool) => Names[(int)tool];
@@ -73,9 +75,10 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 		or GardenTool.Greenhouse or GardenTool.Windmill or GardenTool.Spring or GardenTool.Reeds
 		or GardenTool.Footbridge or GardenTool.Waterwheel or GardenTool.Spout
 		or GardenTool.Cottage or GardenTool.Market or GardenTool.Pergola or GardenTool.Gate
-		or GardenTool.Vine or GardenTool.Raised or GardenTool.Parasol or GardenTool.Windtower;
+		or GardenTool.Vine or GardenTool.Raised or GardenTool.Parasol or GardenTool.Windtower
+		or GardenTool.Daffodil or GardenTool.Foxglove or GardenTool.Carrot;
 	public bool Botanical => Tool is >=GardenTool.Lavender and <=GardenTool.Tomato
-		or GardenTool.Vine or GardenTool.Raised or GardenTool.Rose;
+		or GardenTool.Vine or GardenTool.Raised or GardenTool.Rose or >=GardenTool.Daffodil and <=GardenTool.Mint;
 	internal bool Aquatic => Tool is >=GardenTool.Iris and <=GardenTool.Marigold;
 	public bool Water => Aquatic || Tool is GardenTool.Well or >=GardenTool.Spring and <=GardenTool.Spout;
 	internal bool Pool => Aquatic || Tool is GardenTool.Pond or GardenTool.Lily or GardenTool.Reeds;

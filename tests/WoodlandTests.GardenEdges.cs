@@ -59,7 +59,7 @@ public partial class WoodlandTests
 			var spot=value.Quay ? a : at;
 			var candidate=new GardenPlan().Place(spot,value);
 			Check(GardenPlan.Parse(candidate.Code)==candidate && candidate.At(spot)==value &&
-				candidate.Code.Length==(rim!=GardenRim.None ? 189 : (int)tool<=9 && value.Tint==0 ? 69:129),
+				candidate.Code.Length==(rim!=GardenRim.None || (int)tool>=64 ? 189 : (int)tool<=9 && value.Tint==0 ? 69:129),
 				$"Zwei Ebenen zur Post und zurück · {tool}, {rim}");
 		}
 		foreach (var pair in new[]{

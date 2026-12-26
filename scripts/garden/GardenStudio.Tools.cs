@@ -5,9 +5,9 @@ internal partial class GardenStudio
 {
 	// The old page indices double as save codes. The shelf can lay them out
 	// independently, keeping Q for water and E for flowers at the start.
-	private static readonly int[] Order={0,1,2,3,GardenEdging.Tab,6,5,4};
+	private static readonly int[] Order={0,1,2,7,3,GardenEdging.Tab,6,5,4};
 	private readonly GardenTool[] _lastTool =
-		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage,GardenTool.Iris };
+		{ GardenTool.Flower,GardenTool.Lavender,GardenTool.Cherry,GardenTool.Boardwalk,GardenTool.Spring,GardenTool.Cottage,GardenTool.Iris,GardenTool.Daffodil };
 	private readonly Button[] _tabs = new Button[Order.Length];
 	private readonly TextureRect[] _pictures = new TextureRect[10];
 	private Button _patternButton, _weatherButton, _waterButton, _motionButton;
@@ -17,23 +17,25 @@ internal partial class GardenStudio
 	private void Tabs()
 	{
 		float x=13;
-		Tool(_shelf,"PrevTray","Q",x,11,45,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
-		x+=51;
-		int[] widths={101,77,122,82,82,60,49,78};
+		Tool(_shelf,"PrevTray","Q",x,11,42,43,() => SwitchTab(-1),19).TooltipText="Vorige Gruppe";
+		x+=46;
+		int[] widths={61,72,125,94,77,79,56,48,75};
 		for (int i=0;i<widths.Length;i++)
 		{
 			int id=Order[i];
 			bool rim=id==GardenEdging.Tab;
-			string label=rim ? "Ränder" : GardenPiece.Pages[id];
-			_tabs[id]=Tool(_shelf,"Tray"+id,label,x,11,widths[i],43,() => PickTray(id),18);
+			string label=rim ? "Ränder" : id==0 ? "Basis" : GardenPiece.Pages[id];
+			// The separate rim layer predates the land and village tools.
+			int tray=rim ? 7 : id>=7 ? id+1 : id;
+			_tabs[id]=Tool(_shelf,"Tray"+tray,label,x,11,widths[i],43,() => PickTray(id),18);
 			_tabs[id].TooltipText=rim ? "Um Häuser und Pflanzen einen Rand ziehen   ·   U" :
 				label+"   ·   Q und E blättern";
-			x+=widths[i]+6;
+			x+=widths[i]+4;
 		}
-		Tool(_shelf,"NextTray","E",x,11,45,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
-		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",814,11,134,43,NextPattern,18);
+		Tool(_shelf,"NextTray","E",x,11,42,43,() => SwitchTab(1),19).TooltipText="Nächste Gruppe";
+		_patternButton=Tool(_shelf,"Pattern","Einzeln  ·  X",830,11,124,43,NextPattern,18);
 		_patternButton.TooltipText="Mit einem Strich ein, zwei, drei oder sechs Felder gestalten.";
-		_weatherButton=Tool(_shelf,"Weather","",954,11,114,43,NextWeather,18);
+		_weatherButton=Tool(_shelf,"Weather","",960,11,108,43,NextWeather,18);
 		_weatherButton.TooltipText="Zwischen klarem Himmel, Niederschlag und Nebel wechseln.";
 		_waterButton=Tool(_shelf,"Flow","Wasser · K",1074,11,119,43,WaterMap,18);
 		_waterButton.TooltipText="Zuläufe, versorgte Anlagen und bewässerte Pflanzen ansehen.";
@@ -158,6 +160,13 @@ internal partial class GardenStudio
 			"Abends und bei Regen schließen sich die Blüten. Sieh mit F oder T zu.",
 		GardenTool.Sunflower => "R richtet die Blüten aus. Am Abend und im Regen neigen sich die Köpfe.",
 		GardenTool.Cherry => "Im Frühjahr öffnet sich die Kirschblüte. J wechselt die Jahreszeit.",
+		GardenTool.Daffodil or GardenTool.Foxglove => "R richtet die Blüten aus. Bei Regen und abends neigen sie sich.",
+		GardenTool.Cornflower or GardenTool.Peony => "Mit C eine Blütenfarbe wählen. Am Abend schließen sich die Blüten.",
+		GardenTool.Magnolia => "Vor den Blättern erscheinen die Blüten. J zeigt die Krone im Sommer.",
+		GardenTool.Lemon => "C färbt den Kübel. Am Wasser liefert der Baum Zitronen an den Markt.",
+		GardenTool.Wheat => "Setze mehrere Felder nebeneinander und sieh mit J die Ähren reifen.",
+		GardenTool.Carrot => "R dreht die Pflanzreihen. Bewässerte Möhren füllen den Gemüsekorb am Markt.",
+		GardenTool.Mint => "Pflanze Minze an einem Bach. Sie füllt den Kräuterkorb am Markt.",
 		GardenTool.Apple or GardenTool.Currant or GardenTool.Strawberry or GardenTool.Tomato or GardenTool.Pumpkin =>
 			"Mit J siehst du die Früchte reifen. Am Wasser versorgen sie einen Marktstand.",
 		GardenTool.Erase => "Feld wählen zum Entfernen   ·   Strg+Z holt es zurück",
@@ -181,7 +190,7 @@ internal partial class GardenStudio
 		GardenTool.Windmill => "R richtet das Windrad aus. Es dreht sich auch ohne Wasser.",
 		GardenTool.Gate => "Mit R zum Weg drehen. Das Tor öffnet sich, wenn du hindurchgehst.",
 		GardenTool.Wall or GardenTool.Fence => "Ziehe mit Umschalt eine Reihe. Ein Gartentor verbindet die Enden.",
-		GardenTool.Market => "Bewässere Obst, Gemüse und Hochbeet im Umkreis von drei Feldern. K zeigt die Ernte.",
+		GardenTool.Market => "Bewässere Obst, Gemüse und Kräuter im Umkreis von drei Feldern. K zeigt die Ernte.",
 		GardenTool.Vine or GardenTool.Raised => "Pflanze am Bach, um einen nahen Marktstand zu beliefern.",
 		GardenTool.Parasol => "Mit C eine Farbe wählen. Mit Tab unter den Schirm gehen und mit E hinsetzen.",
 		GardenTool.Rose => "C öffnet sechs weitere Blütenfarben. Mit X legst du einen Kranz an.",

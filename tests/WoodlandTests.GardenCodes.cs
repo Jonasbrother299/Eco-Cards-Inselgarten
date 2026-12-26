@@ -32,8 +32,8 @@ public partial class WoodlandTests
 			GardenPlan.Parse(terrace.Replace("Vr","Vu"))==null,
 			"Keine Farbe für Moos, keine unbekannte Farbe und keine Drehung für Tulpen");
 
-		Check(GardenPaint.Models.Length==35 && GardenPaint.Models.Select(x=>x.Tool).Distinct().Count()==35,
-			"35 Werkzeuge mit eigenem Farbauftrag");
+		Check(GardenPaint.Models.Length==41 && GardenPaint.Models.Select(x=>x.Tool).Distinct().Count()==41,
+			"41 Werkzeuge mit eigenem Farbauftrag");
 		foreach (var (tool,target) in GardenPaint.Models)
 		for (int shade=1;shade<=6;shade++)
 		{
@@ -43,7 +43,7 @@ public partial class WoodlandTests
 			var swapped=plan1.Swap(bed,new(0,4));
 			Check(piece.Tint==shade && GardenPaint.Ink(piece)==target*8+shade &&
 				swapped.At(new(0,4))==piece && GardenPlan.Parse(swapped.Code)==swapped &&
-				swapped.Code.Length==129 && GardenPlan.Fields.Count(p=>swapped.At(p).Tint==shade)==6,
+				swapped.Code.Length==((int)tool>=64?189:129) && GardenPlan.Fields.Count(p=>swapped.At(p).Tint==shade)==6,
 				"Farbe in Drehung, Versetzen und Code "+tool+" "+shade);
 		}
 		var gap = GardenProps.SpanInk(new(GardenTool.Arbor,0,5),new(GardenTool.Pavilion,2,1),1);

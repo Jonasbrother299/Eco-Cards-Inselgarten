@@ -25,8 +25,8 @@ internal sealed class GardenFootpath
 			return Tool switch
 			{
 				GardenTool.Birch or GardenTool.Apple or GardenTool.Cherry or GardenTool.Maple or
-					GardenTool.Willow => d.LengthSquared()<.46f*.46f,
-				GardenTool.Fir => d.LengthSquared()<.65f*.65f,
+					GardenTool.Willow or GardenTool.Magnolia => d.LengthSquared()<.46f*.46f,
+				GardenTool.Fir or GardenTool.Lemon => d.LengthSquared()<.65f*.65f,
 				GardenTool.Currant or GardenTool.Hydrangea or GardenTool.Tomato => d.LengthSquared()<.57f*.57f,
 				GardenTool.Hedge => d.LengthSquared()<.52f*.52f,
 				GardenTool.Garland or GardenTool.Fence => d.LengthSquared()<.26f*.26f,
@@ -104,7 +104,8 @@ internal sealed class GardenFootpath
 			if (obj.Terrace && plan.DeckJoints(cell) is >0 and var joints) _joints[cell]=joints;
 			if (obj.Tool is <=GardenTool.Mushroom or GardenTool.Stones or GardenTool.Boardwalk or
 				GardenTool.Channel or GardenTool.Pumpkin or GardenTool.Strawberry or
-				>=GardenTool.Lavender and <=GardenTool.Daisy or GardenTool.Lupin or GardenTool.Fern) continue;
+				>=GardenTool.Lavender and <=GardenTool.Daisy or GardenTool.Lupin or GardenTool.Fern or
+				>=GardenTool.Daffodil and <=GardenTool.Peony or >=GardenTool.Wheat and <=GardenTool.Mint) continue;
 			float turn = obj.Turn*Pi/3;
 			var o = Point(cell);
 			if (obj.Quay)

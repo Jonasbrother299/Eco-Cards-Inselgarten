@@ -61,37 +61,6 @@ internal partial class GardenStudio
 		Action(_confirm,"Yes","Bestätigen",420,281,306,75,25,Confirm,true);
 	}
 
-	private readonly Button[] _ideas = new Button[GardenIdeas.Titles.Length];
-	private Label _ideaNumber;
-	private int _ideaPage;
-
-	private void BuildIdeas()
-	{
-		Text(_page,"Vorlagen",768,128,240,55,33,Gold,true);
-		Action(_page,"PrevIdeas","Zurück",1000,123,115,58,21,() => TurnIdeas(-1));
-		_ideaNumber=Text(_page,"",1119,124,94,56,22,Mint,true,center:true);
-		Action(_page,"NextIdeas","Weiter",1216,123,102,58,21,() => TurnIdeas(1));
-		for (int i=0;i<_ideas.Length;i++)
-		{
-			var idea = GardenIdeas.Make(i);
-			var button = _ideas[i] = Action(_page,"Idea"+(i+1),"",768,200+135*(i%3),550,121,22,() => Pick(idea));
-			Text(button,GardenIdeas.Titles[i],26,10,360,61,28,Paper,true);
-			string air = idea.Weather==GardenWeather.Clear ? "" : "   ·   "+WeatherName(idea);
-			Text(button,MillYear.Name(idea.Season)+(idea.Evening?"   ·   Abend":"   ·   Tag")+air,
-				26,65,363,39,22,Mint);
-			Add(button,new GardenChart { Plan = idea },409,9,119,103);
-		}
-		TurnIdeas(0);
-	}
-
-	private void TurnIdeas(int step)
-	{
-		int pages = (_ideas.Length+2)/3;
-		_ideaPage = Mathf.PosMod(_ideaPage+step,pages);
-		_ideaNumber.Text = $"{_ideaPage+1} / {pages}";
-		for (int i=0;i<_ideas.Length;i++) _ideas[i].Visible = i/3==_ideaPage;
-	}
-
 	private void Workshop()
 	{
 		_walk?.Release();
@@ -122,6 +91,7 @@ internal partial class GardenStudio
 		_rig.SetInteractionEnabled(false);
 		_palette.Hide();
 		_menu.Show();
+		EnsureIdeas();
 		_confirm.Hide();
 		_page.Show();
 		_code.Text = Plan.Code;
@@ -131,6 +101,7 @@ internal partial class GardenStudio
 
 	private void ClosePage()
 	{
+		if (_ideaGrid?.Visible==true) { CloseGrid(); return; }
 		if (_confirm.Visible || _help.Visible || _postcards.Visible || _album?.Visible==true)
 		{
 			_album?.Hide();

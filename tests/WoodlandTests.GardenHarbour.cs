@@ -79,7 +79,7 @@ public partial class WoodlandTests
 		var pier=new GardenPiece(Pier,0);
 		var land=new HexCoord(4,-3);
 		var dock=new HexCoord(-4,1);
-		Check((int)Iris==55 && (int)Beacon==63 && GardenPiece.Count==64 && GardenPiece.Pages[6]=="Ufer",
+		Check((int)Iris==55 && (int)Beacon==63 && (int)Daffodil==64 && GardenPiece.Pages[6]=="Ufer",
 			"Neun Uferwerkzeuge belegen die letzten sechs Bit des Werkzeugcodes");
 		var harbour=GardenPlan.Parse("Garten2-8x.y.z.-._.t.u.v.w."+new string('.',102));
 		Check(harbour!=null && harbour.Count==9,"Ruderboot, Bootshaus, Turm und Pflanzen auf derselben Karte");

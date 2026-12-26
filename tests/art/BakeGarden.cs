@@ -15,9 +15,13 @@ public partial class BakeGarden : Node
 		{
 			if (tool<GardenTool.Lavender) continue;
 			if (Section(tool<=GardenTool.Tomato ? "flora" : tool<=GardenTool.Garland ? "build" :
-				tool<=GardenTool.Spout ? "water" : tool<=GardenTool.Parasol ? "court" : "harbour") ||
+				tool<=GardenTool.Spout ? "water" : tool<=GardenTool.Parasol ? "court" :
+				tool<=GardenTool.Beacon ? "harbour" : "country") ||
 				(tool>=GardenTool.Iris && tool<=GardenTool.Marigold && Section("marsh")) ||
-				(tool>=GardenTool.Windtower && Section("wharf")) ||
+				(tool>=GardenTool.Windtower && tool<=GardenTool.Beacon && Section("wharf")) ||
+				(tool>=GardenTool.Daffodil && tool<=GardenTool.Peony && Section("fresh")) ||
+				(tool>=GardenTool.Magnolia && tool<=GardenTool.Lemon && Section("orchard")) ||
+				(tool>=GardenTool.Wheat && tool<=GardenTool.Mint && Section("harvest")) ||
 				(tool<=GardenTool.Fern && Section("flowers")) || (tool>=GardenTool.Cherry && tool<=GardenTool.Tomato && Section("trees")))
 				pieces.Add(tool.ToString());
 		}

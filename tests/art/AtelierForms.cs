@@ -25,6 +25,15 @@ internal sealed partial class MillJoinery
 			case "Hydrangea": Hydrangea(); break;
 			case "Lupin": Lupins(); break;
 			case "Fern": Ferns(); break;
+			case "Daffodil": Daffodils(); break;
+			case "Cornflower": Cornflowers(); break;
+			case "Foxglove": Foxgloves(); break;
+			case "Peony": Peonies(); break;
+			case "Magnolia": Magnolia(); break;
+			case "Lemon": LemonTree(); break;
+			case "Wheat": Wheat(); break;
+			case "Carrot": Carrots(); break;
+			case "Mint": Mint(); break;
 			case "Cherry": Orchard(Finish.Cherry); break;
 			case "Apple": Orchard(Finish.Leaves); break;
 			case "Maple": Orchard(Finish.Maple); break;

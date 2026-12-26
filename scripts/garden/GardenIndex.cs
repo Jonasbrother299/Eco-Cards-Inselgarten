@@ -60,7 +60,12 @@ internal sealed class GardenIndex
 	{
 		string tags=p.Tool switch
 		{
-			Birch or Maple or Fir or Willow or Cherry or Apple=>"Baum Bäume Gehölz Wald",
+			Birch or Maple or Fir or Willow or Cherry or Apple or Magnolia or Lemon=>"Baum Bäume Gehölz Wald",
+			Carrot=>"Karotte Karotten Möhre Wurzelgemüse Ernte Gemüse Küchengarten",
+			Mint=>"Pfefferminze Tee Ernte Kräuter Küchengarten",
+			Wheat=>"Ernte Getreide Korn Ähren Feld Acker Mehl",
+			Daffodil=>"Osterglocken Frühling",
+			Peony=>"Päonie",
 			Tomato or Pumpkin or Raised=>"Ernte Gemüse Küchengarten",
 			Vine or Currant or Strawberry=>"Ernte Obst Beeren Küchengarten",
 			Market=>"Ernte Obst Gemüse Wochenmarkt Kisten",
@@ -80,10 +85,12 @@ internal sealed class GardenIndex
 			Parasol=>"Schatten Gartenmöbel",
 			_=>""
 		};
-		if (p.Tool is Flower or >=Lavender and <=Lupin or Rose || p.Aquatic ||
+		if (p.Tool is Flower or >=Lavender and <=Lupin or Rose or >=Daffodil and <=Peony || p.Aquatic ||
 			p.Rim is GardenRim.Crocus or GardenRim.Chickweed or GardenRim.Star)
 			tags+=" Blumen Blüten";
-		if (p.Tool is Cherry or Apple) tags+=" Obst Ernte Früchte";
+		if (p.Tool is Cherry or Apple or Lemon) tags+=" Obst Ernte Früchte";
+		if (p.Tool==Lemon) tags+=" Zitrus Zitrone Topf Kübel";
+		if (p.Tool==Magnolia) tags+=" Frühlingsblüte Blüte";
 		if (p.Lights || p.Rim==GardenRim.Light) tags+=" Licht Abend leuchtet";
 		if (p.Paintable) tags+=" Farbe färbbar bunt";
 		if (p.Quay) tags+=" Anleger Steg Fluss";

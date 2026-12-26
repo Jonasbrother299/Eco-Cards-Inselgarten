@@ -5,7 +5,7 @@ internal sealed partial class MillJoinery
 {
 	// Offline only. Author one closed or unripe pose around each flower's
 	// own receptacle or fruit stalk. The shader blends it into the open one.
-	private enum Change { None, Fold, Nod, Ripen, Squash, Blossom }
+	private enum Change { None, Fold, Nod, Ripen, Squash, Blossom, Foliage }
 	private Pose _pose;
 	private readonly record struct Pose(Change Kind,Vector3 Base,Vector3 Axis,float Amount,float Lift=0,float Pinch=0)
 	{

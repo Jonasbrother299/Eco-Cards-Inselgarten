@@ -10,8 +10,8 @@ public partial class WoodlandTests
 	{
 		var empty=new GardenPlan();
 		var blank=GardenProjects.Survey(empty);
-		Check(blank.Length==18 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"Achtzehn freie Vorhaben, ein leeres Blatt");
-		Check(blank.Select(p=>p.Title).Distinct().Count()==18,"Eigene Ziele und Titel");
+		Check(blank.Length==21 && blank.All(p=>p.Progress==0 && p.Steps.Length==3),"21 freie Vorhaben, ein leeres Blatt");
+		Check(blank.Select(p=>p.Title).Distinct().Count()==21,"Eigene Ziele und Titel");
 		int[] examples={8,3,3,4,5,7,6};
 		for (int i=0;i<examples.Length;i++)
 		{
@@ -49,7 +49,7 @@ public partial class WoodlandTests
 		Check(!GardenProjects.Survey(village.Place(new(0,1),default))[8].Finished,
 			"Ein Rad ohne Wasser reicht für das Mühlendorf nicht");
 
-		if (blank.Length==18 && GardenIdeas.Titles.Length==18)
+		if (blank.Length==21 && GardenIdeas.Titles.Length==21)
 		{
 			for (int id=12;id<15;id++)
 			{
@@ -70,6 +70,44 @@ public partial class WoodlandTests
 				Check(project.Title==GardenIdeas.Titles[id] && project.Finished && idea.Count>=46 &&
 					idea.Code.StartsWith("Garten3-"),"Beispiel mit Ufer und drei erreichten Zielen in "+project.Title+
 					" · "+string.Join(" | ",project.Steps.Select(t=>t.Label+" "+t.Value)));
+			}
+			for (int id=18;id<21;id++)
+			{
+				var idea=GardenIdeas.Make(id);
+				var project=GardenProjects.Survey(idea)[id];
+				Check(project.Title==GardenIdeas.Titles[id] && project.Finished && idea.Count>=46 &&
+					idea.Code.StartsWith("Garten4-"),"Beispiel mit Landbeet und allen drei Zielen in "+project.Title+
+					" · "+string.Join(" | ",project.Steps.Select(t=>t.Label+" "+t.Value)));
+			}
+			var spring=GardenIdeas.Make(18);
+			Check(GardenProjects.Survey(spring.Place(GardenShore.Landing,default))[18].Progress==0,
+				"Die Blüten der Allee brauchen einen durchgehenden Zugang vom Steg");
+			var grove=GardenIdeas.Make(19);
+			var field=GardenIdeas.Make(20);
+			var wheat=empty;
+			foreach (var cell in GardenPlan.Fields)
+			{
+				if (spring.At(cell).Tool==Magnolia) spring=spring.Place(cell,new(Magnolia,0));
+				if (grove.At(cell).Tool==Mint) grove=grove.Place(cell,new(Raised,0));
+				if (field.At(cell).Tool==Cornflower) field=field.Place(cell,new(Poppy,0));
+				if (cell.Q!=0 && cell.R==0) wheat=wheat.Place(cell,new(Wheat,0));
+			}
+			Check(GardenProjects.Survey(spring)[18].Progress==2,"Eine Blütenfarbe reicht nicht für den Magnolienweg");
+			Check(GardenProjects.Survey(grove)[19].Progress==2,"Die Lieferung braucht echte Minze");
+			Check(GardenProjects.Survey(field)[20].Progress==2,"Am Feldrand sollen blaue Kornblumen stehen");
+			wheat=wheat.Place(new(-4,1),new(Wheat,0)).Place(new(4,-1),new(Wheat,0))
+				.Place(new(-3,1),new(Cornflower,0)).Place(new(3,-1),new(Cornflower,0))
+				.Place(new(1,-1),new(Windtower,0)).Place(new(-1,1),new(Windtower,0));
+			var split=GardenProjects.Survey(wheat)[20].Steps;
+			Check(split[0].Value==5 && split[1].Value==1 && split[2].Value==1,
+				"Getrennte Felder teilen sich weder Ähren noch Kornblumen oder Windmühlen");
+			Check(GardenProjects.Survey(wheat.Stamp(new(0,1),new(Daffodil,0),GardenPattern.Wreath))[0].Steps[0].Done,
+				"Auch die neuen Blüten passen in den Kranz um die Eiche");
+			for (int id=0;id<blank.Length;id++)
+			{
+				var sample=GardenIdeas.Example(id);
+				Check(GardenProjects.Survey(sample)[id].Finished && GardenPlan.Parse(sample.Code)==sample,
+					"Vom Album zu einem passenden Rundgang für "+blank[id].Title);
 			}
 			var port=GardenIdeas.Make(15);
 			Check(!GardenProjects.Survey(port.Place(new(4,-3),default))[15].Finished &&

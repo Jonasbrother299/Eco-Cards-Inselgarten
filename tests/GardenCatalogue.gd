@@ -43,7 +43,7 @@ func models():
 	check(view!=null and view.own_world_3d,"Die Vorschau benötigt keine zweite Insel")
 	var seen={}
 	await find("")
-	for i in 73:
+	for i in 82:
 		if i>0 and i%15==0:press("IndexNext")
 		press("IndexTile"+str(i%15))
 		var title=control("IndexName").text
@@ -59,8 +59,8 @@ func models():
 			var rect=view.get_texture().get_image().get_used_rect()
 			check(rect.size.x>80 and rect.size.y>80 and Rect2i(Vector2i.ONE,view.size-Vector2i(2,2)).encloses(rect),
 				"Modell groß und vollständig im Bild • "+title+" "+str(rect))
-	check(seen.size()==73,"Jede Seite besucht")
-	for page in 4:await key(KEY_PAGEUP)
+	check(seen.size()==82,"Jede Seite besucht")
+	for page in 5:await key(KEY_PAGEUP)
 	await key(KEY_RIGHT)
 	check(control("IndexName").text=="Blume","Pfeiltasten nach dem Blättern")
 	await key(KEY_DOWN)
@@ -84,7 +84,7 @@ func run():
 	if not control("Catalogue"):return
 	press("Catalogue")
 	await process_frame
-	check(control("IndexSearch").has_focus() and root.disable_3d and "73" in control("IndexFound").text,
+	check(control("IndexSearch").has_focus() and root.disable_3d and "82" in control("IndexFound").text,
 		"Suche bereit, die große Insel ruht")
 	await models()
 	await key(KEY_J)
