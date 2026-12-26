@@ -33,10 +33,16 @@ func colour_sheet():
 		check(false,"Keine Farbvarianten im Werkzeugkasten")
 		return
 	var sheet=load(ASSET+"Farben.png").get_image()
+	check(sheet.get_data_size()<=6*1024*1024,"Die Werkzeugpalette braucht mit allen Verkleinerungsstufen höchstens 6 MiB")
 	if sheet.is_compressed():sheet.decompress()
 	check(sheet.get_size()==Vector2i(12*128,18*128),"Eine Palette für Farben und alle normalen Werkzeuge")
 	check(sheet.has_mipmaps(),"Eigene Verkleinerungsstufen für den Plan")
 	if sheet.get_height()!=18*128:return
+	# Verify silhouettes against the bake. A fully transparent BC7
+	# block can decode with one 8-bit step of alpha in its padding.
+	var source=Image.new()
+	check(source.load_png_from_buffer(FileAccess.get_file_as_bytes(ASSET+"Farben.png"))==OK and
+		source.get_size()==sheet.get_size(),"Verlustfreier Entwurf mit unveränderten Maßen")
 	var tray=BASICS+BOTANY+BUILD+WATER+COURT
 	var icons={}
 	for i in tray.size():
@@ -52,7 +58,12 @@ func colour_sheet():
 		for i in 6:
 			var at=Vector2i((row%2*6+i)*128,row/2*128)
 			var card=sheet.get_region(Rect2i(at,Vector2i(128,128)))
-			var area=card.get_used_rect()
+			var area=source.get_region(Rect2i(at,Vector2i(128,128))).get_used_rect()
+			var padding=0.
+			for n in 128:
+				padding=maxf(padding,maxf(card.get_pixel(n,0).a,card.get_pixel(n,127).a))
+				padding=maxf(padding,maxf(card.get_pixel(0,n).a,card.get_pixel(127,n).a))
+			check(padding<=1.01/255.,"Durchsichtige Kanten nach dem Packen von "+kind+" "+str(i+1))
 			check(area.position.x>=1 and area.position.y>=1 and area.end.x<128 and area.end.y<128 and
 				maxi(area.size.x,area.size.y)>=66,"Farbvorschau von "+kind+" "+str(i+1))
 			swatches[hash(card.get_data())]=true

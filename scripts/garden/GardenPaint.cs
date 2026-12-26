@@ -56,7 +56,24 @@ internal sealed class GardenPaint
 	private static int FirstPlain => Models.Length*6;
 	private readonly Texture2D[] _images = new Texture2D[FirstPlain+GardenPiece.Count];
 	private readonly Texture2D _spade=GD.Load<Texture2D>("res://assets/garden/Spaten.svg");
-	internal readonly Texture2D Sheet=GD.Load<Texture2D>("res://assets/garden/Farben.png");
+	internal readonly Texture2D Sheet=LoadSheet();
+
+	// Keep the GPU-native BC7 texture on real adapters. A software GPU
+	// decodes each filtered block in the fragment loop. Pay that cost once
+	// when the studio opens, and keep the original mip chain for the map.
+	private static Texture2D LoadSheet()
+	{
+		const string path="res://assets/garden/Farben.png";
+		if (DisplayServer.GetName()=="headless" ||
+			RenderingServer.GetVideoAdapterType()!=RenderingDevice.DeviceType.Cpu)
+			return GD.Load<Texture2D>(path);
+		var source=ResourceLoader.Load<Texture2D>(path,cacheMode:ResourceLoader.CacheMode.Ignore);
+		using var image=source.GetImage();
+		if (image==null || !image.IsCompressed() || image.Decompress()!=Error.Ok) return source;
+		var texture=ImageTexture.CreateFromImage(image);
+		source.Dispose();
+		return texture;
+	}
 
 	internal static int Index(GardenPiece piece) =>
 		piece.Tint>0 && Allows(piece.Tool) ? Rows[(int)piece.Tool]*6+piece.Tint-1 : FirstPlain+(int)piece.Tool;

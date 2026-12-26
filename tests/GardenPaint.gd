@@ -1,5 +1,13 @@
 extends "res://tests/GardenAtelier.gd"
 
+func check_controls(button):
+	var panel=button.get_theme_stylebox("normal")
+	check(panel is StyleBoxFlat and panel.corner_detail<=5 and panel.anti_aliasing and
+		panel.corner_radius_top_left==14,"Runde Schalter mit wenigen Segmenten und Kantenglättung")
+	var quiet=control("Tray1")
+	check(quiet.get_theme_stylebox("normal") is StyleBoxEmpty and
+		quiet.get_theme_stylebox("hover") is StyleBoxFlat,"Inaktive Beschriftungen zeichnen erst bei Berührung einen Rahmen")
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp+"/") or \
@@ -10,6 +18,7 @@ func run():
 	check(change_scene_to_file("res://scenes/UI/MainMenu.tscn")==OK,"Menü laden")
 	await scene_ready("MainMenu")
 	await load_garden(1)
+	check_controls(control("ToolBench"))
 	var old=design()
 	check(control("Colours")!=null,"Farbkasten in der Werkzeugleiste")
 	if control("Colours")==null:return
@@ -19,6 +28,12 @@ func run():
 	var card_art=control("Swatch6").find_children("*","TextureRect",true,false)[0].texture
 	check(tray is AtlasTexture and card_art is AtlasTexture and card_art.atlas==tray.atlas,
 			"Werkzeuge und Farben teilen sich eine Textur")
+	if DisplayServer.get_name()!="headless":
+		var cpu=RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_CPU
+		var art=tray.atlas.get_image()
+		print("TEST Vorschaubilder CPU=",cpu," Format ",art.get_format()," Bytes ",art.get_data_size())
+		check(art.has_mipmaps() and (not cpu or not art.is_compressed()),
+			"Die Softwaredarstellung muss die Farbkarten nicht bei jedem Bild entpacken")
 	check(control("Swatch6").is_visible_in_tree() and design()==old,"Sieben Vorschauen ändern den Garten noch nicht")
 	await key(KEY_ESCAPE)
 	check(not control("Swatch6").is_visible_in_tree() and control("Palette").visible,"Esc schließt nur den Farbkasten")
@@ -86,6 +101,7 @@ func run():
 	var final=design()
 	await home()
 	await load_garden(1)
+	check_controls(control("ToolBench"))
 	check(design()==final,"Farbige Variante unverändert laden")
 	var seats=0
 	var colors=[]

@@ -23,6 +23,9 @@ internal static class ForestUI
 		var box = new StyleBoxFlat
 		{
 			BgColor = fill, BorderColor = border, ShadowSize = shadow,
+			// Limit the chord error to a fraction of a design pixel without
+			// paying the full eight segments on every small shelf button.
+			CornerDetail = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(radius*.9f)),3,12),
 			ShadowOffset = new Vector2(0, shadow / 2f), ShadowColor = new Color("03161465")
 		};
 		box.SetCornerRadiusAll(radius);
@@ -39,7 +42,8 @@ internal static class ForestUI
 		Color ink = accent ? Ink : Paper;
 		Color fill = accent ? Gold : quiet ? Colors.Transparent : Spruce;
 		Color border = accent ? Paper : quiet ? Colors.Transparent : Edge;
-		b.AddThemeStyleboxOverride("normal", Box(fill, border, 14, 2, quiet ? 0 : 5));
+		b.AddThemeStyleboxOverride("normal",quiet && !accent
+			? new StyleBoxEmpty() : Box(fill, border, 14, 2, quiet ? 0 : 5));
 		b.AddThemeStyleboxOverride("hover", Box(accent ? Paper : new Color("32634f"), Gold, 14, 2, 6));
 		b.AddThemeStyleboxOverride("pressed", Box(accent ? new Color("dfa65f") : Ink, Gold, 14, 2));
 		b.AddThemeStyleboxOverride("disabled", Box(new Color("1c3937db"), new Color("677867"), 14, 1));
