@@ -5,9 +5,9 @@ internal sealed partial class MillJoinery
 {
 	private void Hydrangea()
 	{
-		for (int i=0;i<7;i++)
+		for (int i=0;i<StemCount(7);i++)
 		{
-			var basePos=Bed(i,7,.581f);
+			var basePos=Root(i,7,.581f);
 			Pivot(basePos*.618f,.317f);
 			var crown=basePos+Y*(1.105f-basePos.Length()*.65f+.093f*Wave(i));
 			float size=.326f+.058f*Wave(i,2.4f);
@@ -48,9 +48,9 @@ internal sealed partial class MillJoinery
 	private void Lupins()
 	{
 		Color[] palette={new("8258cd"),new("ed649c"),new("7f8afc"),new("ffb7bf")};
-		for (int i=0;i<8;i++)
+		for (int i=0;i<StemCount(8);i++)
 		{
-			var p=Bed(i,8,.694f);
+			var p=Root(i,8,.694f);
 			Pivot(p,.793f);
 			var axis=(Y+p*.21f).Normalized();
 			var tip=p+axis*(1.024f+.388f*Wave(i));
@@ -91,9 +91,9 @@ internal sealed partial class MillJoinery
 	private void Ferns()
 	{
 		var leafColor=new Color("3c8b46");
-		for (int i=0;i<4;i++)
+		for (int i=0;i<StemCount(4);i++)
 		{
-			var p=Bed(i,4,.421f);
+			var p=Root(i,4,.421f);
 			Pivot(p,.691f);
 			for (int j=0;j<7;j++)
 			{

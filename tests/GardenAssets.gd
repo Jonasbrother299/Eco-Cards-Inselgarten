@@ -105,7 +105,7 @@ const MOTION = {"Sunflower":2,"Poppy":1,"Bellflower":1,"Tulip":1,"Daisy":1,
 
 # A single compact pivot per plant keeps the pollen, the bud and the stem
 # together when the player passes. It must survive the change in detail.
-func pivots(kind,arrays):
+func pivots(kind,arrays,half=false):
 	var anchors={}
 	var data=arrays[Mesh.ARRAY_CUSTOM0]
 	var points=arrays[Mesh.ARRAY_VERTEX]
@@ -122,10 +122,13 @@ func pivots(kind,arrays):
 			continue
 		var foot=Vector3((data[4*i]/255.-.5)*2.12,data[4*i+3]/255.-.5,(data[4*i+1]/255.-.5)*2.12)
 		var p=points[i]
-		if Vector2(foot.x,foot.z).length()>1.037 or absf(foot.y)>.295 or flex<52 or 				(kind=="Carrot" and material in [2,26]):
+		if Vector2(foot.x,foot.z).length()>1.037 or absf(foot.y)>.295 or flex<52 or \
+				(half and foot.z<.041) or (kind=="Carrot" and material in [2,26]):
 			bad_tip+=1
 		anchors[packed]=minf(anchors.get(packed,2.),p.distance_to(foot))
-	check(bad_tip==0 and anchors.size()==FLEX[kind],kind+" mit "+str(anchors.size())+" eigenen Drehpunkten, Fehler "+str(bad_tip))
+	var count=FLEX[kind]
+	if half:count=5 if kind=="Carrot" else ceili(count*.5)
+	check(bad_tip==0 and anchors.size()==count,kind+" mit "+str(anchors.size())+" eigenen Drehpunkten, Fehler "+str(bad_tip))
 	for distance in anchors.values():
 		if distance>.127:
 			check(false,kind+" Stängel setzt neben der Wurzel an "+str(distance))
@@ -327,7 +330,8 @@ func verify():
 	var flags := OS.get_cmdline_user_args()
 	if flags.is_empty() or "swatches" in flags:colour_sheet()
 	if flags.is_empty() or "voyage" in flags:freed_boat()
-	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+VILLAGE+LINKS+RIMS+BOXES+SPANS
+	var halves=FLEX.keys().map(func(kind):return "Half"+kind)
+	var tests=BOTANY+BUILD+WATER+COURT+HARBOUR+COUNTRY+VILLAGE+LINKS+RIMS+BOXES+SPANS+halves
 	if "boxes" in flags: tests=BOXES
 	if "spans" in flags: tests=SPANS
 	if "voyage" in flags: tests=[]
@@ -351,6 +355,7 @@ func verify():
 	if "flora" in flags: tests=BOTANY
 	if "flowers" in flags: tests=BOTANY.slice(0,9)
 	if "bend" in flags: tests=FLEX.keys()
+	if "halves" in flags: tests=halves
 	if "trees" in flags: tests=BOTANY.slice(9)
 	if "build" in flags: tests=BUILD+LINKS.slice(0,4)+["DeckJoint"]
 	if "water" in flags: tests=WATER+["WaterLink"]
@@ -382,8 +387,13 @@ func verify():
 			if kind in SPANS:span_mesh(kind,file,arrays,bounds)
 			if kind in MOTION:seasonal_shape(kind,file,arrays)
 			if kind in VILLAGE: village_shape(kind,file,arrays,bounds,faces,lod=="")
-			if kind in FLEX:
-				var found=pivots(kind,arrays)
+			if kind in FLEX or kind in halves:
+				var crop=kind.trim_prefix("Half")
+				var found=pivots(crop,arrays,kind in halves)
+				if kind in halves:
+					var complete=load(ASSET+crop+lod+".res")
+					var ratio=faces*3./complete.surface_get_array_index_len(0)
+					check(ratio>=.25 and ratio<=.78,"Eine Beetseite • "+kind+lod+" "+str(ratio))
 				if lod=="":roots=found
 				else:check(roots.keys().all(func(k):return found.has(k)),kind+" unveränderte Wurzeln auf der ganzen Insel")
 			if kind in COUNTRY:
@@ -584,7 +594,7 @@ func verify():
 				check(faces<=1450 and faces<=whole,file+" bleibt unter 1.450 Dreiecken")
 				check(abs(shape.y-bounds.size.y)<maxf(.27,shape.y*.25),file+" wechselt die Höhe zu stark")
 			if "verbose" in flags: print("TEST ",kind,lod," ",faces," · ",bounds.size)
-		if kind not in LINKS and (kind not in SPANS or kind=="SpanSide") and kind not in BOXES and "mesh" not in flags:
+		if kind not in halves and kind not in LINKS and (kind not in SPANS or kind=="SpanSide") and kind not in BOXES and "mesh" not in flags:
 			var icon=ASSET+kind+".png"
 			if not ResourceLoader.exists(icon):
 				check(false,"Werkzeug ohne Vorschau "+kind)

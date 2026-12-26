@@ -45,6 +45,10 @@ internal partial class GardenProps
 			var local = turn*v;
 			float x = Abs(local.X), z = Abs(local.Z);
 			float rr=v.LengthSquared();
+			// The single furrow belongs only to the carrot side. Leave
+			// the original grass among the stems on the opposite side.
+			if (prop.Mixed) return (local.Z>=0 ? prop.Tool : prop.Second.Tool)==GardenTool.Carrot &&
+				x<.862f && z is >.104f and <.679f && x+Abs(z-.387f)<.997f;
 			if (prop.Botanical) return prop.Tool switch
 			{
 				GardenTool.Vine => x<.852f && z<.263f,

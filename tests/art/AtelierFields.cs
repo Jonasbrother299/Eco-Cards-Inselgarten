@@ -7,9 +7,9 @@ internal sealed partial class MillJoinery
 	// boundary but no opaque soil tile interrupts the meadow underneath.
 	private void Wheat()
 	{
-		for (int k=0;k<57;k++)
+		for (int k=0;k<StemCount(57);k++)
 		{
-			var ground=Bed(k,57,1.017f)-Y*.04f;
+			var ground=Root(k,57,1.017f)-Y*.04f;
 			Pivot(ground,.977f);
 			var direction=Radial(k*Spiral+.73f);
 			var lean=direction*.054f+X*(.079f*Wave(k,2));
@@ -76,9 +76,9 @@ internal sealed partial class MillJoinery
 	private void Carrots()
 	{
 		var soil=new Color("78402b");
-		for (int row=-1;row<=1;row++)
+		for (int row=_half?0:-1;row<=(_half?0:1);row++)
 		{
-			var centre=Z*(.487f*row);
+			var centre=Z*(_half?.387f:.487f*row);
 			Pivot(Vector3.Zero,0);
 			int length=row==0 ? 5 : 4;
 			float span=length*.184f;
@@ -143,9 +143,9 @@ internal sealed partial class MillJoinery
 	// angles, and a short lilac spike rising from the last pair.
 	private void Mint()
 	{
-		for (int i=0;i<14;i++)
+		for (int i=0;i<StemCount(14);i++)
 		{
-			var foot=Bed(i,14,.693f)-Y*.027f;
+			var foot=Root(i,14,.693f)-Y*.027f;
 			Pivot(foot,.742f);
 			var top=foot*1.12f+Y*(.565f+.292f*Wave(i)-.192f*foot.Length());
 			var axis=(top-foot).Normalized();

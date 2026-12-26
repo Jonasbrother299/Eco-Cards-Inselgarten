@@ -7,9 +7,9 @@ internal sealed partial class MillJoinery
 	// the growing tip. Each one can nod around its own stalk in a shower.
 	private void Foxgloves()
 	{
-		for (int i=0;i<4;i++)
+		for (int i=0;i<StemCount(4);i++)
 		{
-			var root=i switch { 0=>new Vector3(-.109f,0,-.377f), 1=>new(.396f,0,-.007f),
+			var root=_half ? Root(i,4,.514f) : i switch { 0=>new Vector3(-.109f,0,-.377f), 1=>new(.396f,0,-.007f),
 				2=>new(-.463f,0,.231f), _=>new(.081f,0,.438f) };
 			var height=i switch { 0=>1.688f, 1=>1.419f, 2=>1.243f, _=>.998f };
 			var dir=Radial(i*Spiral+.82f);
@@ -123,9 +123,9 @@ internal sealed partial class MillJoinery
 
 	private void Peonies()
 	{
-		for (int i=0;i<7;i++)
+		for (int i=0;i<StemCount(7);i++)
 		{
-			var foot=Bed(i,7,.578f);
+			var foot=Root(i,7,.578f);
 			Pivot(foot,.598f);
 			var d=Radial(Spiral*i);
 			var axis=(Y+d*.704f+Z*.302f).Normalized();

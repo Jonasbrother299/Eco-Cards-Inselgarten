@@ -50,7 +50,7 @@ internal static class GardenPostcard
 		if (image == null || image.IsEmpty() || plan == null) return false;
 		byte[] png = image.SavePngToBuffer();
 		string code = plan.Code;
-		if (png.Length < Header || code.Length is not (GardenPlan.LegacyLength or GardenPlan.ExtendedLength or GardenPlan.LayeredLength)) return false;
+		if (png.Length < Header || code.Length is not (GardenPlan.LegacyLength or GardenPlan.ExtendedLength or GardenPlan.LayeredLength or GardenPlan.MixedLength)) return false;
 		Span<byte> chunk = stackalloc byte[Block(code.Length)];
 		BinaryPrimitives.WriteInt32BigEndian(chunk,chunk.Length-12);
 		Label.CopyTo(chunk[4..]);
@@ -180,11 +180,11 @@ internal static class GardenPostcard
 				BinaryPrimitives.ReadUInt32BigEndian(prefix[8..])!=13 ||
 				!prefix[12..16].SequenceEqual("IHDR"u8) ||
 				BinaryPrimitives.ReadUInt32BigEndian(prefix[29..])!=PngCrc(prefix[12..29])) return null;
-			// Only the three known lengths may reach the stack allocation. The
+			// Only the four known lengths may reach the stack allocation. The
 			// viewpoint begins immediately after the validated tEXt block.
 			int size = BinaryPrimitives.ReadInt32BigEndian(prefix[Header..]);
 			if (size!=Block(GardenPlan.LegacyLength)-12 && size!=Block(GardenPlan.ExtendedLength)-12 &&
-				size!=Block(GardenPlan.LayeredLength)-12) return null;
+				size!=Block(GardenPlan.LayeredLength)-12 && size!=Block(GardenPlan.MixedLength)-12) return null;
 			if (stream.Length<Header+size+12+24) return null;
 			Span<byte> chunk = stackalloc byte[size+8];
 			stream.ReadExactly(chunk);

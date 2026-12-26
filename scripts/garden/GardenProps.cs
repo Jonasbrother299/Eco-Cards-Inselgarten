@@ -13,7 +13,7 @@ internal partial class GardenProps : Node3D
 	private Node3D _shadows;
 	private float _shadeRadius;
 	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[(int)Coat.Edge+1,2];
-	private readonly MeshInstance3D[] _preview = new MeshInstance3D[6];
+	private readonly MeshInstance3D[] _preview = new MeshInstance3D[12];
 	private readonly Dictionary<HexCoord,Animation> _motion = new();
 	private BoardManager _board;
 	private Camera3D _camera;
@@ -155,28 +155,34 @@ internal partial class GardenProps : Node3D
 			{
 				var (at,look)=points[i];
 				if (plan?.At(at) is { } existing && (existing with { Rim=0 })==(look with { Rim=0 })) continue;
-				if (_preview[used]==null)
-				{
-					_preview[used] = new MeshInstance3D
-					{
-						Name = "Vorschau"+used, Transparency = .461f,
-						CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-					};
-					AddChild(_preview[used]);
-				}
-				var ghost=_preview[used++];
-				ghost.Mesh=GD.Load<Mesh>(Asset(look.Model(at),n>2));
-				ghost.MaterialOverride=_paint[(int)Family(piece),n>2?1:0];
 				int exits=0;
 				if (look.Tool==GardenTool.Boardwalk && plan!=null)
 					for (int edge=0;edge<6;edge++)
 						if (look.Paved(plan.At(HexDirections.GetNeighbor(at,edge)),edge)) exits |= 1<<edge;
-				ghost.Transform=Pose(_board.GetTileView(at),look,exits);
-				ghost.SetInstanceShaderParameter(DyeKey,GardenPaint.Ink(look));
-				ghost.Show();
+				ShowGhost(used++,at,look,look.Model(at),n>2,exits);
+				if (look.Mixed) ShowGhost(used++,at,look.OtherHalf,GardenSeed.Model(look.Second.Tool),n>2,0);
 			}
 		}
 		for (int i=used;i<_preview.Length && _preview[i]!=null;i++) _preview[i].Hide();
+	}
+
+	private void ShowGhost(int used,HexCoord at,GardenPiece look,string model,bool far,int exits)
+	{
+		if (_preview[used]==null)
+		{
+			_preview[used] = new MeshInstance3D
+			{
+				Name = "Vorschau"+used, Transparency = .461f,
+				CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+			};
+			AddChild(_preview[used]);
+		}
+		var ghost=_preview[used];
+		ghost.Mesh=GD.Load<Mesh>(Asset(model,far));
+		ghost.MaterialOverride=_paint[(int)Family(look),far?1:0];
+		ghost.Transform=Pose(_board.GetTileView(at),look,exits);
+		ghost.SetInstanceShaderParameter(DyeKey,GardenPaint.Ink(look));
+		ghost.Show();
 	}
 
 	internal void Sky(float night,float shower)
@@ -218,7 +224,7 @@ internal partial class GardenProps : Node3D
 			}
 			int path=plan.Paving(field), water=GardenWater.Outlets(plan,field), banks=GardenWater.Banks(plan,field);
 			int joints=piece.Terrace ? plan.DeckJoints(field) : 0;
-			if (old.Tool!=piece.Tool || old.Turn!=piece.Turn || old.Rim!=piece.Rim || rim!=previous || (before?.Paving(field)??0)!=path ||
+			if (old.Tool!=piece.Tool || old.Second.Tool!=piece.Second.Tool || old.Turn!=piece.Turn || old.Rim!=piece.Rim || rim!=previous || (before?.Paving(field)??0)!=path ||
 				(old.Terrace && before.DeckJoints(field)!=joints) ||
 				(old.Water && before!=null && (GardenWater.Outlets(before,field)!=water ||
 					GardenWater.Banks(before,field)!=banks)))
@@ -231,7 +237,7 @@ internal partial class GardenProps : Node3D
 			}
 			var pose=Pose(tile,piece,path);
 			bool live=piece.Water ? Water.Flows(field) : Water.Irrigates(field);
-			if (!_motion.TryGetValue(field,out var state) || state.Tool!=piece.Tool || old.Drawbridge!=piece.Drawbridge)
+			if (!_motion.TryGetValue(field,out var state) || state.Tool!=piece.Tool || old.Second.Tool!=piece.Second.Tool || old.Drawbridge!=piece.Drawbridge)
 			{
 				float born=before!=null && animate && !Still ? Clock : 0;
 				state = new(piece.Tool,born,default);
@@ -261,6 +267,12 @@ internal partial class GardenProps : Node3D
 					? new(state.Harvest.Began,state.Born,GardenPaint.Ink(piece)|(order.Hues<<9),state.Harvest.Packed)
 					: new(live?1f:0f,state.Born,GardenPaint.Ink(piece),piece.Square?plan.SquareMask(field):0);
 			_writing.Include(piece.Model(field),pose,Family(piece),data);
+			if (piece.Mixed)
+			{
+				var other=piece.OtherHalf;
+				data.B=GardenPaint.Ink(other);
+				_writing.Include(GardenSeed.Model(other.Tool),Pose(tile,other),Coat.Leaf,data);
+			}
 		}
 		// Resolve both ends before scheduling the crest on a stretch of water.
 		for (ulong dirty=delta.Fields;dirty!=0;dirty&=dirty-1)

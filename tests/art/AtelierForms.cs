@@ -9,6 +9,11 @@ internal sealed partial class MillJoinery
 
 	private void Atelier(string item)
 	{
+		if (item.StartsWith("Half",System.StringComparison.Ordinal))
+		{
+			_half=true;
+			item=item[4..];
+		}
 		if (item.StartsWith("Rim",System.StringComparison.Ordinal))
 		{
 			Edging(System.Enum.Parse<GardenRim>(item[3..]));

@@ -10,12 +10,37 @@ internal sealed partial class MillJoinery
 	private static Vector3 Bed(int i,int n,float r=.747f) => Radial(i*Spiral)*Sqrt((i+.24f)/n)*r;
 	private static float Wave(int i,float offset=0) => .5f+.5f*Sin(i*13.85f+.63f+offset);
 
+	private bool _half;
+	private int StemCount(int count) => _half ? (count+1)/2 : count;
+
+	// Replant the stems over a half disc, facing +Z. This keeps whole
+	// roots, leaves and opening petals at both detail levels. A second
+	// half in the same hex faces -Z. Neither mesh covers the other.
+	private Vector3 Root(int i,int n,float radius=.747f)
+	{
+		if (!_half) return Bed(i,n,radius);
+		int count=StemCount(n);
+		if (count==2) return (i==0 ? new Vector3(-.649f,0,.625f) : new Vector3(.66f,0,.744f))*radius;
+		if (count==4)
+		{
+			var pos=i switch
+			{
+				0=>new Vector3(-.231f,0,.348f), 1=>new(.625f,0,.353f),
+				2=>new(-.836f,0,.636f), _=>new(.079f,0,1.023f)
+			};
+			return pos*radius;
+		}
+		float radial=Sqrt((i+.764f)/count);
+		float angle=(i*.618034f+.219f)%1*Pi;
+		return new Vector3(Cos(angle)*radial,0,.128f+Sin(angle)*radial*.874f)*radius;
+	}
+
 	private void LavenderBed()
 	{
 		var green=new Color("53845d");
-		for (int i=0;i<24;i++)
+		for (int i=0;i<StemCount(24);i++)
 		{
-			var root=Bed(i,24,.606f);
+			var root=Root(i,24,.606f);
 			var top=root*1.24f+Y*(.84f+.316f*Wave(i)-root.Length()*.34f);
 			var axis=(top-root).Normalized();
 			var r=.047f+.016f*Wave(i,1);
@@ -52,9 +77,10 @@ internal sealed partial class MillJoinery
 	private void SunflowerBed()
 	{
 		var gold=new Color("ffc11b");
-		for (int i=0;i<3;i++)
+		for (int i=0;i<StemCount(3);i++)
 		{
-			var foot=new Vector3(i==0?-.129f:i==1?.448f:-.505f,-.044f,i==0?-.258f:i==1?.06f:.391f);
+			var foot=_half ? new Vector3(i==0?-.307f:.374f,-.044f,i==0?.291f:.504f)
+				: new Vector3(i==0?-.129f:i==1?.448f:-.505f,-.044f,i==0?-.258f:i==1?.06f:.391f);
 			Pivot(foot,.771f);
 			Vector3 look=new Vector3(i==0?.17f:i==1?.6f:-.693f,.41f,1).Normalized();
 			float size=i==0?.393f:i==1?.299f:.255f;
@@ -84,9 +110,9 @@ internal sealed partial class MillJoinery
 
 	private void PoppyBed()
 	{
-		for (int i=0;i<16;i++)
+		for (int i=0;i<StemCount(16);i++)
 		{
-			var foot=Bed(i,16);
+			var foot=Root(i,16);
 			Pivot(foot,.862f);
 			var axis=(foot*1.317f+Radial(Spiral*i+2)*.154f+Y).Normalized();
 			var p=Stem(foot-Y*.05f,axis*.17f+Y*(.42f+.343f*Wave(i)),.011f,Herb,far?2:5);
@@ -116,9 +142,9 @@ internal sealed partial class MillJoinery
 
 	private void BellflowerBed()
 	{
-		for (int i=0;i<9;i++)
+		for (int i=0;i<StemCount(9);i++)
 		{
-			var o=Bed(i,9,.651f);
+			var o=Root(i,9,.651f);
 			Pivot(o,.79f);
 			float height=.807f+Wave(i)*.391f-o.LengthSquared()*.307f;
 			Vector3 top=Stem(o-Y*.052f,Y*height+o*.26f,.015f,Jade,4);
@@ -186,9 +212,9 @@ internal sealed partial class MillJoinery
 	private void TulipBed()
 	{
 		Color[] palette={new("e84467"),new("ff9874"),new("ffcd47"),new("f77188"),new("ffe2aa")};
-		for (int i=0;i<11;i++)
+		for (int i=0;i<StemCount(11);i++)
 		{
-			var foot=Bed(i,11,.701f);
+			var foot=Root(i,11,.701f);
 			Pivot(foot,.709f);
 			var axis=(Y+foot*.345f).Normalized();
 			var o=Stem(foot-Y*.068f,axis*(.54f+.181f*Wave(i)),.016f,Herb,0);
@@ -253,9 +279,9 @@ internal sealed partial class MillJoinery
 
 	private void DaisyBed()
 	{
-		for (int i=0;i<22;i++)
+		for (int i=0;i<StemCount(22);i++)
 		{
-			var o=Bed(i,22,.788f);
+			var o=Root(i,22,.788f);
 			Pivot(o,.92f);
 			var axis=(Y+Radial(i*1.522f)*.691f).Normalized();
 			var p=Stem(o-Y*.053f,Y*(.363f+.255f*Wave(i))+o*.093f,.01f,GrassBlade,3);

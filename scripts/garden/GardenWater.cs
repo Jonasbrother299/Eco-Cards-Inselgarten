@@ -68,7 +68,7 @@ internal sealed class GardenWater
 			int i=BitOperations.TrailingZeroCount(markets);
 			int stock=0;
 			for (ulong beds=GardenReach.Near[i]&_beds;beds!=0 && stock!=7;beds&=beds-1)
-				stock|=Basket(plan.AtIndex(BitOperations.TrailingZeroCount(beds)).Tool);
+				stock|=Basket(plan.AtIndex(BitOperations.TrailingZeroCount(beds)));
 			_stock[i]=(byte)stock;
 		}
 	}
@@ -97,8 +97,10 @@ internal sealed class GardenWater
 
 	internal int Produce(GardenPlan plan,HexCoord bed)
 	{
-		return Irrigates(bed)?Basket(plan.At(bed).Tool):0;
+		return Irrigates(bed)?Basket(plan.At(bed)):0;
 	}
+
+	private static int Basket(GardenPiece bed) => Basket(bed.Tool) | (bed.Mixed ? Basket(bed.Second.Tool) : 0);
 
 	private static int Basket(GardenTool tool)
 	{

@@ -44,6 +44,7 @@ internal sealed class GardenIndex
 			var p=design.At(cell);
 			if (p.Drawbridge) spans++;
 			else plants[(int)p.Tool]++;
+			if (p.Mixed && p.Second.Tool!=p.Tool) plants[(int)p.Second.Tool]++;
 			borders[(int)p.Rim]++;
 		}
 		for (int i=1;i<plants.Length;i++)

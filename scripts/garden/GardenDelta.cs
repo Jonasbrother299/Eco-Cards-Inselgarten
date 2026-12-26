@@ -22,7 +22,8 @@ internal readonly record struct GardenDelta(ulong Fields,GardenWater Water,bool 
 			shore|=moved && (a.Quay || b.Quay);
 			if (a.Tool==b.Tool)
 			{
-				flow|=supply.HasFlorist && a.CutFlower && a.Tint!=b.Tint;
+				flow|=a.Second.Tool!=b.Second.Tool || supply.HasFlorist &&
+					(a.CutFlower && a.Tint!=b.Tint || a.Second.Tint!=b.Second.Tint);
 				continue;
 			}
 			flow|=a.Water || b.Water || a.Botanical || b.Botanical ||

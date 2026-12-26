@@ -7,8 +7,8 @@ using System.Linq;
 internal sealed record GardenPlan
 {
 	public const int Radius = 4;
-	internal const int LegacyLength = 69, ExtendedLength = 129, LayeredLength = 189, MaxInput = 192;
-	private const string Legacy = "Garten1-", Extended = "Garten2-", Layered = "Garten3-", Village = "Garten4-";
+	internal const int LegacyLength = 69, ExtendedLength = 129, LayeredLength = 189, MixedLength = 249, MaxInput = MixedLength+3;
+	private const string Legacy = "Garten1-", Extended = "Garten2-", Layered = "Garten3-", Village = "Garten4-", Mixed = "Garten5-";
 	private const string Symbols = ".123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 	public static readonly IReadOnlyList<HexCoord> Fields = Coordinates();
 	private const int Width=Radius*2+1;
@@ -39,17 +39,22 @@ internal sealed record GardenPlan
 	private static char Pack(int id,int angle,int tint,int rim) =>
 		(char)((id<<IdShift) | ((rim*6+angle)<<3) | tint);
 
-	private string Beds { get; init; } = new('\0',60);
+	private static readonly string Bare = new('\0',60);
+	private string Beds { get; init; } = Bare;
+	// Edits to the first planting share this string unchanged. A mixed
+	// plan needs only one extra character per bed, even with two dyes.
+	private string Seconds { get; init; } = Bare;
 	public Season Season { get; init; }
 	public GardenWeather Weather { get; init; }
 	public bool Evening { get; init; }
 	public bool Wheel { get; init; } = true;
-	internal bool SameBeds(GardenPlan other) => other!=null && Beds==other.Beds;
+	internal bool SameBeds(GardenPlan other) => other!=null && Beds==other.Beds && Seconds==other.Seconds;
 	public int Count => Beds.Count(x => x != '\0');
 	public string Code
 	{
 		get
 		{
+			bool mixed=Seconds!=Bare;
 			bool compact=Weather==GardenWeather.Clear, layered=false, village=false;
 			foreach (char value in Beds)
 			{
@@ -58,14 +63,16 @@ internal sealed record GardenPlan
 				if ((value&LowBits)>=6*8) layered=true;
 				if (id>9 || (value&7)!=0) compact=false;
 			}
+			layered|=mixed;
 			compact&=!layered;
-			Span<char> code = stackalloc char[layered ? LayeredLength : compact ? LegacyLength : ExtendedLength];
-			string prefix = village ? Village : layered ? Layered : compact ? Legacy : Extended;
+			Span<char> code = stackalloc char[mixed ? MixedLength : layered ? LayeredLength : compact ? LegacyLength : ExtendedLength];
+			string prefix = mixed ? Mixed : village ? Village : layered ? Layered : compact ? Legacy : Extended;
 			prefix.AsSpan().CopyTo(code);
 			int i = prefix.Length;
 			code[i++] = Symbols[(int)Season + (Evening?4:0) + (Wheel?8:0) + ((int)Weather<<4)];
-			foreach (char value in Beds)
+			for (int field=0;field<Beds.Length;field++)
 			{
+				int value=Beds[field];
 				int id=value>>IdShift;
 				int marker=(value&LowBits)>>3;
 				int angle=marker%6;
@@ -74,9 +81,11 @@ internal sealed record GardenPlan
 				{
 					code[i++] = Symbols[id&63];
 					code[i++] = Symbols[angle+((value&7)<<3)];
-					// Slot three keeps its rim index and one high bit of the
-					// tool. The PNG payload remains exactly the same size.
-					if (layered) code[i++] = Symbols[marker/6+((id>>6)<<4)];
+					// The first two columns never change. The third carries
+					// the rim, the high tool bit and, for paired plantings,
+					// the seventh bit of the companion's variety and tint.
+					if (layered) code[i++] = Symbols[marker/6+((id>>6)<<4)+((Seconds[field]>>6)<<5)];
+					if (mixed) code[i++] = Symbols[Seconds[field]&63];
 				}
 			}
 			return new string(code);
@@ -101,15 +110,15 @@ internal sealed record GardenPlan
 	// A quay faces the bank automatically. Reserve orientation 1 of
 	// the pier for its long form, without rotating it in groups or
 	// changing any existing code. Invalid angles still fail validation.
-	private static GardenPiece Decode(int n)
+	private static GardenPiece Decode(int n,int second)
 	{
 		var tool=(GardenTool)(n>>IdShift);
 		int marker=(n&LowBits)>>3;
 		int angle=marker%6;
 		bool span=tool==GardenTool.Pier && angle==1;
-		return new(tool,span ? 0 : angle,n&7,(GardenRim)(marker/6),span);
+		return new(tool,span ? 0 : angle,n&7,(GardenRim)(marker/6),span,GardenSeed.Read(second));
 	}
-	internal GardenPiece AtIndex(int i) => Decode(Beds[i]);
+	internal GardenPiece AtIndex(int i) => Decode(Beds[i],Seconds[i]);
 
 	public int Exits(HexCoord coord) => PathMask(coord,false);
 	internal int Paving(HexCoord coord) => PathMask(coord,true);
@@ -261,13 +270,19 @@ internal sealed record GardenPlan
 		if (i<0 || !Enum.IsDefined(piece.Tool) || (!relative && !piece.Fits(coord))) return this;
 		piece=piece.Normalized();
 		char symbol=Pack((int)piece.Tool,piece.Drawbridge ? 1 : piece.Turn,piece.Tint,(int)piece.Rim);
-		if (Beds[i] == symbol) return this;
-		string result=string.Create(Beds.Length,(Beds,i,symbol),static (span,state)=>
+		char seed=piece.Second.Code;
+		if (Beds[i]==symbol && Seconds[i]==seed) return this;
+		return this with { Beds=Replace(Beds,i,symbol), Seconds=Replace(Seconds,i,seed) };
+	}
+
+	private static string Replace(string data,int i,char symbol)
+	{
+		if (data[i]==symbol) return data;
+		return string.Create(data.Length,(data,i,symbol),static (span,state)=>
 		{
-			state.Beds.AsSpan().CopyTo(span);
+			state.data.AsSpan().CopyTo(span);
 			span[state.i]=state.symbol;
 		});
-		return this with { Beds = result };
 	}
 
 	public static GardenPlan Parse(string code,bool relative=false)
@@ -275,13 +290,15 @@ internal sealed record GardenPlan
 		if (code==null || code.Length>MaxInput) return null;
 		code=code.Trim();
 		bool compact=code.Length==LegacyLength && code.StartsWith(Legacy,StringComparison.Ordinal);
-		bool village=code.Length==LayeredLength && code.StartsWith(Village,StringComparison.Ordinal);
+		bool mixed=code.Length==MixedLength && code.StartsWith(Mixed,StringComparison.Ordinal);
+		bool village=mixed || code.Length==LayeredLength && code.StartsWith(Village,StringComparison.Ordinal);
 		bool layered=village || code.Length==LayeredLength && code.StartsWith(Layered,StringComparison.Ordinal);
 		if (!compact && !layered && (code.Length!=ExtendedLength || !code.StartsWith(Extended,StringComparison.Ordinal))) return null;
 		int offset=Legacy.Length;
 		int sky=Symbols.IndexOf(code[offset++]);
 		if (sky<0 || sky>(compact ? 15 : 47)) return null;
 		Span<char> beds = stackalloc char[Fields.Count];
+		Span<char> seconds = stackalloc char[mixed ? Fields.Count : 0];
 		for (int i=0;i<beds.Length;i++)
 		{
 			int n=Symbols.IndexOf(code[offset++]);
@@ -289,6 +306,15 @@ internal sealed record GardenPlan
 			int type=compact ? n%10 : n;
 			int style=compact ? n/10 : Symbols.IndexOf(code[offset++]);
 			int rim=layered ? Symbols.IndexOf(code[offset++]) : 0;
+			int seed=0;
+			if (mixed)
+			{
+				seed=Symbols.IndexOf(code[offset++]);
+				if (seed<0) return null;
+				if (rim>=32) { seed+=64; rim-=32; }
+				if (seed>GardenSeed.MaxCode) return null;
+				seconds[i]=(char)seed;
+			}
 			if (village && rim>=16)
 			{
 				rim-=16;
@@ -296,12 +322,13 @@ internal sealed record GardenPlan
 			}
 			if (type>=GardenPiece.Count || style<0 || (style&7)>=6 || (uint)rim>=GardenEdging.Names.Length) return null;
 			beds[i]=Pack(type,style&7,style>>3,rim);
-			var piece=Decode(beds[i]);
+			var piece=Decode(beds[i],seed);
 			if (piece.Normalized()!=piece || (!relative && !piece.Fits(Fields[i]))) return null;
 		}
 		return new GardenPlan
 		{
-			Beds = new string(beds), Season = (Season)(sky%4), Evening = (sky&4)!=0,
+			Beds = new string(beds), Seconds = mixed ? new string(seconds) : Bare,
+			Season = (Season)(sky%4), Evening = (sky&4)!=0,
 			Wheel = (sky&8)!=0, Weather = (GardenWeather)(sky>>4)
 		};
 	}

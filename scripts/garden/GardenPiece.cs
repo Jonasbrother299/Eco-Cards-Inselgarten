@@ -18,7 +18,7 @@ internal enum GardenTool
 internal enum GardenPattern { Single, Mirror, Triple, Wreath }
 internal enum GardenWeather { Clear, Shower, Mist }
 
-internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=0, GardenRim Rim=GardenRim.None, bool Drawbridge=false)
+internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=0, GardenRim Rim=GardenRim.None, bool Drawbridge=false, GardenSeed Second=default)
 {
 	internal const int PerPage = 9;
 	internal const int Count = (int)GardenTool.Clocktower+1;
@@ -52,9 +52,12 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 
 	public static string Name(GardenTool tool) => Names[(int)tool];
 
+	internal bool Mixed => Second!=default;
+	internal bool Has(GardenTool crop) => Tool==crop || Mixed && Second.Tool==crop;
+	internal GardenPiece OtherHalf => Mixed ? new(Second.Tool,(Turn+3)%6,Second.Tint) : default;
 	internal bool Quay => Tool is >=GardenTool.Pier and <=GardenTool.Beacon;
 	internal string Title => Drawbridge ? "Klappbrücke" : Name(Tool);
-	internal string Model(HexCoord p) => Drawbridge ? GardenSpan.At(p).Model : Tool.ToString();
+	internal string Model(HexCoord p) => Mixed ? GardenSeed.Model(Tool) : Drawbridge ? GardenSpan.At(p).Model : Tool.ToString();
 	internal bool Fits(HexCoord p) => !Quay || (Drawbridge ? GardenShore.Crossing(p) : GardenShore.Free(p));
 	public bool Path => Quay || Tool is GardenTool.Stones or GardenTool.Arbor or GardenTool.Boardwalk or GardenTool.Gate
 		or GardenTool.Pavilion or GardenTool.Footbridge or GardenTool.Pergola or GardenTool.Plaza or GardenTool.Arcade;
@@ -78,7 +81,8 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	internal bool Terrace => Quay || Tool is GardenTool.Boardwalk or GardenTool.Pavilion or GardenTool.Pergola;
 	public bool Timber => Terrace || Tool==GardenTool.Footbridge;
 	public bool Seat => Tool is GardenTool.Seabench or GardenTool.Bench or GardenTool.Swing or GardenTool.Parasol or GardenTool.Bistro;
-	public bool Rotates => Tool is GardenTool.Bench or GardenTool.Lantern or GardenTool.Arbor or GardenTool.Well
+	public bool Rotates => Mixed || Turns;
+	private bool Turns => Tool is GardenTool.Bench or GardenTool.Lantern or GardenTool.Arbor or GardenTool.Well
 		or GardenTool.Sunflower or GardenTool.Willow or GardenTool.Pavilion or GardenTool.Swing
 		or GardenTool.Greenhouse or GardenTool.Windmill or GardenTool.Spring or GardenTool.Reeds
 		or GardenTool.Footbridge or GardenTool.Waterwheel or GardenTool.Spout
@@ -133,7 +137,11 @@ internal readonly record struct GardenPiece(GardenTool Tool, int Turn, int Tint=
 	};
 
 	internal bool Paintable => GardenPaint.Allows(Tool);
-	public GardenPiece Normalized() => new(Tool,Rotates ? Mathf.PosMod(Turn,6) : 0,
-		Paintable && (uint)Tint<GardenPaint.Names.Length ? Tint : 0,
-		(uint)Rim<GardenEdging.Names.Length ? Rim : GardenRim.None,Drawbridge && Tool==GardenTool.Pier);
+	public GardenPiece Normalized()
+	{
+		var partner=Mixed && GardenSeed.Allows(Tool) ? Second.Normalized() : default;
+		return new(Tool,Turns || partner!=default ? Mathf.PosMod(Turn,6) : 0,
+			Paintable && (uint)Tint<GardenPaint.Names.Length ? Tint : 0,
+			(uint)Rim<GardenEdging.Names.Length ? Rim : GardenRim.None,Drawbridge && Tool==GardenTool.Pier,partner);
+	}
 }

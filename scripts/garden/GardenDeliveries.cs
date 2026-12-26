@@ -52,13 +52,10 @@ internal sealed class GardenDeliveries
 		{
 			int slot=BitOperations.TrailingZeroCount(wet);
 			var plant=plan.AtIndex(slot);
-			switch (plant.Tool)
-			{
-				case Wheat: grain|=1UL<<slot; break;
-				case Lemon: citrus|=1UL<<slot; break;
-				case Mint: herbs|=1UL<<slot; break;
-				default: if (plant.CutFlower) blooms|=1UL<<slot; break;
-			}
+			if (plant.Has(Wheat)) grain|=1UL<<slot;
+			if (plant.Tool==Lemon) citrus|=1UL<<slot;
+			if (plant.Has(Mint)) herbs|=1UL<<slot;
+			if (plant.CutFlower || plant.OtherHalf.CutFlower) blooms|=1UL<<slot;
 		}
 
 		for (ulong todo=mills;todo!=0;todo&=todo-1)
@@ -110,6 +107,9 @@ internal sealed class GardenDeliveries
 
 	private static GardenDelivery Bind(GardenPlan plan,int shop,ulong flowers)
 	{
+		// The species and the source are distinct. One tile may
+		// contribute two different flowers, never two of the same kind.
+		System.Span<GardenTool> species=stackalloc GardenTool[3];
 		int count=0, hues=0;
 		ulong chosen=0;
 		for (int distance=1;distance<=3;distance++)
@@ -117,14 +117,16 @@ internal sealed class GardenDeliveries
 		{
 			int i=BitOperations.TrailingZeroCount(todo);
 			if (GardenGroup.Distance(GardenPlan.Fields[shop],GardenPlan.Fields[i])!=distance) continue;
-			var bloom=plan.AtIndex(i);
-			bool duplicate=false;
-			for (ulong other=chosen;other!=0;other&=other-1)
-				if (plan.AtIndex(BitOperations.TrailingZeroCount(other)).Tool==bloom.Tool) duplicate=true;
-			if (duplicate) continue;
-			chosen|=1UL<<i;
-			hues|=Hue(bloom)<<(4*count++);
-			if (count==3) return new(7,hues,chosen,chosen);
+			var bed=plan.AtIndex(i);
+			for (int side=0;side<=(bed.Mixed?1:0);side++)
+			{
+				var bloom=side==0 ? bed : bed.OtherHalf;
+				if (!bloom.CutFlower || count>0 && species[0]==bloom.Tool || count>1 && species[1]==bloom.Tool) continue;
+				chosen|=1UL<<i;
+				species[count]=bloom.Tool;
+				hues|=Hue(bloom)<<(4*count++);
+				if (count==3) return new(7,hues,chosen,chosen);
+			}
 		}
 		return new((1<<count)-1,hues,chosen,chosen);
 	}

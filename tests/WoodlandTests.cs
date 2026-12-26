@@ -44,6 +44,8 @@ public partial class WoodlandTests : Node
 			CheckCountry();
 			CheckVillage();
 			CheckGardenTouch();
+			CheckMixedCodes();
+			CheckCompanionCrops();
 			CheckGardenCodes();
 			CheckGardenEdges();
 			CheckGardenStructures();

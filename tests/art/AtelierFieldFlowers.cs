@@ -8,9 +8,9 @@ internal sealed partial class MillJoinery
 	// at both distances. The evening pose pivots on the bent pedicel.
 	private void Daffodils()
 	{
-		for (int i=0;i<9;i++)
+		for (int i=0;i<StemCount(9);i++)
 		{
-			var foot=Bed(i,9,.717f)-Y*.04f;
+			var foot=Root(i,9,.717f)-Y*.04f;
 			Pivot(foot,.711f);
 			var face=(Radial(Spiral*i)*.84f+Z*.714f+Y*(.34f+.52f*Wave(i))).Normalized();
 			var d=new Vector3(face.X,0,face.Z).Normalized();
@@ -105,9 +105,9 @@ internal sealed partial class MillJoinery
 	// cushion of much smaller upright florets.
 	private void Cornflowers()
 	{
-		for (int i=0;i<15;i++)
+		for (int i=0;i<StemCount(15);i++)
 		{
-			var root=Bed(i,15,.738f);
+			var root=Root(i,15,.738f);
 			Pivot(root,.876f);
 			var direction=Radial(Spiral*i);
 			var axis=(direction*.671f+Z*.227f+Y).Normalized();

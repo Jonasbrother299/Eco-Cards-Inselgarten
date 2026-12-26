@@ -55,22 +55,23 @@ internal static class GardenProjects
 			if (Kitchen(p,piece)) kitchen++;
 			if (piece.Tool is Lily or Reeds && water.Flows(p)) shore++;
 			counts[(int)piece.Tool]++;
-			if (piece.CutFlower)
+			if (piece.Mixed && piece.Second.Tool!=piece.Tool) counts[(int)piece.Second.Tool]++;
+			if ((piece.CutFlower || piece.OtherHalf.CutFlower) && Distance(default,p)==1) crown++;
+			for (int side=0;side<=(piece.Mixed?1:0);side++)
 			{
-				kinds.Add(piece.Tool);
-				if (water.Irrigates(p)) wateredFlowers.Add(piece.Tool);
-				if (Distance(default,p)==1) crown++;
+				var bloom=side==0 ? piece : piece.OtherHalf;
+				if (!bloom.CutFlower) continue;
+				kinds.Add(bloom.Tool);
+				if (water.Irrigates(p)) wateredFlowers.Add(bloom.Tool);
+				if (bloom.Tool is >=Daffodil and <=Peony && paths.Any(q=>Distance(p,q)==1))
+					blossoms|=1<<(bloom.Tool-Daffodil);
 			}
 			if (piece.Tool is Apple or >=Currant and <=Tomato)
 			{
 				crops.Add(piece.Tool);
 				if (water.Irrigates(p)) watered++;
 			}
-			if (piece.Tool is >=Daffodil and <=Magnolia && paths.Any(q=>Distance(p,q)==1))
-			{
-				if (piece.Tool==Magnolia) { avenue++; hues|=1<<piece.Tint; }
-				else blossoms|=1<<(piece.Tool-Daffodil);
-			}
+			if (piece.Tool==Magnolia && paths.Any(q=>Distance(p,q)==1)) { avenue++; hues|=1<<piece.Tint; }
 			if (piece.Tool==Lemon && water.Irrigates(p)) lemons++;
 			if (piece.Tool==Vine && water.Irrigates(p)) grapes++;
 			if (piece.Tool==Market)
@@ -82,7 +83,10 @@ internal static class GardenProjects
 				{
 					int variety=0;
 					foreach (var bed in GardenPlan.Fields)
-						if (plan.At(bed).Tool is Lemon or Mint or Carrot) variety|=water.Supply(plan,p,bed);
+						{
+						var crop=plan.At(bed);
+						if (crop.Tool==Lemon || crop.Has(Mint) || crop.Has(Carrot)) variety|=water.Supply(plan,p,bed);
+					}
 					harvest=Math.Max(harvest,System.Numerics.BitOperations.PopCount((uint)variety));
 				}
 			}
@@ -266,7 +270,7 @@ internal static class GardenProjects
 		var queue=new Queue<HexCoord>();
 		foreach (var start in GardenPlan.Fields)
 		{
-			if (plan.At(start).Tool!=Wheat || !seen.Add(start)) continue;
+			if (!plan.At(start).Has(Wheat) || !seen.Add(start)) continue;
 			int size=0, flowers=0, mills=0;
 			margin.Clear();
 			queue.Enqueue(start);
@@ -276,12 +280,13 @@ internal static class GardenProjects
 				for (int edge=0;edge<6;edge++)
 				{
 					var next=HexDirections.GetNeighbor(cell,edge);
-					switch (plan.At(next).Tool)
+					var piece=plan.At(next);
+					if (piece.Has(Wheat))
 					{
-						case Wheat: if (seen.Add(next)) queue.Enqueue(next); break;
-						case Cornflower: if (margin.Add(next)) flowers++; break;
-						case Windtower: if (margin.Add(next)) mills++; break;
+						if (seen.Add(next)) queue.Enqueue(next);
 					}
+					else if (piece.Has(Cornflower) && margin.Add(next)) flowers++;
+					else if (piece.Tool==Windtower && margin.Add(next)) mills++;
 				}
 			}
 			// Compare fractions, capped so a long field cannot overshadow
