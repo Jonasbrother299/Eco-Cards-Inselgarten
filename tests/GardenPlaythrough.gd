@@ -114,13 +114,14 @@ func terrain():
 	var rocks = []
 	for tile in board.find_children("HexTile_*", "Node3D", false, false):
 		for floor_model in tile.find_children("TileNew*", "MeshInstance3D", true, false):
-			if floor_model.is_visible_in_tree() and not floor_model.layers & (1<<17):
+			if floor_model.is_visible_in_tree() and floor_model.layers!=0 and not floor_model.layers & (1<<17):
 				grounded = false
 		var field = tile.find_child("MultiMeshInstance3D", true, false)
 		if field and field.is_visible_in_tree(): grass.append(field)
 		var rock = tile.get_node_or_null("Rock_Med_002")
 		if rock and rock.is_visible_in_tree(): rocks.append(rock)
-	check(grounded, "Schnee liegt auf jeder Bodenvariante")
+	var floors=board.find_children("Inselboden_*","MultiMeshInstance3D",false,false).filter(func(part):return part.is_visible_in_tree())
+	check(grounded and not floors.is_empty() and floors.all(func(part):return part.layers & (1<<17)), "Schnee liegt auf jeder Bodenvariante")
 	board.SetRenderGroupVisibility(true, false, true, true, true)
 	check(not grass.is_empty() and grass.all(func(field): return field.is_visible_in_tree()),
 			"Gras unabhängig vom Bodenmodell sichtbar")

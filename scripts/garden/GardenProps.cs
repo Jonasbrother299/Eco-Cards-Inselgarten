@@ -9,7 +9,7 @@ internal partial class GardenProps : Node3D
 	private readonly List<Item> _items = new(96);
 	private readonly List<Vector3> _lanterns = new();
 	private readonly List<Vector3> _halos = new();
-	private readonly Dictionary<(string Kind,bool Far),GardenBatch> _groups = new();
+	private readonly Dictionary<(string Kind,bool Far),InstanceBatch> _groups = new();
 	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[(int)Coat.Court+1,2];
 	private readonly MeshInstance3D[] _preview = new MeshInstance3D[6];
 	private readonly Dictionary<HexCoord,Animation> _motion = new();
@@ -247,7 +247,7 @@ internal partial class GardenProps : Node3D
 					}
 				};
 				AddChild(model);
-				_groups[key]=group=new GardenBatch(model);
+				_groups[key]=group=new InstanceBatch(model);
 			}
 			group.Include(item.Pose,item.Data);
 		}

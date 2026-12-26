@@ -93,7 +93,7 @@ func test_materials(board):
 	for field in board.get_children():
 		if not field.name.begins_with("HexTile_"):continue
 		for model in field.find_children("TileNew*","MeshInstance3D",true,false):
-			if not model.is_visible_in_tree() or not model.mesh:continue
+			if not model.mesh:continue
 			var mat=model.get_active_material(0)
 			if not mat is BaseMaterial3D:continue
 			total+=1
@@ -111,10 +111,54 @@ func ground(board):
 	for field in board.get_children():
 		if not field.name.begins_with("HexTile_") or field.name=="HexTile_0_0":continue
 		for model in field.find_children("*","MeshInstance3D",true,false):
-			if not model.is_visible_in_tree() or not model.mesh or not model.layers & (1<<17):continue
-			if model.name.begins_with("Rock_"):continue
+			if not model.mesh or not model.name.begins_with("Tile"):continue
 			result[model]=model.mesh
 	return result
+
+func batches(board):
+	var patches=board.find_children("Inselboden_*","MultiMeshInstance3D",false,false)
+	var live=patches.filter(func(x):return x.is_visible_in_tree() and x.multimesh.visible_instance_count>0)
+	var grass=[]
+	for field in board.get_children():
+		if field.name.begins_with("HexTile_"):grass.append(field.find_child("MultiMeshInstance3D",true,false))
+	check(grass.size()==61 and grass.all(func(x):return x and x.is_visible_in_tree()),"Das Gras bleibt vom Boden unabhängig")
+	var inputs=0
+	var total=0
+	var source={}
+	for field in board.get_children():
+		if not field.name.begins_with("HexTile_"):continue
+		for model in field.find_children("Tile*","MeshInstance3D",true,false):
+			if not model.mesh:continue
+			if not model.get_active_material(0) is StandardMaterial3D:continue
+			inputs+=1
+			var key=str(model.mesh.get_rid(),"/",model.get_active_material(0).get_rid())
+			if not source.has(key):source[key]=[]
+			source[key].append(board.global_transform.affine_inverse()*model.global_transform)
+			check(not model.is_visible_in_tree() and model.layers & (1<<17),"Die Originale sind ausgeblendet und behalten ihre Schneeebene")
+	for part in live:
+		var mm=part.multimesh
+		total+=mm.visible_instance_count
+		var token=str(mm.mesh.get_rid(),"/",part.material_override.get_rid())
+		check(part.layers & (1<<17),"Schnee liegt auch auf den Stapeln")
+		check(source.has(token),"Form, Bodenfarbe und Schattenebene im Stapel")
+		if not source.has(token):return
+		check(mm.visible_instance_count==source[token].size(),"Genau eine Instanz pro Bodenfläche")
+		if DisplayServer.get_name()!="headless":
+			for i in mm.visible_instance_count:
+				var p=mm.get_instance_transform(i)
+				var j=source[token].find_custom(func(t):return t.is_equal_approx(p))
+				check(j>=0,"Stapel bildet dieselbe Insel")
+				if j>=0:source[token].remove_at(j)
+	print("TEST Inselboden ",inputs," Flächen in ",live.size()," Gruppen")
+	check(inputs==122 and total==inputs and live.size()<=24,"Zwei Flächen je Hexfeld mit geteilten Instanzen")
+	board.SetRenderGroupVisibility(true,false,true,true,true)
+	await process_frame
+	check(grass.all(func(x):return x.is_visible_in_tree()),"Gras bleibt auf allen Inselstücken sichtbar")
+	check(live.all(func(x):return not x.is_visible_in_tree() or x.multimesh.visible_instance_count==0),
+		"Die Bodenansicht blendet auch die Stapel aus")
+	board.SetRenderGroupVisibility(true,true,true,true,true)
+	await process_frame
+	await process_frame
 
 func lake_floor(board):
 	var before=ground(board)
@@ -123,6 +167,7 @@ func lake_floor(board):
 	control("Code").text_changed.emit(control("Code").text)
 	press("Apply")
 	await process_frame
+	await batches(board)
 	var high=0.
 	var seams=0
 	var meshes={}
@@ -164,10 +209,13 @@ func run():
 	test_distant_shores(board)
 	test_grass(board)
 	test_materials(board)
+	await batches(board)
 	await key(KEY_Z,true)
 	await create_timer(2.3).timeout
 	test_materials(board)
 	await lake_floor(board)
+	await create_timer(.84).timeout
+	await batches(board)
 	await home()
 	print("PASS ",checks," Prüfungen zu Wiese und Außenring")
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

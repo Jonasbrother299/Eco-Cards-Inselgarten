@@ -3494,7 +3494,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 
 	private void ClearBoard()
 	{
-		_groundColours=new();
+		_groundColours.Floor?.Retire();
+		_groundColours=new() { Floor=Engine.IsEditorHint() ? null : new IslandFloor(this) };
 		while (GetChildCount() > 0)
 		{
 			Node child = GetChild(0);

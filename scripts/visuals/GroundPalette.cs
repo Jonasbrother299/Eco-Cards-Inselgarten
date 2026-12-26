@@ -5,6 +5,7 @@ using System.Collections.Generic;
 // briefly use intermediate tints. Those stay local to its individual tiles.
 internal sealed class GroundPalette
 {
+	internal IslandFloor Floor { get; init; }
 	private readonly Dictionary<(BaseMaterial3D Source,Color Colour),BaseMaterial3D> _colours=new();
 
 	internal BaseMaterial3D Get(BaseMaterial3D source,Color colour)
@@ -14,6 +15,7 @@ internal sealed class GroundPalette
 		if (_colours.TryGetValue(key,out var existing)) return existing;
 		var result=(BaseMaterial3D)source.Duplicate();
 		result.AlbedoColor=colour;
+		Floor?.Share(result);
 		_colours.Add(key,result);
 		return result;
 	}

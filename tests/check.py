@@ -47,5 +47,5 @@ if __name__ == "__main__":
         run("--script", "res://tests/SceneCycles.gd", graphics=True, resolution="800x450")
     if args.layouts:
         run("--script", "res://tests/Layouts.gd", graphics=True)
-        for scene in ("GardenBatches", "GardenWater", "GardenWeather", "GardenPaint", "GardenCourt", "GardenGroups", "GardenFlight"):
+        for scene in ("GardenMeadow", "GardenBatches", "GardenWater", "GardenWeather", "GardenPaint", "GardenCourt", "GardenGroups", "GardenFlight"):
             run("--script", f"res://tests/{scene}.gd", graphics=True, resolution="960x540")

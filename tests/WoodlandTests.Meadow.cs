@@ -13,7 +13,7 @@ public partial class WoodlandTests
 		var node=new MultiMeshInstance3D { Multimesh=mesh };
 		try
 		{
-			var group=new GardenBatch(node);
+			var group=new InstanceBatch(node);
 			int Fill(int count,int shifted=-1,int supplied=-1)
 			{
 				group.Begin();

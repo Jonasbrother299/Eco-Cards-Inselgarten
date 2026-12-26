@@ -5,7 +5,7 @@ using Godot;
 // Only upload the changed parts of one group. In particular, as the camera
 // crosses a distance threshold, the other kinds of plants stay untouched.
 // Slots past the current visible count never affect the next comparison.
-internal sealed class GardenBatch(MultiMeshInstance3D renderer)
+internal sealed class InstanceBatch(MultiMeshInstance3D renderer)
 {
 	private readonly record struct Entry(Transform3D Pose,Color Data);
 	private readonly MultiMesh _mesh=renderer.Multimesh;

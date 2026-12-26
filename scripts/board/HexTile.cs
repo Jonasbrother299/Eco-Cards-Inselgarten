@@ -505,6 +505,11 @@ public partial class HexTile : Node3D
 		SetupPlacementIndicator();
 		ApplyTileVisualScale();
 		SetupGrassCoverage(Coord, refreshBlockers: false);
+		// In the authored scenes grass is a child of a renderable ground
+		// surface. Detach just the blades after all placement transforms.
+		// Hiding a batched surface now leaves its grass independently lit.
+		if (GroundColours?.Floor != null && _grassMultiMesh?.GetParent() is MeshInstance3D)
+			_grassMultiMesh.Reparent(this, true);
 		CollectVisibleTileGeometry(this);
 		EnsureCollision();
 		UpdateVisualState();
@@ -574,10 +579,12 @@ public partial class HexTile : Node3D
 			_grassMultiMesh.Visible = grassVisible;
 
 		_tileModelsVisible = tileModelsVisible;
+		GroundColours?.Floor?.Invalidate();
 		foreach (var (mesh, layers, carriesGrass) in _tileVisualGeometry)
 		{
 			// Some imported meadow meshes are parents of the grass MultiMesh.
 			// Hiding the parent would also turn off the independent grass group.
+			if (GroundColours?.Floor?.Tracks(mesh)==true) continue;
 			if (carriesGrass)
 				mesh.Layers = tileModelsVisible ? layers : 0;
 			else
@@ -697,6 +704,7 @@ public partial class HexTile : Node3D
 				// first mesh in two of the three tile scenes is a rock.
 				geometry.Layers |= GroundLayer;
 				geometry.LodBias = VisibilityRangeUtility.ImportedLod(GraphicsDetailLevel,.481f);
+				if (geometry is MeshInstance3D floor) GroundColours?.Floor?.Collect(this,floor);
 				_tileVisualGeometry.Add((geometry, geometry.Layers,
 					_grassMultiMesh != null && geometry.IsAncestorOf(_grassMultiMesh)));
 			}
@@ -705,12 +713,19 @@ public partial class HexTile : Node3D
 		}
 	}
 
+	internal uint TerrainLayers(uint layers)
+	{
+		if (!_tileModelsVisible) return 0;
+		uint receive=TreeCanopyShadowBuilder.ReceiverLayerMask;
+		return _receivesCanopyShadow ? layers | receive : layers & ~receive;
+	}
+
 	private void ApplyCanopyShadowReceiverLayer(Node node)
 	{
 		if (ReferenceEquals(node, _placementIndicatorRoot))
 			return;
 
-		if (node is GeometryInstance3D geometry)
+		if (node is GeometryInstance3D geometry && GroundColours?.Floor?.Tracks(geometry)!=true)
 		{
 			uint receiverMask = TreeCanopyShadowBuilder.ReceiverLayerMask;
 			geometry.Layers = _receivesCanopyShadow
@@ -922,13 +937,16 @@ public partial class HexTile : Node3D
 				Color colour=GetCanopyShadowColor(source.AlbedoColor,tintStrength);
 				if (_canopyShadowAmount == _canopyShadowTarget)
 				{
-					binding.SetGround(GroundColours.Get(source,colour));
+					var stable=GroundColours.Get(source,colour);
+					if (binding.ShadowMaterial!=stable) GroundColours.Floor?.Invalidate();
+					binding.SetGround(stable);
 					binding.InTransition=null;
 				}
 				else
 				{
 					binding.InTransition??=(BaseMaterial3D)source.Duplicate();
 					binding.InTransition.AlbedoColor=colour;
+					if (binding.ShadowMaterial!=binding.InTransition) GroundColours.Floor?.Invalidate();
 					binding.SetGround(binding.InTransition);
 				}
 			}
@@ -997,6 +1015,7 @@ public partial class HexTile : Node3D
 
 	private void RestoreCanopyShadowMaterials()
 	{
+		GroundColours?.Floor?.Invalidate();
 		foreach (CanopyShadowMaterialBinding binding in
 			_canopyShadowMaterialBindings)
 		{
@@ -1863,6 +1882,7 @@ public partial class HexTile : Node3D
 	internal void SetGroundClearance(System.Func<Vector2,bool> test,GardenGround ground,bool level)
 	{
 		_groundClearance = test;
+		GroundColours?.Floor?.Invalidate();
 		foreach (var (mesh, _, _) in _tileVisualGeometry)
 		{
 			if (GardenRock(mesh)) mesh.Visible = test == null && _tileModelsVisible;
