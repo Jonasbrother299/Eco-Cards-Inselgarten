@@ -227,6 +227,65 @@ func lake_floor(board):
 	check(after.size()==before.size() and before.keys().all(func(m):return after[m]==before[m]),
 		"Originaler Boden nach dem Entfernen eines Sees")
 
+func applied_count(node):
+	var mm=node.multimesh
+	return mm.instance_count if mm.visible_instance_count<0 else mm.visible_instance_count
+
+func test_bank_distance(board):
+	var outside=board.find_children("DecorativeTile_GrassMultiMesh_*","MultiMeshInstance3D",true,false)
+	var inside=board.get_node("HexTile_0_2").find_child("MultiMeshInstance3D",true,false)
+	var before=applied_count(inside)
+	var total=0
+	var far=0
+	var close=0
+	var restored=0
+	var cam=root.get_camera_3d()
+	var pose=cam.global_transform
+	var fov=cam.fov
+	var rig=cam.get_parent()
+	rig.set_process(false)
+	var sets=[]
+	for field in outside:
+		total+=field.multimesh.instance_count
+		if DisplayServer.get_name()!="headless":
+			sets.append(field.multimesh.buffer)
+	cam.fov=65.
+	cam.global_position=Vector3(0,51,3)
+	for i in 3: await process_frame
+	for field in outside:
+		far+=applied_count(field)
+	print("TEST Blick von oben ",far," / ",total)
+	check(far<total*.56 and far>total*.25,"Aus der Ferne nur die sichtbaren Gräser übertragen")
+	if far==total:return
+	var spot=outside[0]
+	var point=spot.multimesh.get_instance_transform(0).origin if DisplayServer.get_name()!="headless" else Vector3(-19,0,-13)
+	cam.global_position=spot.to_global(point)+Vector3.UP*1.5
+	for i in 3: await process_frame
+	check(applied_count(spot)==spot.multimesh.instance_count,"Am Ufer stehen wieder alle Halme")
+	for field in outside:
+		close+=applied_count(field)
+	check(close>far and applied_count(inside)==before,"Die Wiese auf der Insel bleibt unabhängig")
+	cam.global_position=Vector3(4.5,1.58,4.5)
+	for i in 3: await process_frame
+	var walk=0
+	for field in outside:
+		walk+=applied_count(field)
+	print("TEST Ufer beim Spazieren ",walk," / ",total)
+	check(walk<total*.78 and walk>far,"Nahe Ufer bleiben dicht, die Gegenseite wird günstiger")
+	cam.global_position=Vector3(0,51,3)
+	cam.fov=9.
+	for i in 3: await process_frame
+	for i in outside.size():
+		var field=outside[i]
+		restored+=applied_count(field)
+		if sets:
+			check(field.multimesh.buffer==sets[i],"Beim Zoomen nur die Anzahl ändern")
+	print("TEST Teleobjektiv ",restored," / ",total)
+	check(restored==total,"Beim Heranzoomen werden auch ferne Halme erhalten")
+	cam.global_transform=pose
+	cam.fov=fov
+	rig.set_process(true)
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp+"/") or \
@@ -247,6 +306,7 @@ func run():
 	test_projection(board)
 	test_distant_shores(board)
 	test_grass(board)
+	await test_bank_distance(board)
 	test_materials(board)
 	await batches(board)
 	await key(KEY_Z,true)

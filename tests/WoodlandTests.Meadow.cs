@@ -172,9 +172,48 @@ public partial class WoodlandTests
 		}
 	}
 
+	private void CheckBankGrass()
+	{
+		foreach (int total in new[]{3,12,16,17,326,1142,1987,3837,4096})
+		{
+			var order=BankMeadow.Sequence(total);
+			Check(order.Order().SequenceEqual(Enumerable.Range(0,total)) &&
+				BankMeadow.Sequence(total).SequenceEqual(order),"Die Uferwiese enthält jeden alten Halm genau einmal");
+			// Test every full run of plants, including the end of the buffer.
+			var sparse=order.Take((total+3)/4).ToHashSet();
+			bool gaps=false;
+			for (int first=0;first+16<=total;first+=16)
+				gaps|=!Enumerable.Range(first,16).Any(sparse.Contains);
+			Check(!gaps,"Auch ein Viertel der Uferwiese bedeckt alle Abschnitte");
+		}
+		foreach (var economy in new[]{true,false})
+		foreach (var fov in new[]{8f,37f,63f,82f})
+		foreach (var h in new[]{540f,800f,1080f,1360f})
+		{
+			var mask=BankMeadow.Range(fov,h,economy);
+			const int total=2149;
+			int prior=total;
+			bool valid=true;
+			for (int i=0;i<512;i++)
+			{
+				float d=i*.25f;
+				int shown=BankMeadow.Prefix(total,d*d,mask);
+				// The first hidden rank must have no height even at
+				// the closest point on the edge of this sector.
+				float rank=(shown+.5f)/total;
+				float lost=mask.Z*Mathf.SmoothStep(0,1,d*d*mask.X+mask.Y);
+				valid&=shown<=prior && shown>total*.25f && (shown==total || 1.14f-lost<=rank);
+				if (d<4.2f) valid&=shown==total;
+				prior=shown;
+			}
+			Check(valid,"Entfernung blendet nur vollständig abgesenkte Grasbüschel aus");
+		}
+	}
+
 	private void CheckMeadow()
 	{
 		CheckMeadowFade();
+		CheckBankGrass();
 		CheckInstances();
 		CheckNightLights();
 		// 16 sprays, each made of three crossed quads. Never lose a whole

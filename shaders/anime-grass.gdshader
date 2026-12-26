@@ -155,6 +155,15 @@ void vertex() {
 	float gate = grass_outer_edges_45.w;
 	float growth = gate > 0. ? gate - 1. : -gate;
 	float blocker_visibility = smoothstep(0., 1., mix(INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.a, growth));
+	// On the outer shore there are no neighbours or construction
+	// fades. Fade only the tips whose rank has passed the visible range.
+	if (grass_border.z <= 0. && grass_outer_edges_45.z > 0.) {
+		vec3 eye = CAMERA_POSITION_WORLD - instance_world_position;
+		float lost = grass_outer_edges_45.z * smoothstep(0., 1.,
+			dot(eye,eye) * grass_outer_edges_45.x + grass_outer_edges_45.y);
+		blocker_visibility *= smoothstep(0., .14, 1.14 - lost - INSTANCE_CUSTOM.a);
+		VERTEX.xz *= 1. + lost * .83;
+	}
 	blade_visibility *= step(instance_random * 0.22, blocker_visibility);
 	blade_tip = smoothstep(0.0, 0.16, VERTEX.y);
 

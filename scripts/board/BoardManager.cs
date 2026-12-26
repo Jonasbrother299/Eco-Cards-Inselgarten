@@ -2268,6 +2268,7 @@ public partial class BoardManager : Node3D, ISerializationListener
 	{
 		int batchIndex = 0;
 
+		BankMeadow meadow=null;
 		foreach (DecorativeGrassBatch batch in _decorativeGrassBatches.Values)
 		{
 			if (batch.Instances.Count == 0)
@@ -2282,8 +2283,6 @@ public partial class BoardManager : Node3D, ISerializationListener
 			multiMesh.InstanceCount = batch.Instances.Count;
 			multiMesh.VisibleInstanceCount = -1;
 
-			MeadowBuffer.Upload(multiMesh, batch.Instances);
-
 			MultiMeshInstance3D multiMeshInstance = new()
 			{
 				Name = $"DecorativeTile_GrassMultiMesh_{batchIndex}",
@@ -2293,6 +2292,20 @@ public partial class BoardManager : Node3D, ISerializationListener
 				MaterialOverride = batch.MaterialOverride,
 				MaterialOverlay = batch.MaterialOverlay
 			};
+			if (!Engine.IsEditorHint() && _graphicsDetail!=GraphicsDetail.Full &&
+				batch.MaterialOverride?.ResourcePath=="res://shaders/Meadow.tres")
+			{
+				if (meadow==null)
+				{
+					meadow=new BankMeadow
+					{
+						Name="Uferwiese", ProcessPriority=600, ProcessMode=ProcessModeEnum.Always
+					};
+					AddChild(meadow);
+				}
+				meadow.Add(multiMeshInstance,batch.Instances,_graphicsDetail);
+			}
+			else MeadowBuffer.Upload(multiMesh,batch.Instances);
 			ApplyDecorativeGrassState(multiMeshInstance, batchIndex);
 			multiMeshInstance.SetInstanceShaderParameter(
 				"grass_wind",
