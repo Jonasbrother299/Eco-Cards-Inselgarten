@@ -33,6 +33,43 @@ public partial class WoodlandTests
 			Check(Fill(7)==2 && Fill(3)==0,"Unveränderte Einträge bleiben bei kleinerer Gruppe bestehen");
 			Check(Fill(45)==45 && Fill(45)==0,"Pufferwachstum schickt alle Instanzen genau einmal");
 			Check(Fill(0)==0 && Fill(0)==0 && Fill(1)==1,"Leere Gruppe verschwindet und kehrt zurück");
+
+			// A single crossing in a large bed must not shift all subsequent
+			// transforms. Refill the hole with the last piece of that batch.
+			using var closeMesh=new MultiMesh
+			{
+				TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseCustomData=true,Mesh=box
+			};
+			var detail=new MultiMeshInstance3D { Multimesh=closeMesh };
+			try
+			{
+				var far=new DetailBatch(group);
+				var near=new DetailBatch(new(detail));
+				var rows=new DetailBatch.Part[152];
+				for (int i=0;i<rows.Length;i++)
+				{
+					rows[i]=new(new(Basis.Identity,new Vector3(i,.103f,5)),new(i,0,0));
+					far.Add(rows[i]);
+				}
+				Check(far.Submit()==rows.Length && far.Submit()==0,"Alle fernen Abschnitte einmal übertragen");
+				near.Add(rows[0]);
+				Check(far.Submit()==1 && near.Submit()==1 && mesh.VisibleInstanceCount==151 &&
+					closeMesh.VisibleInstanceCount==1,"Das nähere Beet braucht höchstens zwei Änderungen");
+				near.Add(rows[^1]);
+				near.Add(rows[^1]);
+				Check(far.Submit()==1 && near.Submit()==1 && mesh.VisibleInstanceCount==150 &&
+					closeMesh.VisibleInstanceCount==2,"Auch das ans Ende gerückte Stück bleibt eindeutig");
+				far.Add(rows[0]);
+				far.Add(rows[^1]);
+				Check(near.Submit()==0 && !detail.Visible && far.Submit()==2 && mesh.VisibleInstanceCount==152,
+					"Zwei Rückkehrer, keine leere Gruppe zeichnen");
+				far.Clear();
+				Check(far.Submit()==0 && !node.Visible,"Keine Reststücke beim Leeren des Entwurfs");
+				far.Add(rows[1]);
+				Check(far.Submit()==1 && node.Visible && mesh.VisibleInstanceCount==1,
+					"Nach einem Entwurfswechsel wieder genau ein Stück");
+			}
+			finally { detail.Free(); }
 		}
 		finally { node.Free(); }
 	}

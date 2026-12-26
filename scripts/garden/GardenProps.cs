@@ -9,7 +9,7 @@ internal partial class GardenProps : Node3D
 	private readonly List<Item> _items = new(96);
 	private readonly List<Vector3> _lanterns = new();
 	private readonly List<Vector3> _halos = new();
-	private readonly Dictionary<(string Kind,bool Far),InstanceBatch> _groups = new();
+	private readonly Dictionary<(string Kind,bool Far),DetailBatch> _groups = new();
 	private readonly ShaderMaterial[,] _paint = new ShaderMaterial[(int)Coat.Edge+1,2];
 	private readonly MeshInstance3D[] _preview = new MeshInstance3D[6];
 	private readonly Dictionary<HexCoord,Animation> _motion = new();
@@ -32,13 +32,11 @@ internal partial class GardenProps : Node3D
 
 	internal GardenWater Water { get; private set; }
 	private enum Coat { Old, Leaf, Wood, Water, Crown, Court, Harbour, Edge }
-	private sealed class Item(string kind,Transform3D pose,Coat paint,Color data)
+	private sealed class Item(string kind,Transform3D pose,Coat paint,Color data) : DetailBatch.Part(pose,data)
 	{
 		public readonly string Kind = kind;
-		public readonly Transform3D Pose = pose;
 		public readonly Vector3 Centre = kind.EndsWith("Link") ? pose.Origin+pose.Basis.Z*(kind=="WaterLink"?.5f:1.08253f) :
 			paint==Coat.Harbour && kind!="Windtower" ? pose.Origin+pose.Basis.Z*1.737f : pose.Origin;
-		public readonly Color Data = data;
 		public readonly Coat Paint = paint;
 		public bool Far = true;
 	}
@@ -249,19 +247,17 @@ internal partial class GardenProps : Node3D
 		LightNearest(eye);
 		// Two batches per piece at most. A small hysteresis prevents repeated
 		// switches when the camera settles on a boundary.
-		foreach (var model in _items)
-		{
-			float radius = (model.Paint==Coat.Edge ? _threshold*.48f : _threshold)+(model.Far ? -.48f : .48f);
-			bool far = eye.DistanceSquaredTo(model.Centre)>radius*radius;
-			if (model.Far==far) continue;
-			model.Far = far;
-			changed = true;
-		}
-		if (!changed) return;
-		foreach (var group in _groups.Values) group.Begin();
+		if (changed)
+			foreach (var batch in _groups.Values) batch.Clear();
+		bool upload=changed;
 		foreach (var item in _items)
 		{
-			var key = (item.Kind,item.Far);
+			float radius=(item.Paint==Coat.Edge ? _threshold*.48f : _threshold)+(item.Far?-.48f:.48f);
+			bool far=eye.DistanceSquaredTo(item.Centre)>radius*radius;
+			if (!changed && item.Far==far) continue;
+			upload=true;
+			item.Far=far;
+			var key=(item.Kind,item.Far);
 			if (!_groups.TryGetValue(key,out var group))
 			{
 				var model = new MultiMeshInstance3D
@@ -277,10 +273,11 @@ internal partial class GardenProps : Node3D
 					}
 				};
 				AddChild(model);
-				_groups[key]=group=new InstanceBatch(model);
+				_groups[key]=group=new DetailBatch(new(model));
 			}
-			group.Include(item.Pose,item.Data);
+			group.Add(item);
 		}
-		foreach (var group in _groups.Values) group.Submit();
+		if (upload)
+			foreach (var group in _groups.Values) group.Submit();
 	}
 }

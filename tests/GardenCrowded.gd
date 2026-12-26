@@ -4,6 +4,18 @@ extends "res://tests/GardenPlaythrough.gd"
 # edgings. Exercise both levels of detail, then leave via the main menu.
 const Designs=preload("res://tests/Benchmark.gd")
 
+# Read back the live buffers here only. The render loop never needs a GPU read.
+func inventory(models):
+	var batches=[]
+	for m in models.get_children():
+		if m is not MultiMeshInstance3D or not m.visible or m.name=="Lampenschein":continue
+		var kind=str(m.name).trim_suffix("Insel")
+		var group=m.multimesh
+		for i in group.visible_instance_count:
+			batches.append(hash([kind,group.get_instance_transform(i),group.get_instance_custom_data(i)]))
+	batches.sort()
+	return batches
+
 func run():
 	var temp := OS.get_environment("ECO_TEST_HOME")
 	if temp.is_empty() or not OS.get_user_data_dir().begins_with(temp+"/") or \
@@ -18,6 +30,8 @@ func run():
 	var before=design()
 	check(before==Designs.FULL.edgings,"Dichte Bepflanzung mit 60 Stücken und 60 Beeträndern")
 	var props=current_scene.get_node("BoardManager/Gartenmöbel")
+	var live=DisplayServer.get_name()!="headless"
+	var first=inventory(props) if live else []
 	var borders=0
 	var segments=0
 	for model in props.get_children():
@@ -39,8 +53,14 @@ func run():
 	for i in (121 if DisplayServer.get_name()=="headless" else 7):
 		await process_frame
 	check(control("BoatTime").value>0,"Die Fahrt beginnt im dichten Hafen")
+	if live:
+		for time in [.15,.3,.5,.518,.628,.881,.944,.995]:
+			control("BoatTime").value=time
+			for i in 2:await process_frame
+			check(first==inventory(props),"Genau dieselben Bauteile, Farben und Anschlüsse auf der Fahrt "+str(time))
 	await key(KEY_TAB)
 	await key(KEY_B)
+	if live:check(first==inventory(props),"Keine verwaisten Stücke nach der Rückkehr zur Übersicht")
 	check(design()==before,"Kein Objekt oder Beetrand auf der Fahrt verloren")
 	await home()
 	print("PASS ",checks," Prüfungen zum voll bebauten Hafen")
