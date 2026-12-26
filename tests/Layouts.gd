@@ -185,6 +185,8 @@ func run():
 	await review("Beetränder und Gruppen",studio)
 	press("HelpNext")
 	await review("Am Ufer",studio)
+	press("HelpNext")
+	await review("Vom Garten ins Dorf",studio)
 	await key(KEY_ESCAPE)
 	await review("Gartenmenü",studio)
 	press("Idea2")

@@ -21,6 +21,11 @@ internal partial class GardenStudio
 		_postcards = Panel(frame,40,36,1370,784,Ink,24,2);
 		_postcards.Name = "GardenPostcards";
 		_postcards.Hide();
+		GetWindow().FilesDropped += Drop;
+	}
+
+	private void PostcardControls()
+	{
 		Text(_postcards,"Postkarten",47,27,715,81,56,Paper).AddThemeFontOverride("font",Display);
 		Text(_postcards,"Wähle ein Bild mit Bauplan. Vor dem Übernehmen siehst du den Grundriss.",
 			49,113,1254,58,25,Fog);
@@ -31,11 +36,11 @@ internal partial class GardenStudio
 		Action(_postcards,"BackToCodes","Zurück   ·   Esc",49,685,245,65,23,ClosePage);
 		_selectFile = Action(_postcards,"ChoosePng","PNG öffnen",1009,685,304,65,24,ChoosePng,true);
 		Text(_postcards,"Du kannst eine PNG auch ins Spielfenster ziehen.",348,687,632,61,22,Paper);
-		GetWindow().FilesDropped += Drop;
 	}
 
 	private void Postcards()
 	{
+		if (_selectFile==null) PostcardControls();
 		_photos.Clear();
 		if (DirAccess.DirExistsAbsolute(ForestAlbum.Folder))
 		{

@@ -11,6 +11,7 @@ func run():
 	await scene_ready("MainMenu")
 	await load_garden(1)
 	var before=design()
+	check(control("WaterHelp")==null and control("BackToCodes")==null and control("HelpTab1")==null,"Hilfe und Postkarten erst beim ersten Aufruf aufbauen")
 	await key(KEY_ESCAPE)
 	check(control("NextIdeas")!=null,"Acht Vorlagenseiten im Gartenmenü")
 	if not control("NextIdeas"):return
@@ -92,6 +93,7 @@ func run():
 	await key(KEY_Z,true)
 	check(design()==before,"Der ursprüngliche Garten bleibt erhalten")
 	await key(KEY_F1)
+	check(control("WaterHelp")==null and control("VillageHelp")==null,"Zunächst nur die Steuerung anlegen")
 	press("HelpNext")
 	check(control("WaterHelp").is_visible_in_tree(),"Zweite Hilfeseite für die neuen Systeme")
 	press("HelpNext")

@@ -182,7 +182,7 @@ internal partial class GardenCatalogue : Control
 		if (flowers) _box.Text=_windowBox ? "Zurück zum Rand   ·   "+GardenEdging.Name(_picked.Rim) :
 			"Kasten ansehen   ·   "+GardenBoxes.Name(_picked.Rim);
 		_hint.Text=_windowBox ?
-			"Setze den Rand an Gartenhaus, Glashaus, Marktstand, Windmühle, Bootshaus oder Leuchtturm." : _help(_picked);
+			"Mit demselben Rand blühen Kästen an Häusern, Türmen und Marktständen." : _help(_picked);
 		_exhibit.Present(_picked,_windowBox);
 	}
 
