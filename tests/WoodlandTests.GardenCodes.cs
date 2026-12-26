@@ -7,6 +7,19 @@ public partial class WoodlandTests
 {
 	private void CheckGardenCodes()
 	{
+		// In the newest envelope the first 64 IDs and the entire style
+		// alphabet retain their exact columns. Only slot 3 gets a page bit.
+		string oldRow="Garten3-l7r8..9E85xP2"+new string('.',168);
+		var oldTown=GardenPlan.Parse(oldRow);
+		var newer=GardenPlan.Parse(oldRow.Replace("Garten3-","Garten4-"));
+		Check(oldTown?.Count==4 && newer==oldTown && newer.Code==oldRow &&
+			newer.At(new(-4,3)).Drawbridge,"Alle früheren Nummern bleiben in den neuen Umschlägen lesbar");
+		foreach (string bad in new[]{"7r!","7rA","7rV","7rW","7r_","7s8","7u8","7r ","7rZ"})
+			Check(GardenPlan.Parse(oldRow.Replace("Garten3-","Garten4-").Replace("7r8",bad))==null,
+				"Kein Übertrag von Winkel, Farbe oder Rand in die Nachbarspalte "+bad);
+		Check(GardenPlan.Parse("Garten1-8y"+new string('.',59))==null &&
+			GardenPlan.Parse(oldRow.Replace("7r8","7rG"))==null,"Sechste Drehung und neue Kennung in alten Codes ablehnen");
+
 		// Extended symbols retain three low bits for the six rotations.
 		// The next three select a tint. No combination lengthens a card.
 		string terrace = "Garten2-8E8VrgL"+new string('.',114);
