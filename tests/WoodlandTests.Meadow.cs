@@ -210,8 +210,45 @@ public partial class WoodlandTests
 		}
 	}
 
+	private void CheckWaterline()
+	{
+		// In the first face the crossing runs from x=-1 to x=1 at z=0.
+		// The second touches the plane at its tip. The third is submerged.
+		var field=new Waterline(new(2,-.25f,-4),29f);
+		var cut=new Vector3[] { new(-2,-1,0),new(2,-1,0),new(0,1,0),
+			new(2,1,-1),new(3,0,-1),new(4,1,-1),
+			new(-1,-1,-1),new(1,-1,1),new(0,-.01f,4) };
+		var pose=new Transform3D(new Basis(Vector3.Up,.948f),new Vector3(3,-.25f,-6));
+		field.Trace(cut,pose);
+		var pixels=field.Pixels;
+		float Read(float x,float z)
+		{
+			var at=pose*new Vector3(x,0,z);
+			int index(float a,float basePoint)=>(int)(((a-basePoint)*field.Space.Z+.5f)*Waterline.Side);
+			return pixels[index(at.X,2)+index(at.Z,-4)*Waterline.Side]*(field.Space.W/255f);
+		}
+		float worst=0;
+		for (int x=-20;x<=20;x++)
+		for (int y=-12;y<=12;y++)
+		{
+			float u=x*.107f, v=y*.083f;
+			float want=new Vector2(Mathf.Max(0,Mathf.Abs(u)-1),v).Length();
+			worst=Mathf.Max(worst,Mathf.Abs(Read(u,v)-Mathf.Min(want,field.Space.W)));
+		}
+		Check(worst<.055f,"Abstand zum gedrehten Stein, Abweichung "+worst);
+		Check(Read(0,2.4f)>.74f,"Keine Wellen über Steinen am Flussgrund");
+		var once=(byte[])pixels.Clone();
+		field.Trace(cut,pose);
+		Check(once.SequenceEqual(pixels),"Wellen überlappen ohne hellere Naht");
+		field.Trace(cut,pose.Translated(Vector3.Right*482));
+		Check(once.SequenceEqual(pixels),"Kein Überlauf am Rand der Uferkarte");
+		field.Trace(cut,pose.Translated(pose.Basis.Z*1.377f));
+		Check(Read(0,1.377f)<.053f && Read(0,.6885f)>.58f,"Wellen treffen, die Wasserlinie bleibt getrennt");
+	}
+
 	private void CheckMeadow()
 	{
+		CheckWaterline();
 		CheckMeadowFade();
 		CheckBankGrass();
 		CheckInstances();

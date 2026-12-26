@@ -862,6 +862,8 @@ public partial class BoardManager : Node3D, ISerializationListener
 		phaseStartedUsec = LoadProfiler.BeginPhase(
 			"Uferstein-MultiMeshes bauen");
 		BuildStoneBorderMultiMeshes();
+		if (!Engine.IsEditorHint() && GetNodeOrNull<StylizedWaterController>("../StylizedWater") is { } water &&
+			water.IsNodeReady()) water.TraceBanks(this);
 		LoadProfiler.EndPhase(
 			"Uferstein-MultiMeshes bauen",
 			phaseStartedUsec);

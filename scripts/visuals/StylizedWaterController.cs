@@ -209,7 +209,21 @@ public partial class StylizedWaterController : MeshInstance3D
 		ApplyDimensions();
 		ApplyAppearance();
 		RebuildRiverRocksIfNeeded(force: true);
+		if (!Engine.IsEditorHint() && GetNodeOrNull<BoardManager>("../BoardManager") is { } board &&
+			board.IsNodeReady()) TraceBanks(board);
 		SetProcess(Engine.IsEditorHint());
+	}
+
+	internal void TraceBanks(BoardManager board)
+	{
+		if (_waterMaterial==null) return;
+		const string label="Wasserlinien der Ufersteine";
+		var start=LoadProfiler.BeginPhase(label);
+		var line=new Waterline(new(WaterCenter.X,GlobalPosition.Y,WaterCenter.Y),WaterRadius);
+		board.TraceBanks(line);
+		_waterMaterial.SetShaderParameter("bank_space",line.Any?line.Space:Vector4.Zero);
+		_waterMaterial.SetShaderParameter("bank_distance",line.Any?line.Texture():null);
+		LoadProfiler.EndPhase(label,start);
 	}
 
 	public override void _Process(double delta)

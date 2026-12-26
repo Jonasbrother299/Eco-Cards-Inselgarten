@@ -32,6 +32,21 @@ public partial class BoardManager
 		return result;
 	}
 
+	// Trace the permanent banks once, before the editor may lower a few
+	// rocks under a jetty. A texture follows all viewpoints and seasons.
+	internal void TraceBanks(Waterline line)
+	{
+		var board=GlobalTransform;
+		foreach (var batch in _stoneSceneBatches.Values)
+		foreach (var part in batch.Meshes)
+		{
+			if (part.Draw==null) continue;
+			var triangles=part.Mesh.GetFaces();
+			foreach (var placement in batch.Instances)
+				line.Trace(triangles,board*(placement*part.LocalTransform));
+		}
+	}
+
 	internal void OpenShore(int occupied)
 	{
 		if (_landings==occupied) return;

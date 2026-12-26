@@ -44,6 +44,8 @@ uniform float rain_ripple_size : hint_range(0.04, 1.6, 0.01) = 0.19;
 uniform float rain_ripple_speed : hint_range(0.05, 6.0, 0.01) = 1.64;
 uniform float rain_ripple_brightness : hint_range(0.0, 3.0, 0.01) = 0.31;
 
+uniform sampler2D bank_distance : filter_linear, repeat_disable, hint_default_white;
+uniform vec4 bank_space=vec4(0.);
 uniform vec2 water_center = vec2(0.0);
 uniform float water_radius : hint_range(4.0, 40.0, 0.1) = 16.0;
 uniform float edge_fade : hint_range(0.1, 4.0, 0.1) = 1.2;
@@ -86,6 +88,7 @@ float rain_ripple_layer(
 		activation_limit,
 		activation_limit + 0.04,
 		gate_random);
+	if (drop_gate<=0.) return 0.;
 	vec2 impact_random = vec2(
 		position_random.y,
 		fract(
@@ -99,6 +102,9 @@ float rain_ripple_layer(
 	float size_random = fract(
 		position_random.x * 1.37 + position_random.y * 2.11);
 	float varied_size = ripple_size * mix(0.74, 1.22, size_random);
+	// Even the widest expanding ring, contour and soft edge together
+	// stay within 1.19 times the varied radius.
+	if (impact_distance>1.2*varied_size) return 0.;
 	vec2 normalized_delta = impact_delta / max(varied_size, 0.001);
 	float shape_phase = position_random.x * 6.283185;
 	float contour_wave = sin(
@@ -201,6 +207,59 @@ float shoreline_ring(vec2 uv, float radius_pixels, float height, vec2 viewport_s
 	ring = max(ring, shoreline_contact_at_uv(uv + cross_diag, height));
 	ring = max(ring, shoreline_contact_at_uv(uv - cross_diag, height));
 	return ring * smoothstep(0.02, 0.12, phase) * (1.0 - smoothstep(0.54, 0.68, phase));
+}
+
+// Editor previews and scenes without a permanent stone bank can still
+// show reflections off arbitrary geometry.
+float screen_waves(vec2 uv,vec2 pixels) {
+	float ripple_time = ISLAND_TIME * shore_ripple_speed;
+	float ripple_phase_a = fract(ripple_time);
+	float ripple_phase_b = fract(ripple_time + 0.333333);
+	float ripple_phase_c = fract(ripple_time + 0.666667);
+	float ripple_travel_a = min(ripple_phase_a / 0.68, 1.0);
+	float ripple_travel_b = min(ripple_phase_b / 0.68, 1.0);
+	float ripple_travel_c = min(ripple_phase_c / 0.68, 1.0);
+	float ripple_radius_wobble = (
+		sin(
+			world_position.x * 2.35 +
+			world_position.z * 1.90 +
+			ripple_time * 1.20) +
+		sin(
+			world_position.x * 4.10 -
+			world_position.z * 2.70 -
+			ripple_time * 0.70) * 0.45
+	) * 0.75;
+	float ripple_radius_a = mix(
+		2.0,
+		shore_ripple_reach,
+		ripple_travel_a) + ripple_radius_wobble;
+	float ripple_radius_b = mix(
+		2.0,
+		shore_ripple_reach,
+		ripple_travel_b) - ripple_radius_wobble * 0.65;
+	float ripple_radius_c = mix(
+		2.0,
+		shore_ripple_reach,
+		ripple_travel_c) + ripple_radius_wobble * 0.40;
+	float ripple_a = shoreline_ring(uv, ripple_radius_a, world_position.y, pixels, ripple_phase_a);
+	float ripple_b = shoreline_ring(uv, ripple_radius_b, world_position.y, pixels, ripple_phase_b);
+	float ripple_c = shoreline_ring(uv, ripple_radius_c, world_position.y, pixels, ripple_phase_c);
+	float broad_breakup = sin(
+		world_position.x * 1.70 +
+		world_position.z * 1.30 +
+		ripple_time * 0.80) * 0.5 + 0.5;
+	float fine_breakup = sin(
+		world_position.x * 5.10 -
+		world_position.z * 4.30 -
+		ripple_time * 1.10) * 0.5 + 0.5;
+	float ripple_breakup = smoothstep(
+		0.20,
+		0.68,
+		broad_breakup * 0.68 + fine_breakup * 0.32);
+	ripple_breakup = mix(0.45, 1.0, ripple_breakup);
+	float shore_ripple = max(max(ripple_a, ripple_b), ripple_c);
+	shore_ripple *= shore_ripple_strength * ripple_breakup;
+	return shore_ripple;
 }
 
 void vertex()
@@ -370,53 +429,31 @@ void fragment()
 		max(contact_gap, 0.0));
 	foam_edge *= contact_geometry;
 
-	float ripple_time = ISLAND_TIME * shore_ripple_speed;
-	float ripple_phase_a = fract(ripple_time);
-	float ripple_phase_b = fract(ripple_time + 0.333333);
-	float ripple_phase_c = fract(ripple_time + 0.666667);
-	float ripple_travel_a = min(ripple_phase_a / 0.68, 1.0);
-	float ripple_travel_b = min(ripple_phase_b / 0.68, 1.0);
-	float ripple_travel_c = min(ripple_phase_c / 0.68, 1.0);
-	float ripple_radius_wobble = (
-		sin(
-			world_position.x * 2.35 +
-			world_position.z * 1.90 +
-			ripple_time * 1.20) +
-		sin(
-			world_position.x * 4.10 -
-			world_position.z * 2.70 -
-			ripple_time * 0.70) * 0.45
-	) * 0.75;
-	float ripple_radius_a = mix(
-		2.0,
-		shore_ripple_reach,
-		ripple_travel_a) + ripple_radius_wobble;
-	float ripple_radius_b = mix(
-		2.0,
-		shore_ripple_reach,
-		ripple_travel_b) - ripple_radius_wobble * 0.65;
-	float ripple_radius_c = mix(
-		2.0,
-		shore_ripple_reach,
-		ripple_travel_c) + ripple_radius_wobble * 0.40;
-	float ripple_a = shoreline_ring(SCREEN_UV, ripple_radius_a, world_position.y, VIEWPORT_SIZE, ripple_phase_a);
-	float ripple_b = shoreline_ring(SCREEN_UV, ripple_radius_b, world_position.y, VIEWPORT_SIZE, ripple_phase_b);
-	float ripple_c = shoreline_ring(SCREEN_UV, ripple_radius_c, world_position.y, VIEWPORT_SIZE, ripple_phase_c);
-	float broad_breakup = sin(
-		world_position.x * 1.70 +
-		world_position.z * 1.30 +
-		ripple_time * 0.80) * 0.5 + 0.5;
-	float fine_breakup = sin(
-		world_position.x * 5.10 -
-		world_position.z * 4.30 -
-		ripple_time * 1.10) * 0.5 + 0.5;
-	float ripple_breakup = smoothstep(
-		0.20,
-		0.68,
-		broad_breakup * 0.68 + fine_breakup * 0.32);
-	ripple_breakup = mix(0.45, 1.0, ripple_breakup);
-	float shore_ripple = max(max(ripple_a, ripple_b), ripple_c);
-	shore_ripple *= shore_ripple_strength * ripple_breakup;
+	float reach=bank_space.w*min(1.0,shore_ripple_reach*.026);
+	float shallows=0.;
+	float shore_ripple=0.;
+	if (bank_space.z>0.) {
+		vec2 chart=(world_position.xz-bank_space.xy)*bank_space.z+vec2(.5);
+		float edge=textureLod(bank_distance,chart,0.).r*bank_space.w;
+		// In the world, not in screen pixels. Derivatives keep the wave
+		// fronts continuous at oblique angles and from the lighthouse.
+		float dd=clamp(fwidth(edge),.002,.087);
+		if (edge<reach) {
+			shallows=1.-smoothstep(.0,reach,edge);
+			float beat=ISLAND_TIME*shore_ripple_speed;
+			float swell=sin(dot(world_position.xz,vec2(2.35,1.9))+beat*1.2);
+			float wind=sin(dot(world_position.xz,vec2(4.1,-2.7))-beat*.7);
+			float gap=abs(fract(edge/max(reach*.49,.04)-beat*3.+swell*.088+wind*.056+.5)-.5);
+			float crest=1.-smoothstep(.032,.118+dd*2.,gap);
+			float foam=1.-smoothstep(.029,.086+dd,edge);
+			float breakup=smoothstep(-.891,.65,swell*.71+wind*.56);
+			float peaks=crest*mix(.64,1.63,breakup)*smoothstep(.027,.134,edge)*(1.-dd*3.1);
+			shore_ripple=max(peaks,foam*1.04)*shore_ripple_strength*sqrt(shallows);
+		}
+		water_color=mix(water_color,shallow_water_color,shallows*.349);
+	} else {
+		shore_ripple=screen_waves(SCREEN_UV,VIEWPORT_SIZE);
+	}
 
 	float combined_line = max(
 		max(line * line_strength, contact * contact_strength),
